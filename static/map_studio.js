@@ -4,6 +4,7 @@
     { key: "select",   label: "SELECT / MOVE" },
     { key: "building", label: "+ BUILDING" },
     { key: "room",     label: "+ FLOOR" },
+    { key: "access",   label: "+ ACCESS" },
     { key: "prop",     label: "+ PROP" },
     { key: "stairs",   label: "+ STAIRS" },
     { key: "door",     label: "+ DOOR" },
@@ -100,6 +101,7 @@
     if (!s || !d) return null;
     if (s.kind === "building") return d.buildings[s.idx] || null;
     if (s.kind === "room") return d.rooms[s.idx] || null;
+    if (s.kind === "access") return (d.accessPoints || [])[s.idx] || null;
     if (s.kind === "prop") return d.props[s.idx] || null;
     if (s.kind === "stairs") return d.stairs[s.idx] || null;
     if (s.kind === "door") return d.doors[s.idx] || null;
@@ -115,6 +117,10 @@
     if (!item) return null;
     if (kind === "building" || kind === "room" || kind === "stairs" || kind === "door" || kind === "site" || kind === "spawn") {
       return { x: item.x, y: item.y, w: item.w, h: item.h, resizable: true };
+    }
+    if (kind === "access") {
+      const w = item.w || 6, h = item.h || 34;
+      return { x: item.x - w * 0.5, y: item.y - h * 0.5, w, h, resizable: true };
     }
     if (kind === "prop") {
       if (item.w && item.h) return { x: item.x, y: item.y, w: item.w, h: item.h, resizable: true };
@@ -172,7 +178,13 @@
       }
     }
 
-    // 4. Doors & Props & Stairs
+    // 4. Access Points, Doors, Props & Stairs
+    for (let i = (d.accessPoints || []).length - 1; i >= 0; i--) {
+      const r = getItemRect("access", d.accessPoints[i]);
+      if (mx >= r.x - 6 && mx <= r.x + r.w + 6 && my >= r.y - 6 && my <= r.y + r.h + 6) {
+        return { kind: "access", idx: i };
+      }
+    }
     for (let i = (d.doors || []).length - 1; i >= 0; i--) {
       const dr = d.doors[i];
       if (mx >= dr.x - 5 && mx <= dr.x + dr.w + 5 && my >= dr.y - 5 && my <= dr.y + dr.h + 5) {
@@ -236,6 +248,7 @@
     pushUndo();
     if (s.kind === "building") d.buildings.splice(s.idx, 1);
     else if (s.kind === "room") d.rooms.splice(s.idx, 1);
+    else if (s.kind === "access") (d.accessPoints || []).splice(s.idx, 1);
     else if (s.kind === "prop") d.props.splice(s.idx, 1);
     else if (s.kind === "stairs") d.stairs.splice(s.idx, 1);
     else if (s.kind === "door") d.doors.splice(s.idx, 1);
@@ -252,14 +265,16 @@
     const d = state.draft;
     const item = getSelectedItem();
     if (!s || !d || !item) return;
-    if (!["building", "room", "prop", "stairs", "door", "callout"].includes(s.kind)) return;
+    if (!["building", "room", "access", "prop", "stairs", "door", "callout"].includes(s.kind)) return;
     pushUndo();
+    if (!d.accessPoints) d.accessPoints = [];
     const copy = TacticalMatch.deepClone(item);
     copy.x = Math.min(TacticalMatch.W - 30, (copy.x || 0) + 18);
     copy.y = Math.min(TacticalMatch.H - 30, (copy.y || 0) + 18);
     const listMap = {
       building: d.buildings,
       room: d.rooms,
+      access: d.accessPoints,
       prop: d.props,
       stairs: d.stairs,
       door: d.doors,
@@ -592,6 +607,21 @@
         renderToolbar();
         renderInspector();
         drawEditor();
+        return;
+      }
+
+      if (state.tool === "access") {
+        pushUndo();
+        if (!d.accessPoints) d.accessPoints = [];
+        d.accessPoints.push({ x: snap(pt.x), y: snap(pt.y), w: 6, h: 34 });
+        state.selected = { kind: "access", idx: d.accessPoints.length - 1 };
+        state.tool = "select";
+        state.dirty = true;
+        invalidateBake();
+        renderToolbar();
+        renderInspector();
+        drawEditor();
+        state.callbacks.onToast?.("Placed AI Building Access Doorway! Resize or drag to align.");
         return;
       }
 

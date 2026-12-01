@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=fps11" />
+  <link rel="stylesheet" href="./style.css?v=fps14" />
 </head>
 <body>
   <!-- Toast notification -->
@@ -101,6 +101,41 @@
     </div>
   </div>
 
+  <!-- Pre-Match Map Veto Modal -->
+  <div id="veto-modal" class="modal hidden">
+    <div class="modal-card modal-card-sm chamfer-lg">
+      <div class="card-head" style="margin-bottom:12px">
+        <div>
+          <div id="veto-title" class="card-title">MAP VETO // BO1 PICK</div>
+          <div id="veto-sub" class="card-sub">Ban maps until 1 remains, or click Pick to jump straight in!</div>
+        </div>
+        <button id="btn-close-veto" class="btn btn-sm btn-ghost">CANCEL &#10005;</button>
+      </div>
+      <div id="veto-body"></div>
+    </div>
+  </div>
+
+  <!-- Interactive 15s Aim & Counter-Strafe Mini-Drill Modal -->
+  <div id="drill-modal" class="modal hidden">
+    <div class="modal-card chamfer-lg" style="max-width:680px">
+      <div class="card-head" style="margin-bottom:10px">
+        <div>
+          <div id="drill-title" class="card-title">INTERACTIVE AIM DRILL</div>
+          <div id="drill-sub" class="card-sub">Click neon targets before they shrink — hit 18+ for max +35% XP bonus!</div>
+        </div>
+        <button id="btn-close-drill" class="btn btn-sm btn-ghost">ABORT &#10005;</button>
+      </div>
+      <div id="drill-hud" class="drill-hud">
+        <span>TIME: <strong id="drill-timer">15.0s</strong></span>
+        <span>HITS: <strong id="drill-hits">0</strong></span>
+        <span>ACCURACY: <strong id="drill-acc">100%</strong></span>
+        <span>XP BONUS: <strong id="drill-bonus" class="text-acid">+0%</strong></span>
+      </div>
+      <canvas id="drill-canvas" class="drill-canvas" width="600" height="340"></canvas>
+      <div id="drill-footer" class="modal-actions" style="margin-top:10px"></div>
+    </div>
+  </div>
+
   <!-- App Shell -->
   <div id="app" class="app-shell hidden">
     <!-- Minimal Marquee Top Bar -->
@@ -111,7 +146,7 @@
           <div class="marquee-titles">
             <h1 id="hdr-title" class="org-name">KAIRO</h1>
             <div class="marquee-meta">
-              <span id="hdr-time" class="meta-chip">WK 01 · MON</span>
+              <span id="hdr-time" class="meta-chip">DAY 01 · MON · 08:00</span>
               <span id="hdr-rank" class="meta-chip meta-chip-dark">UNKNOWN PROSPECT · SILVER II</span>
             </div>
           </div>
@@ -119,15 +154,26 @@
 
         <div class="marquee-right">
           <div class="telemetry-strip">
+            <div class="tele-box tele-clock-box">
+              <span class="tele-label">24H CLOCK</span>
+              <span id="hdr-clock" class="tele-val tele-acid">08:00</span>
+            </div>
             <div class="tele-box">
               <span class="tele-label">SAVINGS</span>
-              <span id="hdr-cash" class="tele-val">$400</span>
+              <span id="hdr-cash" class="tele-val">$280</span>
             </div>
             <div class="tele-box">
               <span class="tele-label">FANS</span>
               <span id="hdr-fans" class="tele-val tele-cobalt">8</span>
             </div>
           </div>
+
+          <button type="button" class="btn btn-acid btn-sm" id="btn-hdr-sleep" title="Sleep until 08:00 next morning to restore stamina">
+            SLEEP &#9790;
+          </button>
+          <button type="button" class="btn btn-ink btn-sm" id="btn-hdr-sfx" title="Toggle Web Audio tactical SFX">
+            SFX: ON
+          </button>
 
           <div class="dropdown-wrap">
             <button type="button" class="btn btn-ink btn-sm" id="btn-main-menu" aria-expanded="false">
@@ -166,7 +212,7 @@
     <nav id="main-nav" class="nav-strip" aria-label="Main Navigation">
       <button class="nav-btn active" data-tab="home"><span class="nav-idx">01</span> HOME</button>
       <button class="nav-btn" data-tab="training"><span class="nav-idx">02</span> TRAINING LAB</button>
-      <button class="nav-btn" data-tab="teams" id="nav-teams-btn"><span class="nav-idx">03</span> LOCAL TEAMS</button>
+      <button class="nav-btn" data-tab="teams" id="nav-teams-btn"><span class="nav-idx">03</span> TEAMS &amp; HOUSE</button>
       <button class="nav-btn" data-tab="events" id="nav-events-btn"><span class="nav-idx">04</span> CIRCUIT &amp; LIVE</button>
       <button class="nav-btn" data-tab="studio" id="nav-studio-btn"><span class="nav-idx">05</span> MAP STUDIO</button>
     </nav>
@@ -181,9 +227,10 @@
     </main>
   </div>
 
-  <script src="./career_local.js?v=fps13"></script>
-  <script src="./match_engine.js?v=fps13"></script>
-  <script src="./map_studio.js?v=fps13"></script>
-  <script src="./app.js?v=fps13"></script>
+  <script src="./sfx.js?v=fps14"></script>
+  <script src="./career_local.js?v=fps14"></script>
+  <script src="./match_engine.js?v=fps14"></script>
+  <script src="./map_studio.js?v=fps14"></script>
+  <script src="./app.js?v=fps14"></script>
 </body>
 </html>
