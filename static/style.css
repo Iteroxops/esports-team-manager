@@ -2127,9 +2127,191 @@ select {
   color: var(--ink);
 }
 
+/* Map Studio & Custom Map Uploader */
+.studio-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.studio-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.studio-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.studio-map-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.studio-map-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: var(--chalk);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.studio-map-pill.active {
+  background: var(--ink);
+  color: var(--acid);
+  box-shadow: 3px 3px 0 var(--acid);
+}
+.studio-map-pill.studio-map-new {
+  border-style: dashed;
+  border-color: var(--chalk);
+  color: var(--chalk);
+  background: rgba(255, 255, 255, 0.04);
+}
+.studio-map-pill.studio-map-new:hover {
+  border-color: var(--acid);
+  color: var(--acid);
+}
+.pill-tag {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 1px 5px;
+  background: var(--cobalt);
+  color: #fff;
+}
+.pill-tag.pill-mod { background: #c58b28; color: var(--ink); }
+.pill-tag.pill-img { background: var(--acid); color: var(--ink); }
+.studio-grid {
+  display: grid;
+  grid-template-columns: 1.75fr 0.95fr;
+  gap: 14px;
+  align-items: start;
+}
+.studio-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #14161c;
+  padding: 9px 10px;
+  border: 1.5px solid var(--line-dark);
+}
+.studio-tool-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.studio-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--chalk);
+  cursor: pointer;
+}
+.studio-inspector .studio-toggle {
+  color: var(--ink);
+  font-weight: 700;
+}
+.studio-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.studio-box {
+  background: var(--chalk);
+  border: 2.5px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--shadow-dark);
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.studio-box-head {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 5px;
+}
+.studio-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.studio-field span {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--muted-ink);
+}
+.studio-field input,
+.studio-select {
+  width: 100%;
+  padding: 6px 8px;
+  border: 2px solid var(--ink);
+  background: #f4f1e8;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.studio-toolbar .studio-select {
+  width: auto;
+  padding: 4px 8px;
+  background: #1d2028;
+  color: var(--chalk);
+  border-color: var(--line-dark);
+}
+.studio-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 7px;
+}
+.studio-coord-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.studio-check-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+.studio-img-controls {
+  background: #dfdacf;
+  border: 1.5px solid var(--ink);
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.studio-img-controls .text-acid {
+  color: var(--cobalt);
+  font-weight: 800;
+}
+.map-canvas.studio-drop-hover {
+  outline: 4px dashed var(--acid);
+  outline-offset: -4px;
+}
+
 /* Responsive */
 @media (max-width: 1024px) {
-  .hub-stage-grid, .arena-grid { grid-template-columns: 1fr; }
+  .hub-stage-grid, .arena-grid, .studio-grid { grid-template-columns: 1fr; }
   .tactics-pills, .tactics-pills.cols-4, .intensity-bar { grid-template-columns: repeat(2, 1fr); }
   .buy-grid { grid-template-columns: repeat(3, 1fr); }
 }

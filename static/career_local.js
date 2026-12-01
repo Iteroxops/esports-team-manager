@@ -606,25 +606,26 @@
   }
 
   /* ---------- Build 5v5 Match Context (Always Real Names!) ---------- */
-  function buildMatchContext(c, kind, targetTeamId = null) {
+  function buildMatchContext(c, kind, targetTeamId = null, forcedMapLayout = null) {
     const p = c.player;
-    if (p.stamina < 14) {
+    if (kind !== "map_test" && p.stamina < 14) {
       return { ok: false, message: "You're exhausted! Take a Rest day before queuing another match." };
     }
-    const mapObj = pick(FPS_MAPS);
+    const pool = (global.TacticalMatch && global.TacticalMatch.getMapPool) ? global.TacticalMatch.getMapPool() : FPS_MAPS;
+    const mapObj = (forcedMapLayout && pool.find((m) => m.layout === forcedMapLayout)) || pick(pool);
     const mates = getActiveTeammates(c);
     const usedNames = new Set([p.handle.toLowerCase()]);
 
-    let modeLabel = "Solo Queue Match";
-    let myTeamName = `${p.handle}'s PUG`;
-    let myTeamTag = "PUG";
-    let oppTeamName = "Local PUG Five";
-    let oppTeamTag = "PUG";
+    let modeLabel = kind === "map_test" ? "MAP STUDIO PLAYTEST" : "Solo Queue Match";
+    let myTeamName = kind === "map_test" ? "Map Test Five" : `${p.handle}'s PUG`;
+    let myTeamTag = kind === "map_test" ? "TEST" : "PUG";
+    let oppTeamName = kind === "map_test" ? "Bot Sparring Five" : "Local PUG Five";
+    let oppTeamTag = kind === "map_test" ? "BOT" : "PUG";
     // Rank-accurate lobby OVR: Silver II = ~47, Gold = ~54, Plat = ~61, Diamond = ~68, Master = ~76
     const rankBaseOvr = clamp(Math.round(35 + (p.mmr - 850) / 24), 38, 86);
     let oppOvr = clamp(rankBaseOvr + randInt(-2, 2), 38, 86);
-    let rankLabel = p.rank_name;
-    let controlMode = "solo"; // "solo" | "joined_team" | "captain"
+    let rankLabel = kind === "map_test" ? "MAP PLAYTEST" : p.rank_name;
+    let controlMode = kind === "map_test" ? "captain" : "solo"; // "solo" | "joined_team" | "captain"
     let iglHandle = null;
     let rivalId = null;
     let tryoutTeam = null;
@@ -789,6 +790,18 @@
   }
 
   function commitMatchResult(c, ctx, res) {
+    if (ctx.kind === "map_test") {
+      return {
+        ok: true,
+        won: res.myScore > res.oppScore,
+        mmrDelta: 0,
+        cashDelta: 0,
+        fansDelta: 0,
+        lvlGains: [],
+        metPlayer: null,
+        message: `Map Playtest complete on ${ctx.map.name} (${res.myScore}-${res.oppScore}). Career stats unchanged.`,
+      };
+    }
     const p = c.player;
     const won = res.myScore > res.oppScore;
     const mates = getActiveTeammates(c);

@@ -72,6 +72,12 @@ function switchTab(tabName) {
   document.querySelectorAll(".tab-panel").forEach((p) => {
     p.classList.toggle("active", p.id === `tab-${tabName}`);
   });
+  if (tabName === "studio" && window.MapStudio) {
+    MapStudio.mount($("tab-studio"), {
+      onToast: (msg, isErr) => showToast(msg, isErr),
+      onPlaytestMap: (layout) => launchTacticalMatch("map_test", null, layout),
+    });
+  }
 }
 
 function showToast(msg, isError = false) {
@@ -153,9 +159,9 @@ function closeBroadcast() {
 
 /* ---------- Live Pro Caster Match Controller ---------- */
 
-function launchTacticalMatch(kind, targetTeamId = null) {
+function launchTacticalMatch(kind, targetTeamId = null, forcedMapLayout = null) {
   closeAllMenus();
-  const built = CareerEngine.buildMatchContext(APP.career, kind, targetTeamId);
+  const built = CareerEngine.buildMatchContext(APP.career, kind, targetTeamId, forcedMapLayout);
   if (!built.ok) {
     showToast(built.message, true);
     return;
