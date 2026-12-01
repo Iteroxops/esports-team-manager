@@ -5,12 +5,9 @@
   const FPS_ROLES = ["Entry", "AWPer", "IGL", "Support", "Lurker"];
 
   const FPS_MAPS = [
-    { key: "shibuya_foundry", name: "Shibuya Foundry", layout: "mirage" },
-    { key: "mirage_ix", name: "Mirage-IX", layout: "mirage" },
-    { key: "dustline", name: "Dustline", layout: "dust" },
-    { key: "harbor_yard", name: "Harbor Yard", layout: "dust" },
-    { key: "overpass_04", name: "Overpass-04", layout: "overpass" },
-    { key: "vertigo_spire", name: "Vertigo Spire", layout: "overpass" },
+    { key: "de_dust2", name: "Dust II", layout: "dust2" },
+    { key: "de_mirage", name: "Mirage", layout: "mirage" },
+    { key: "de_inferno", name: "Inferno", layout: "inferno" },
   ];
 
   const PLAYER_TRAITS = {
