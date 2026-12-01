@@ -455,25 +455,35 @@
       const used = new Set([p.handle.toLowerCase(), ...(c.pro_offers.map((o) => o.tag.toLowerCase()))]);
       const templates = c.career_tier >= 4
         ? [
-            { name: "Valkyrie Prime", tag: "VLK", tier: 4, baseOvr: 82, salary: 1200, house: "pro_villa", pitch: "Tier-1 Pro roster spot + sponsored Gaming Villa + World Major invite!" },
-            { name: "Shibuya Riot", tag: "SBR", tier: 4, baseOvr: 80, salary: 1050, house: "pro_villa", pitch: "Tier-1 Asian powerhouse looking for a proven championship star — full Team House!" },
+            { name: "Valkyrie Prime", tag: "VLK", tier: 4, baseOvr: 83, salary: 1200, house: "pro_villa", squad_slot: "main", pitch: "Tier-1 Pro Main Roster spot + sponsored Gaming Villa + World Major invite!" },
+            { name: "Shibuya Riot", tag: "SBR", tier: 4, baseOvr: 81, salary: 1050, house: "pro_villa", squad_slot: "main", pitch: "Tier-1 Asian powerhouse Main Roster — full Team House & Major circuit!" },
           ]
         : c.career_tier >= 3
           ? [
-              { name: "Apex Academy", tag: "APX", tier: 3, baseOvr: 70, salary: 440, house: "pro_villa", pitch: "Pro Academy contract with $440/wk salary & Pro Gaming Villa access!" },
-              { name: "Neon Ronin T2", tag: "NRN", tier: 3, baseOvr: 68, salary: 380, house: "team_loft", pitch: "Tier-2 Challengers squad offering salary & paid Team Bootcamp Loft!" },
+              { name: "Valkyrie Academy", tag: "VLK.A", parentName: "Valkyrie Prime", parentTag: "VLK", tier: 3, baseOvr: 72, salary: 440, house: "pro_villa", squad_slot: "reserve", pitch: "Valkyrie Prime Reserve/Academy roster ($440/wk + Villa). Win 3 matches to earn a Tier-1 Main Roster Call-Up!" },
+              { name: "Neon Ronin", tag: "NRN", tier: 3, baseOvr: 70, salary: 400, house: "team_loft", squad_slot: "main", pitch: "Tier-2 Challengers Main Roster with salary, Reserve squad depth & Team Loft!" },
             ]
           : [
-              { name: "Kanto Esports", tag: "KNT", tier: 2, baseOvr: 60, salary: 190, house: "team_loft", pitch: "Regional org offering $190/wk stipend & free Team Bootcamp Loft!" },
-              { name: "Harbor Five", tag: "H5V", tier: 2, baseOvr: 59, salary: 165, house: "team_loft", pitch: "Rising Regional Qualifiers team with structured scrims & Loft." },
+              { name: "Apex Academy", tag: "APX.A", parentName: "Apex Zenith", parentTag: "APX", tier: 2, baseOvr: 62, salary: 210, house: "team_loft", squad_slot: "reserve", pitch: "Pro Org Academy/Reserve squad ($210/wk + free Team Loft). Prove yourself for a Main Roster Call-Up!" },
+              { name: "Kanto Esports", tag: "KNT", tier: 2, baseOvr: 60, salary: 190, house: "team_loft", squad_slot: "main", pitch: "Regional org Main Roster offering $190/wk stipend & free Team Bootcamp Loft!" },
             ];
       templates.forEach((tpl) => {
         if (!c.pro_offers.some((o) => o.tag === tpl.tag) && (!c.team || c.team.tag !== tpl.tag)) {
           const roster = genNamedRoster(tpl.baseOvr, 5, used);
+          const parentOrg = (c.world_orgs || []).find((wo) => wo.tag === (tpl.parentTag || tpl.tag));
+          const reserveRoster = tpl.squad_slot === "main"
+            ? (parentOrg && parentOrg.reserve_roster && parentOrg.reserve_roster.length ? parentOrg.reserve_roster.map((r) => ({ ...r })) : genNamedRoster(Math.max(50, tpl.baseOvr - 10), 4, used))
+            : [];
+          const mainRoster = tpl.squad_slot === "reserve"
+            ? (parentOrg && parentOrg.main_roster && parentOrg.main_roster.length ? parentOrg.main_roster.map((r) => ({ ...r })) : genNamedRoster(Math.min(86, tpl.baseOvr + 11), 5, used))
+            : [];
           c.pro_offers.push({
             id: uid(),
             name: tpl.name,
             tag: tpl.tag,
+            parent_name: tpl.parentName || tpl.name,
+            parent_tag: tpl.parentTag || tpl.tag,
+            squad_slot: tpl.squad_slot || "main",
             tier: tpl.tier,
             ovr: tpl.baseOvr,
             salary: tpl.salary,
@@ -481,9 +491,17 @@
             pitch: tpl.pitch,
             igl_handle: (roster.find((r) => r.role === "IGL") || roster[0]).handle,
             roster,
+            main_roster: mainRoster,
+            reserve_roster: reserveRoster,
           });
         }
       });
+    }
+  }
+
+  function ensureSkillsSafe(pl) {
+    if (pl && global.WorldScene && global.WorldScene.ensurePlayerSkills) {
+      global.WorldScene.ensurePlayerSkills(pl);
     }
   }
 
@@ -495,6 +513,8 @@
     p.kd_ratio = p.total_deaths === 0 ? Number(p.total_kills.toFixed(2)) : Number((p.total_kills / p.total_deaths).toFixed(2));
     if (typeof p.comp_matches !== "number") p.comp_matches = (c.team ? (c.team.wins || 0) + (c.team.losses || 0) : 0);
     if (!p.xp) p.xp = { aim: 0, sense: 0, teamwork: 0 };
+    ensureSkillsSafe(p);
+
     if (!c.training) {
       c.training = { streak: 0, total_sessions: 0, last_day: 0, consecutive_drills: 0, mastery: { aim: 0, sense: 0, teamwork: 0 }, perks: [], last_report: null };
     }
@@ -505,20 +525,41 @@
     if (typeof c.debt !== "number") c.debt = 0;
     if (typeof c.career_tier !== "number") c.career_tier = 1;
     if (typeof c.highest_tier_won !== "number") c.highest_tier_won = 0;
+    if (typeof c.hof_inducted !== "boolean") c.hof_inducted = false;
     if (!Array.isArray(c.pro_offers)) c.pro_offers = [];
+
+    // Hydrate World Ecosystem (Global Orgs w/ Reserve Teams, Live Comp Brackets, StrikeFeed Social Media)
+    if (global.WorldScene) {
+      if (!Array.isArray(c.world_orgs) || !c.world_orgs.length) {
+        c.world_orgs = global.WorldScene.buildWorldOrgs(new Set([p.handle.toLowerCase()]));
+      }
+      if (!Array.isArray(c.world_brackets) || !c.world_brackets.length) {
+        c.world_brackets = global.WorldScene.generateWorldBrackets(c.world_orgs);
+      }
+      if (!Array.isArray(c.social_feed) || !c.social_feed.length) {
+        c.social_feed = global.WorldScene.generateInitialSocialFeed(c);
+      }
+    }
+
     refreshProOffers(c);
 
     c.week = Math.floor((c.day - 1) / 7) + 1;
     c.day_of_week = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"][(c.day - 1) % 7];
     c.clock_str = formatClock(c.hour);
-    c.local_status = c.career_tier >= 4 ? "Tier-1 Pro Star"
+    c.local_status = c.hof_inducted ? "Hall of Fame Legend"
+      : c.career_tier >= 4 ? "Tier-1 Pro Star"
       : c.career_tier >= 3 ? "Semi-Pro Contender"
       : c.career_tier >= 2 ? "Regional Prospect"
       : localRepLabel(c.hype, c.trophies.length);
-    c.friends.forEach((f) => (f.overall = calcOvr(f.aim, f.sense, f.teamwork)));
-    c.recent_players.forEach((f) => (f.overall = calcOvr(f.aim, f.sense, f.teamwork)));
-    if (c.team && c.team.teammates) {
-      c.team.teammates.forEach((m) => (m.overall = calcOvr(m.aim, m.sense, m.teamwork)));
+    c.friends.forEach((f) => { f.overall = calcOvr(f.aim, f.sense, f.teamwork); ensureSkillsSafe(f); });
+    c.recent_players.forEach((f) => { f.overall = calcOvr(f.aim, f.sense, f.teamwork); ensureSkillsSafe(f); });
+    (c.local_teams || []).forEach((lt) => (lt.roster || []).forEach(ensureSkillsSafe));
+    if (c.team) {
+      if (!Array.isArray(c.team.reserve_roster)) c.team.reserve_roster = [];
+      if (!c.team.squad_slot) c.team.squad_slot = "main";
+      if (c.team.teammates) c.team.teammates.forEach((m) => { m.overall = calcOvr(m.aim, m.sense, m.teamwork); ensureSkillsSafe(m); });
+      c.team.reserve_roster.forEach((m) => { m.overall = calcOvr(m.aim, m.sense, m.teamwork); ensureSkillsSafe(m); });
+      (c.team.org_main_roster || []).forEach(ensureSkillsSafe);
     }
     const stackCount = c.friends.filter((f) => f.in_stack).length;
     const hasTeam = c.stage === "team" && Boolean(c.team);
@@ -531,6 +572,7 @@
       { id: "win_lan", label: "Win the Local LAN Open to unlock Regional Qualifiers", done: wonLan },
       { id: "team_house", label: "Move into a Team Bootcamp Loft or Pro Gaming Villa", done: c.housing === "team_loft" || c.housing === "pro_villa" },
       { id: "pro_tier", label: "Reach Tier-1 Pro Circuit & World Major", done: c.career_tier >= 4 },
+      { id: "hof", label: "Get Inducted into the StrikeZone Hall of Fame", done: c.hof_inducted },
     ];
     return c;
   }
@@ -561,10 +603,15 @@
       c.journal.push(`Day ${c.day}: ${msg}`);
     }
 
-    // Weekly Bills, Rent, Team House Chem & Org Salary every Monday morning!
+    // Weekly Bills, Rent, Team House Chem, Org Salary & World Pro Circuit Bracket Progression every Monday!
     if (c.day > 1 && (c.day - 1) % 7 === 0) {
       const fresh = genLiveEvents(3);
       c.live_events = c.live_events.map((ev, idx) => (ev.watched ? fresh[idx] : ev));
+
+      if (global.WorldScene && global.WorldScene.advanceWorldBrackets) {
+        const bNews = global.WorldScene.advanceWorldBrackets(c, 1);
+        if (bNews.length) notes.push(bNews[0]);
+      }
 
       const bill = getWeeklyBillInfo(c);
       if (bill.salary > 0) {
@@ -985,11 +1032,16 @@
       return { id: uid(), name: rn.name, tag: rn.tag, ovr, roster, tactic_key: pick(Object.keys(TACTICS)), wins: 0, losses: 0, round_diff: 0, points: 0 };
     });
 
+    const isReserve = offer.squad_slot === "reserve";
     c.stage = "team";
     c.team = {
       id: offer.id,
       name: offer.name,
       tag: offer.tag,
+      parent_name: offer.parent_name || offer.name,
+      parent_tag: offer.parent_tag || offer.tag,
+      squad_slot: isReserve ? "reserve" : "main",
+      reserve_wins: 0,
       ownership: "joined",
       igl_handle: offer.igl_handle,
       tactic_key: "macro",
@@ -1005,19 +1057,248 @@
       points: 0,
       matchday: 0,
       teammates: fourMates.map((m) => ({ ...m, in_stack: true })),
+      reserve_roster: (offer.reserve_roster || []).map((r) => ({ ...r, in_stack: false })),
+      org_main_roster: (offer.main_roster || []).map((r) => ({ ...r, in_stack: true })),
       rivals,
       active_cup: null,
     };
     c.pro_offers.splice(idx, 1);
-    // Automatically move into the org's sponsored Team House!
     if (offer.house && HOUSING[offer.house]) {
       c.housing = offer.house;
     }
     c.hype += 16;
     c.fans += 65;
     const hName = HOUSING[c.housing]?.name || "Team House";
-    const msg = `SIGNED WITH ${offer.name} [${offer.tag}] (Tier ${offer.tier})! $${offer.salary}/wk salary + FREE ${hName}!`;
+    const slotTxt = isReserve ? "RESERVE/ACADEMY ROSTER" : "MAIN ROSTER";
+    const msg = `SIGNED WITH ${offer.name} [${offer.tag}] (${slotTxt}, Tier ${offer.tier})! $${offer.salary}/wk + FREE ${hName}!`;
     c.journal.push(`Day ${c.day}: ${msg}`);
+    if (global.WorldScene && global.WorldScene.pushSocialPost) {
+      global.WorldScene.pushSocialPost(c, {
+        author: offer.parent_name || offer.name,
+        handle: `@${(offer.parent_tag || offer.tag)}Esports`,
+        tag: offer.tag,
+        verified: true,
+        category: "ROSTER / CALL-UP",
+        text: `OFFICIAL: Welcome @${c.player.handle} to ${offer.name} (${isReserve ? "Academy Reserve Squad" : "Main Roster"})! Time to cook at the ${hName}. #StrikeZone`,
+        likes: randInt(480, 3200),
+      });
+    }
+    save(c);
+    return { ok: true, message: msg };
+  }
+
+  /* ---------- Reserve / Academy Call-Up & Captain Reserve Squad Management ---------- */
+  function promoteFromReserve(c) {
+    if (c.stage !== "team" || !c.team || c.team.squad_slot !== "reserve") {
+      return { ok: false, message: "Not currently on an Academy/Reserve roster." };
+    }
+    const t = c.team;
+    if ((t.reserve_wins || 0) < 3) {
+      return { ok: false, message: `Win ${3 - (t.reserve_wins || 0)} more match(es) with ${t.name} to earn your Main Roster Call-Up!` };
+    }
+    const oldSquad = t.teammates || [];
+    const mainStars = (t.org_main_roster && t.org_main_roster.length >= 4)
+      ? t.org_main_roster.filter((m) => m.role !== c.player.role).slice(0, 4)
+      : genNamedRoster(Math.min(86, c.player.overall + 8), 4, new Set([c.player.handle.toLowerCase()]));
+    while (mainStars.length < 4 && t.org_main_roster && t.org_main_roster[mainStars.length]) {
+      mainStars.push(t.org_main_roster[mainStars.length]);
+    }
+    t.name = t.parent_name || t.name.replace(/\s*(Academy|Young|Reserve)$/i, " Prime");
+    t.tag = t.parent_tag || t.tag.replace(/\.[ARJY]$/i, "");
+    t.squad_slot = "main";
+    t.tier = Math.min(4, (t.tier || 2) + 1);
+    c.career_tier = Math.max(c.career_tier || 1, t.tier);
+    t.salary = Math.round((t.salary || 200) * 2.15);
+    t.reserve_roster = oldSquad.map((m) => ({ ...m, in_stack: false }));
+    t.teammates = mainStars.map((m) => ({ ...m, in_stack: true }));
+    t.org_main_roster = [];
+    if (t.tier >= 3 && HOUSING.pro_villa) c.housing = "pro_villa";
+    c.fans += 110;
+    c.hype += 20;
+    const msg = `CALLED UP TO MAIN ROSTER! Promoted to ${t.name} [${t.tag}] (Tier ${t.tier}) — salary raised to $${t.salary}/wk!`;
+    c.journal.push(`Day ${c.day}: ${msg}`);
+    if (global.WorldScene && global.WorldScene.pushSocialPost) {
+      global.WorldScene.pushSocialPost(c, {
+        author: t.name,
+        handle: `@${t.tag}Esports`,
+        tag: t.tag,
+        verified: true,
+        category: "ROSTER / CALL-UP",
+        text: `CALL-UP ALERT: After dominating on our Academy squad, @${c.player.handle} has officially been promoted to the ${t.name} MAIN ROSTER!`,
+        likes: randInt(1600, 6400),
+      });
+    }
+    save(c);
+    return { ok: true, message: msg };
+  }
+
+  function recruitReservePlayer(c, playerId) {
+    if (c.stage !== "team" || !c.team || c.team.ownership !== "founded") {
+      return { ok: false, message: "Only Team Captains of founded teams can sign Reserve players." };
+    }
+    if (!Array.isArray(c.team.reserve_roster)) c.team.reserve_roster = [];
+    if (c.team.reserve_roster.length >= 5) return { ok: false, message: "Reserve Squad is full (max 5 reserves)." };
+    const idx = c.recent_players.findIndex((p) => p.id === playerId);
+    if (idx < 0) return { ok: false, message: "Prospect not found in LFG pool." };
+    const [prospect] = c.recent_players.splice(idx, 1);
+    prospect.in_stack = false;
+    prospect.squad_type = "reserve";
+    ensureSkillsSafe(prospect);
+    c.team.reserve_roster.push(prospect);
+    if (global.WorldScene && global.WorldScene.pushSocialPost) {
+      global.WorldScene.pushSocialPost(c, {
+        author: c.team.name,
+        handle: `@${c.team.tag}Esports`,
+        tag: c.team.tag,
+        verified: true,
+        category: "ACADEMY",
+        text: `We've signed ${prospect.handle} (${prospect.role}, OVR ${prospect.overall}) to our ${c.team.name} Reserve Squad!`,
+        likes: randInt(45, 320),
+      });
+    }
+    save(c);
+    return { ok: true, message: `Signed ${prospect.handle} (${prospect.role}) to ${c.team.name} Reserve Squad!` };
+  }
+
+  function swapReserveStarter(c, reserveId) {
+    if (c.stage !== "team" || !c.team || c.team.ownership !== "founded") {
+      return { ok: false, message: "Only Team Captains can promote from Reserve." };
+    }
+    const resList = c.team.reserve_roster || [];
+    const rIdx = resList.findIndex((r) => r.id === reserveId);
+    if (rIdx < 0) return { ok: false, message: "Reserve player not found." };
+    const starters = c.friends.filter((f) => f.in_stack);
+    if (!starters.length) return { ok: false, message: "No active starter to swap with." };
+    const [promoted] = resList.splice(rIdx, 1);
+    // Swap with matching role or lowest OVR starter
+    const demoted = starters.find((s) => s.role === promoted.role) || [...starters].sort((a, b) => a.overall - b.overall)[0];
+    demoted.in_stack = false;
+    c.friends = c.friends.filter((f) => f.id !== demoted.id);
+    promoted.in_stack = true;
+    promoted.squad_type = "main";
+    c.friends.push(promoted);
+    demoted.squad_type = "reserve";
+    resList.push(demoted);
+    save(c);
+    return { ok: true, message: `Called up ${promoted.handle} to Main Roster — moved ${demoted.handle} to Reserve Squad.` };
+  }
+
+  function removeReservePlayer(c, reserveId) {
+    if (!c.team || !Array.isArray(c.team.reserve_roster)) return { ok: false, message: "No reserve roster." };
+    const target = c.team.reserve_roster.find((r) => r.id === reserveId);
+    if (!target) return { ok: false, message: "Reserve player not found." };
+    c.team.reserve_roster = c.team.reserve_roster.filter((r) => r.id !== reserveId);
+    save(c);
+    return { ok: true, message: `Released ${target.handle} from Reserve Squad.` };
+  }
+
+  /* ---------- Specialist Skill Training (Weapons, Map Proficiency, Tactical IQ) ---------- */
+  function trainSpecificSkill(c, category, key) {
+    const p = c.player;
+    ensureSkillsSafe(p);
+    if (!p.skills || !p.skills[category] || typeof p.skills[category][key] !== "number") {
+      return { ok: false, message: "Unknown specialist skill." };
+    }
+    if (p.stamina < 10) return { ok: false, message: "Need 10% Stamina for a 1h Specialist Drill. Nap or Sleep first!" };
+    const cap = clamp(getPracticeCap(c) + 8, 60, 99);
+    const cur = p.skills[category][key];
+    const gain = cur >= cap ? 1 : randInt(2, 3);
+    p.skills[category][key] = clamp(cur + gain, 35, 99);
+    p.stamina = clamp(p.stamina - 10, 0, 100);
+    // Also grant small core XP matching the category
+    const coreStat = category === "weapons" ? "aim" : category === "maps" ? "sense" : key === "utility" ? "teamwork" : "sense";
+    p.xp[coreStat] = (p.xp[coreStat] || 0) + 12;
+    const need = xpNeededForStat(p[coreStat]);
+    let lvlTxt = "";
+    if (p.xp[coreStat] >= need && p[coreStat] < p.potential) {
+      p.xp[coreStat] -= need;
+      p[coreStat] += 1;
+      lvlTxt = ` +1 ${coreStat.toUpperCase()}!`;
+    }
+    const clockNote = spendHours(c, 1);
+    const prettyKey = key.toUpperCase();
+    const msg = `Specialist Drill (1h): ${prettyKey} +${gain} → ${p.skills[category][key]} (+12 ${coreStat.toUpperCase()} XP).${lvlTxt}${clockNote}`;
+    c.journal.push(`Day ${c.day} ${formatClock(c.hour)}: ${msg}`);
+    save(c);
+    return { ok: true, message: msg };
+  }
+
+  /* ---------- Social Media ("STRIKEFEED"), Global Brackets & Hall of Fame Actions ---------- */
+  function toggleLikePost(c, postId) {
+    const post = (c.social_feed || []).find((x) => x.id === postId);
+    if (!post) return { ok: false, message: "Post not found." };
+    post.liked = !post.liked;
+    post.likes = Math.max(0, (post.likes || 0) + (post.liked ? 1 : -1));
+    save(c);
+    return { ok: true, message: "" };
+  }
+
+  function replyToPost(c, postId, replyText) {
+    const post = (c.social_feed || []).find((x) => x.id === postId);
+    if (!post) return { ok: false, message: "Post not found." };
+    const clean = String(replyText || "GGs!").trim().slice(0, 140);
+    if (!clean) return { ok: false, message: "Write a reply first." };
+    if (!Array.isArray(post.replies)) post.replies = [];
+    post.replies.push({ handle: `@${c.player.handle}`, text: clean });
+    c.fans += 1;
+    save(c);
+    return { ok: true, message: `Replied to ${post.handle} (+1 fan).` };
+  }
+
+  function createPlayerPost(c, text) {
+    const clean = String(text || "").trim().slice(0, 220);
+    if (!clean) return { ok: false, message: "Write a post or highlight caption first!" };
+    if (c.player.stamina < 4) return { ok: false, message: "Too exhausted to post — sleep first!" };
+    c.player.stamina = clamp(c.player.stamina - 4, 0, 100);
+    const fanGain = randInt(4, 10) + Math.floor((c.hype || 0) / 10);
+    c.fans += fanGain;
+    c.hype += 1;
+    const clockNote = spendHours(c, 1);
+    if (global.WorldScene && global.WorldScene.pushSocialPost) {
+      global.WorldScene.pushSocialPost(c, {
+        author: c.player.handle,
+        handle: `@${c.player.handle}`,
+        tag: c.team ? c.team.tag : "FA",
+        verified: (c.career_tier || 1) >= 2,
+        is_player: true,
+        category: "PLAYER POST",
+        text: clean,
+        likes: randInt(12, Math.max(25, Math.round(c.fans * 1.4))),
+      });
+    }
+    save(c);
+    return { ok: true, message: `Posted to StrikeFeed (1h): +${fanGain} fans!${clockNote}` };
+  }
+
+  function advanceCircuitBrackets(c) {
+    if (!global.WorldScene || !global.WorldScene.advanceWorldBrackets) {
+      return { ok: false, message: "World circuit unavailable." };
+    }
+    const news = global.WorldScene.advanceWorldBrackets(c, 1);
+    save(c);
+    return { ok: true, message: news.length ? news.join(" · ") : "New circuit season brackets launched!" };
+  }
+
+  function inductIntoHof(c) {
+    if (c.hof_inducted) return { ok: false, message: "Already inducted into the StrikeZone Hall of Fame!" };
+    if (!global.WorldScene) return { ok: false, message: "Hall of Fame unavailable." };
+    const prog = global.WorldScene.getPlayerHofProgress(c);
+    if (!prog.eligible) return { ok: false, message: "Complete all 4 Hall of Fame milestones first!" };
+    c.hof_inducted = true;
+    c.fans += 500;
+    c.hype += 40;
+    c.trophies.push("StrikeZone Hall of Fame Inductee");
+    const msg = `HALL OF FAME LEGEND! ${c.player.handle} has been officially inducted into the StrikeZone Hall of Fame!`;
+    c.journal.push(`Day ${c.day}: ${msg}`);
+    global.WorldScene.pushSocialPost(c, {
+      author: "StrikeZone Pro Circuit",
+      handle: "@StrikeZoneGG",
+      tag: "HOF",
+      verified: true,
+      category: "HOF / STATS",
+      text: `HISTORIC MOMENT: @${c.player.handle} (${c.player.overall} OVR, ${c.trophies.length} trophies) has officially been inducted into the STRIKEZONE HALL OF FAME!!`,
+      likes: randInt(18000, 42000),
+    });
     save(c);
     return { ok: true, message: msg };
   }
@@ -1192,6 +1473,7 @@
       enemyRoster = enemySource.slice(0, 5).map((e, idx) => {
         const cleanName = usedNames.has(e.handle.toLowerCase()) ? pickUniqueHandle(usedNames) : e.handle;
         usedNames.add(cleanName.toLowerCase());
+        ensureSkillsSafe(e);
         return {
           id: `opp_${idx}_${e.id || uid()}`,
           handle: cleanName,
@@ -1200,31 +1482,40 @@
           sense: e.sense,
           teamwork: e.teamwork,
           overall: e.overall,
+          skills: e.skills || null,
         };
       });
     } else {
-      enemyRoster = genNamedRoster(oppOvr, 5, usedNames).map((e, idx) => ({
-        id: `opp_${idx}_${e.id}`,
-        handle: e.handle,
-        role: e.role,
-        aim: e.aim,
-        sense: e.sense,
-        teamwork: e.teamwork,
-        overall: e.overall,
-      }));
+      enemyRoster = genNamedRoster(oppOvr, 5, usedNames).map((e, idx) => {
+        ensureSkillsSafe(e);
+        return {
+          id: `opp_${idx}_${e.id}`,
+          handle: e.handle,
+          role: e.role,
+          aim: e.aim,
+          sense: e.sense,
+          teamwork: e.teamwork,
+          overall: e.overall,
+          skills: e.skills || null,
+        };
+      });
     }
 
-    const friendlyRoster = friendlySource.slice(0, 5).map((m, idx) => ({
-      id: idx === 0 ? "me" : m.id,
-      handle: m.handle,
-      role: m.role,
-      aim: m.aim,
-      sense: m.sense,
-      teamwork: m.teamwork,
-      overall: m.overall,
-      isMe: idx === 0,
-      isPug: Boolean(m.isPug),
-    }));
+    const friendlyRoster = friendlySource.slice(0, 5).map((m, idx) => {
+      ensureSkillsSafe(m);
+      return {
+        id: idx === 0 ? "me" : m.id,
+        handle: m.handle,
+        role: m.role,
+        aim: m.aim,
+        sense: m.sense,
+        teamwork: m.teamwork,
+        overall: m.overall,
+        skills: m.skills || null,
+        isMe: idx === 0,
+        isPug: Boolean(m.isPug),
+      };
+    });
 
     // Rank-scaled AI skill tier (0 = Bronze/Silver, 1 = Gold, 2 = Plat/Diamond, 3 = Master+)
     const aiRankTier = oppOvr < 51 ? 0 : oppOvr < 58 ? 1 : oppOvr < 68 ? 2 : 3;
@@ -1488,7 +1779,56 @@
         c.trophies.push(`${cup.name} (${t.tag})`);
         cup.outcome_message = `CHAMPIONS! Won ${cup.name} (+$${cup.prize_pool.toLocaleString()})! Higher-tier orgs & sponsors are calling!`;
         extraNote = " " + cup.outcome_message;
+        if (global.WorldScene && global.WorldScene.pushSocialPost) {
+          global.WorldScene.pushSocialPost(c, {
+            author: t.name,
+            handle: `@${t.tag}Esports`,
+            tag: t.tag,
+            verified: true,
+            category: "CHAMPION",
+            text: `WE WON ${cup.name.toUpperCase()}!! Huge performance from @${p.handle} (${res.myKills}/${res.myDeaths}, ${res.myRating} RTG) to bring the trophy home!`,
+            likes: randInt(320, 4200),
+          });
+        }
       }
+    }
+
+    // Track Reserve/Academy wins toward Main Roster Call-Up!
+    if (won && c.stage === "team" && c.team && c.team.squad_slot === "reserve" && (ctx.kind === "team_league" || ctx.kind === "cup_match")) {
+      c.team.reserve_wins = (c.team.reserve_wins || 0) + 1;
+      if (c.team.reserve_wins === 3) {
+        extraNote += ` MAIN ROSTER CALL-UP READY! Head to Teams & House to get promoted to ${c.team.parent_name}!`;
+      }
+    }
+
+    // Organic Full-Skillset Growth from real matches (Map Proficiency + Primary Weapon + Tactical IQ)
+    ensureSkillsSafe(p);
+    if (p.skills) {
+      const mKey = ctx.map?.layout;
+      if (mKey && typeof p.skills.maps[mKey] === "number") {
+        p.skills.maps[mKey] = clamp(p.skills.maps[mKey] + (won ? 2 : 1), 35, 99);
+      }
+      const primaryWep = p.role === "AWPer" ? "awp" : "rifles";
+      if (res.myKills >= 16) {
+        p.skills.weapons[primaryWep] = clamp((p.skills.weapons[primaryWep] || 50) + 1, 35, 99);
+      }
+      if (res.myRating >= 1.25) {
+        p.skills.tactics.clutch = clamp((p.skills.tactics.clutch || 50) + 1, 35, 99);
+        p.skills.tactics.iq = clamp((p.skills.tactics.iq || 50) + 1, 35, 99);
+      }
+    }
+
+    // Auto-post standout team/cup match performances to StrikeFeed Social Media!
+    if (global.WorldScene && global.WorldScene.pushSocialPost && (ctx.kind === "team_league" || ctx.kind === "cup_match") && res.myRating >= 1.22) {
+      global.WorldScene.pushSocialPost(c, {
+        author: ctx.myTeamName,
+        handle: `@${ctx.myTeamTag}Esports`,
+        tag: ctx.myTeamTag,
+        verified: (c.career_tier || 1) >= 2,
+        category: "HIGHLIGHT CLIP",
+        text: `${won ? "W" : "Tough loss"} vs ${ctx.oppTeamName} (${res.myScore}-${res.oppScore}) on ${ctx.map.name}. @${p.handle} dropped ${res.myKills}/${res.myDeaths}/${res.myAssists} (${res.myRating} RTG, ${res.myAdr} ADR)!`,
+        likes: randInt(40, Math.max(95, c.fans * 4)),
+      });
     }
 
     const newRank = mmrToRank(p.mmr);
@@ -1813,6 +2153,16 @@
     buyGearUpgrade,
     payDebt,
     acceptOrgOffer,
+    promoteFromReserve,
+    recruitReservePlayer,
+    swapReserveStarter,
+    removeReservePlayer,
+    trainSpecificSkill,
+    toggleLikePost,
+    replyToPost,
+    createPlayerPost,
+    advanceCircuitBrackets,
+    inductIntoHof,
     buildMatchContext,
     commitMatchResult,
     scoutLfg,

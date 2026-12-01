@@ -47,18 +47,25 @@
     3: { label: "Master+",         reactMult: 0.82, hsBase: 0.38, aimNoise: 1.2, tradeChance: 0.94, rotateDelay: 0.25, ecoDiscipline: 0.96, counterStrafe: 0.96, sprayControl: 0.90, flashDodge: 0.78, utilIQ: 0.95 },
   };
 
-  // Fair unified mechanics curve: isMe and AI use the EXACT same formula driven by actual Aim/Sense stats!
-  function getAgentMechanics(agent, aiProfile) {
-    const aim = Math.max(35, Math.min(96, agent.aim || 50));
-    const sense = Math.max(35, Math.min(96, agent.sense || aim));
-    const aimN = Math.max(0, Math.min(1, (aim - 40) / 50));
-    const senseN = Math.max(0, Math.min(1, (sense - 40) / 50));
+  // Fair unified mechanics curve: isMe and AI use the EXACT same formula driven by Aim/Sense + Full Skillset (Weapons, Maps, Tactical IQ)!
+  function getAgentMechanics(agent, aiProfile, mapLayout = null, isClutch = false, isOpening = false) {
+    const sk = agent.skills || null;
+    const wepKey = agent.weapon === "awp" ? "awp" : agent.weapon === "rifle" ? "rifles" : agent.weapon === "smg" ? "smg" : "pistols";
+    const wepSkill = sk && sk.weapons && typeof sk.weapons[wepKey] === "number" ? sk.weapons[wepKey] : (agent.aim || 50);
+    const mapSkill = sk && sk.maps && mapLayout && typeof sk.maps[mapLayout] === "number" ? sk.maps[mapLayout] : (agent.sense || 50);
+    const tacIq = sk && sk.tactics ? sk.tactics : null;
+
+    // Blend base Aim/Sense with specialized Weapon Mastery, Map Proficiency, and Situational Tactical IQ (Entry / 1vX Clutch / Macro IQ)
+    const effAim = Math.max(35, Math.min(98, (agent.aim || 50) * 0.65 + wepSkill * 0.35 + (isClutch && tacIq ? (tacIq.clutch - 55) * 0.14 : 0) + (isOpening && tacIq ? (tacIq.entry - 55) * 0.12 : 0)));
+    const effSense = Math.max(35, Math.min(98, (agent.sense || effAim) * 0.58 + mapSkill * 0.24 + (tacIq ? tacIq.iq : effAim) * 0.18));
+
+    const aimN = Math.max(0, Math.min(1, (effAim - 40) / 50));
+    const senseN = Math.max(0, Math.min(1, (effSense - 40) / 50));
     const statCS = 0.36 + aimN * 0.58;
     const statSpray = 0.24 + aimN * 0.66;
     const statReact = 0.23 - senseN * 0.11;
     const statHs = 0.12 + aimN * 0.25;
     const statTurn = 8.6 + aimN * 5.6;
-    // Same blend for every player on the server (70% personal Aim/Sense stats + 30% lobby rank tempo)
     return {
       counterStrafe: statCS * 0.70 + aiProfile.counterStrafe * 0.30,
       sprayControl: statSpray * 0.70 + aiProfile.sprayControl * 0.30,
@@ -2777,7 +2784,8 @@
       const w = WEAPONS[shooter.weapon] || WEAPONS.pistol;
       const perks = this.ctx.perks || [];
       const bldgs = this.mapDef.buildings;
-      const mech = getAgentMechanics(shooter, this.aiProfile);
+      const teamAlive = this.agents.filter((ag) => ag.alive && ag.team === shooter.team).length;
+      const mech = getAgentMechanics(shooter, this.aiProfile, this.ctx.map?.layout, teamAlive <= 1, this.roundClock < 6.5);
 
       if (global.TacticalSFX && (shooter.isMe || Math.random() < 0.55)) {
         global.TacticalSFX.shot(w.key);
@@ -3123,7 +3131,8 @@
         // Saving players avoid long duels and keep sprinting unless cornered close (< 115px)!
         const shouldEngage = target && targetDist <= w.range && (!a.saving || targetDist < 115);
         if (shouldEngage) {
-          const mech = getAgentMechanics(a, this.aiProfile);
+          const teamAlive = this.agents.filter((ag) => ag.alive && ag.team === a.team).length;
+          const mech = getAgentMechanics(a, this.aiProfile, this.ctx.map?.layout, teamAlive <= 1, this.roundClock < 6.5);
           const desiredAng = Math.atan2(target.y - a.y, target.x - a.x);
           a.angle = lerpAngle(a.angle, desiredAng, Math.min(1, dt * mech.turnRate));
 

@@ -2531,9 +2531,234 @@ select {
   background: var(--acid);
 }
 
+/* Full Skillset Grids & Specialist Training */
+.skillset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 10px;
+}
+.skillset-box {
+  background: var(--chalk-bright);
+  border: 2px solid var(--ink);
+  padding: 11px 12px;
+}
+.skillset-box-title {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
+  font-size: 0.88rem;
+  text-transform: uppercase;
+  border-bottom: 1.5px solid var(--ink);
+  padding-bottom: 4px;
+  margin-bottom: 8px;
+}
+.skill-row {
+  display: grid;
+  grid-template-columns: 1fr 56px 26px;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.skill-track {
+  height: 7px;
+  background: rgba(28, 29, 34, 0.14);
+  border: 1px solid var(--ink);
+}
+.skill-fill {
+  height: 100%;
+  background: var(--ink);
+}
+.skill-fill.high { background: var(--cobalt); }
+.skill-fill.elite { background: #6b8e23; }
+
+.skill-train-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 7px;
+  border: 1.5px solid rgba(28, 29, 34, 0.25);
+  background: var(--chalk);
+  margin-bottom: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+/* StrikeFeed Social Media */
+.social-composer {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.social-composer input {
+  flex: 1;
+  min-width: 240px;
+  padding: 9px 12px;
+  border: 2px solid var(--ink);
+  background: var(--chalk-bright);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.social-feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.social-post-card {
+  background: var(--chalk-bright);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 rgba(28, 29, 34, 0.85);
+  padding: 13px 15px;
+}
+.social-post-card.is-player-post {
+  border-left: 6px solid var(--cobalt);
+}
+.social-post-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.social-verified {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  background: var(--cobalt);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  border-radius: 50%;
+}
+.social-post-body {
+  font-size: 0.88rem;
+  line-height: 1.45;
+  margin-bottom: 9px;
+}
+.social-post-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.social-replies {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1.5px dashed rgba(28, 29, 34, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+/* World Live Tournament Brackets (QF -> SF -> GF) */
+.world-bracket-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 10px;
+}
+.wb-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wb-col-head {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: var(--ink);
+  color: var(--acid);
+  padding: 5px 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.wb-match {
+  background: var(--chalk-bright);
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 rgba(28, 29, 34, 0.85);
+  padding: 8px 10px;
+}
+.wb-team-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 5px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.wb-team-row + .wb-team-row {
+  border-top: 1px solid rgba(28, 29, 34, 0.16);
+}
+.wb-team-row.winner {
+  background: var(--acid-soft);
+  color: var(--ink);
+}
+.wb-meta {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--ink-muted);
+  margin-top: 5px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(28, 29, 34, 0.2);
+}
+
+/* Hall of Fame Plaques */
+.hof-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+.hof-card {
+  background: var(--asphalt-2);
+  color: var(--chalk);
+  border: 2.5px solid var(--acid);
+  box-shadow: 4px 4px 0 rgba(28, 29, 34, 0.9);
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.hof-card:hover { transform: translate(-2px, -2px); }
+.hof-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 4px;
+}
+.hof-stat-box {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(197, 214, 92, 0.35);
+  padding: 5px 6px;
+  text-align: center;
+  font-family: var(--font-mono);
+}
+.hof-stat-box span { display: block; font-size: 0.58rem; color: var(--dark-muted); }
+.hof-stat-box strong { font-size: 0.8rem; color: var(--acid); }
+
+.clickable-row { cursor: pointer; }
+.modal-card-wide { max-width: 780px !important; }
+
 /* Responsive */
 @media (max-width: 1024px) {
-  .hub-stage-grid, .arena-grid, .studio-grid, .life-sim-strip { grid-template-columns: 1fr; }
+  .hub-stage-grid, .arena-grid, .studio-grid, .life-sim-strip, .skillset-grid, .world-bracket-grid { grid-template-columns: 1fr; }
   .tactics-pills, .tactics-pills.cols-4, .intensity-bar { grid-template-columns: repeat(2, 1fr); }
   .buy-grid { grid-template-columns: repeat(3, 1fr); }
 }
