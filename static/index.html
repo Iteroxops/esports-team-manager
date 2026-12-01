@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=fps9" />
+  <link rel="stylesheet" href="./style.css?v=fps10" />
 </head>
 <body>
   <!-- Toast notification -->
@@ -162,12 +162,13 @@
     <!-- Live Top-Down Pro Caster Match Arena -->
     <section id="match-arena" class="hidden"></section>
 
-    <!-- Streamlined 4-Tab Navigation Rail -->
+    <!-- Streamlined 5-Tab Navigation Rail -->
     <nav id="main-nav" class="nav-strip" aria-label="Main Navigation">
       <button class="nav-btn active" data-tab="home"><span class="nav-idx">01</span> HOME</button>
       <button class="nav-btn" data-tab="training"><span class="nav-idx">02</span> TRAINING LAB</button>
       <button class="nav-btn" data-tab="teams" id="nav-teams-btn"><span class="nav-idx">03</span> LOCAL TEAMS</button>
       <button class="nav-btn" data-tab="events" id="nav-events-btn"><span class="nav-idx">04</span> CIRCUIT &amp; LIVE</button>
+      <button class="nav-btn" data-tab="studio" id="nav-studio-btn"><span class="nav-idx">05</span> MAP STUDIO</button>
     </nav>
 
     <!-- Main Content Views -->
@@ -176,11 +177,13 @@
       <section id="tab-training" class="tab-panel"></section>
       <section id="tab-teams" class="tab-panel"></section>
       <section id="tab-events" class="tab-panel"></section>
+      <section id="tab-studio" class="tab-panel"></section>
     </main>
   </div>
 
-  <script src="./career_local.js?v=fps9"></script>
-  <script src="./match_engine.js?v=fps9"></script>
-  <script src="./app.js?v=fps9"></script>
+  <script src="./career_local.js?v=fps10"></script>
+  <script src="./match_engine.js?v=fps10"></script>
+  <script src="./map_studio.js?v=fps10"></script>
+  <script src="./app.js?v=fps10"></script>
 </body>
 </html>

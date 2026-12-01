@@ -871,7 +871,30 @@
     c.restore();
   }
 
-  function bakeSimpleRadarCanvas(mapDef, dpr) {
+  const IMAGE_CACHE = new Map();
+
+  function drawCustomBgImage(c, dataUrl, fitMode, onImageReady) {
+    if (!dataUrl || typeof Image === "undefined") return false;
+    let img = IMAGE_CACHE.get(dataUrl);
+    if (!img) {
+      img = new Image();
+      img.onload = () => { if (onImageReady) onImageReady(); };
+      img.src = dataUrl;
+      IMAGE_CACHE.set(dataUrl, img);
+    }
+    if (!img.complete || !img.naturalWidth) {
+      if (onImageReady) img.addEventListener("load", onImageReady, { once: true });
+      return false;
+    }
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    const scale = fitMode === "cover" ? Math.max(W / iw, H / ih) : Math.min(W / iw, H / ih);
+    const dw = iw * scale, dh = ih * scale;
+    const dx = (W - dw) / 2, dy = (H - dh) / 2;
+    c.drawImage(img, dx, dy, dw, dh);
+    return true;
+  }
+
+  function bakeSimpleRadarCanvas(mapDef, dpr, onImageReady) {
     if (typeof document === "undefined") return null;
     const off = document.createElement("canvas");
     off.width = W * dpr;
@@ -879,14 +902,39 @@
     const c = off.getContext("2d");
     c.scale(dpr, dpr);
 
-    const th = mapDef.theme;
+    const th = mapDef.theme || MAPS.dust2.theme;
 
     // 1. Atmospheric Outer Terrain Backdrop + Surrounding Cityscape Roofs
     const bgGrad = c.createRadialGradient(W * 0.5, H * 0.5, 160, W * 0.5, H * 0.5, 480);
     bgGrad.addColorStop(0, "#1E2024");
-    bgGrad.addColorStop(1, th.voidBg);
+    bgGrad.addColorStop(1, th.voidBg || "#111317");
     c.fillStyle = bgGrad;
     c.fillRect(0, 0, W, H);
+
+    // If user uploaded a custom radar image and wants it as the pure visual layer:
+    if (mapDef.customBgImage && mapDef.useCustomImageOnly !== false) {
+      drawCustomBgImage(c, mapDef.customBgImage, mapDef.customImageFit || "contain", onImageReady);
+      if (mapDef.showMarkersOnCustom !== false) {
+        // Subtle site boundaries & A/B stamps so bomb zones stay crystal clear
+        Object.entries(mapDef.sites || {}).forEach(([key, box]) => {
+          c.save();
+          c.setLineDash([7, 4]);
+          c.strokeStyle = "rgba(220, 56, 50, 0.72)";
+          c.lineWidth = 2;
+          c.strokeRect(box.x, box.y, box.w, box.h);
+          c.setLineDash([]);
+          c.beginPath(); c.arc(box.cx, box.cy, 13, 0, Math.PI * 2);
+          c.fillStyle = "rgba(22, 14, 14, 0.65)"; c.fill();
+          c.lineWidth = 2; c.strokeStyle = "#E03B36"; c.stroke();
+          c.fillStyle = "#F25651";
+          c.font = "800 16px 'Anton', Impact, sans-serif";
+          c.textAlign = "center"; c.textBaseline = "middle";
+          c.fillText(key, box.cx, box.cy + 1);
+          c.restore();
+        });
+      }
+      return off;
+    }
 
     (mapDef.backdropBuildings || []).forEach((bb) => {
       drawDetailedRoof(c, bb, th, true);
@@ -2069,7 +2117,10 @@
         this.canvas.height = H * dpr;
       }
       if (!this.bakedMap || this.bakedDpr !== dpr) {
-        this.bakedMap = bakeSimpleRadarCanvas(this.mapDef, dpr);
+        this.bakedMap = bakeSimpleRadarCanvas(this.mapDef, dpr, () => {
+          this.bakedMap = null;
+          this.draw();
+        });
         this.bakedDpr = dpr;
       }
 
@@ -2248,7 +2299,164 @@
     }
   }
 
+  /* ---------- Persistent Custom Map Store (Edit Built-In Maps OR Upload Custom Maps) ---------- */
+  const CUSTOM_MAPS_KEY = "strikezone_custom_maps_v1";
+  const BUILTIN_META = [
+    { key: "de_dust2", name: "Dust II", layout: "dust2" },
+    { key: "de_mirage", name: "Mirage", layout: "mirage" },
+    { key: "de_inferno", name: "Inferno", layout: "inferno" },
+  ];
+  const deepClone = (obj) => JSON.parse(JSON.stringify(obj));
+
+  const DEFAULT_MAPS = {
+    dust2: deepClone(MAPS.dust2),
+    mirage: deepClone(MAPS.mirage),
+    inferno: deepClone(MAPS.inferno),
+  };
+
+  let customStore = {}; // { [layoutKey]: { name: string, data: mapDef } }
+
+  function sanitizeMapData(raw, fallbackLayout = "dust2") {
+    const base = deepClone(DEFAULT_MAPS[fallbackLayout] || DEFAULT_MAPS.dust2);
+    if (!raw || typeof raw !== "object") return base;
+    const merged = {
+      ...base,
+      ...raw,
+      theme: { ...base.theme, ...(raw.theme || {}) },
+      rooms: Array.isArray(raw.rooms) ? raw.rooms : base.rooms,
+      buildings: Array.isArray(raw.buildings) ? raw.buildings : base.buildings,
+      backdropBuildings: Array.isArray(raw.backdropBuildings) ? raw.backdropBuildings : (base.backdropBuildings || []),
+      stairs: Array.isArray(raw.stairs) ? raw.stairs : (base.stairs || []),
+      doors: Array.isArray(raw.doors) ? raw.doors : (base.doors || []),
+      props: Array.isArray(raw.props) ? raw.props : (base.props || []),
+      callouts: Array.isArray(raw.callouts) ? raw.callouts : (base.callouts || []),
+      sites: raw.sites && raw.sites.A && raw.sites.B ? raw.sites : base.sites,
+      spawns: raw.spawns && raw.spawns.CT && raw.spawns.T ? raw.spawns : base.spawns,
+      spawnPads: raw.spawnPads && raw.spawnPads.T && raw.spawnPads.CT ? raw.spawnPads : base.spawnPads,
+      nodes: raw.nodes && typeof raw.nodes === "object" ? { ...base.nodes, ...raw.nodes } : base.nodes,
+      routes: raw.routes && typeof raw.routes === "object" ? { ...base.routes, ...raw.routes } : base.routes,
+      awpPerches: raw.awpPerches && raw.awpPerches.T && raw.awpPerches.CT ? raw.awpPerches : base.awpPerches,
+      smokes: raw.smokes && typeof raw.smokes === "object" ? { ...base.smokes, ...raw.smokes } : base.smokes,
+    };
+    return merged;
+  }
+
+  function syncMapsFromStore() {
+    Object.keys(MAPS).forEach((k) => {
+      if (!DEFAULT_MAPS[k] && k !== "dust" && k !== "overpass") delete MAPS[k];
+    });
+    Object.entries(DEFAULT_MAPS).forEach(([k, v]) => {
+      MAPS[k] = deepClone(v);
+    });
+    Object.entries(customStore).forEach(([layoutKey, entry]) => {
+      if (entry && entry.data) {
+        MAPS[layoutKey] = sanitizeMapData(entry.data, DEFAULT_MAPS[layoutKey] ? layoutKey : "dust2");
+      }
+    });
+    MAPS.dust = MAPS.dust2;
+    MAPS.overpass = MAPS.inferno;
+  }
+
+  function loadCustomMaps() {
+    try {
+      if (typeof localStorage === "undefined") return;
+      const raw = localStorage.getItem(CUSTOM_MAPS_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        customStore = parsed;
+        syncMapsFromStore();
+      }
+    } catch (_) {
+      customStore = {};
+    }
+  }
+
+  function persistCustomStore() {
+    try {
+      if (typeof localStorage === "undefined") return { ok: true };
+      localStorage.setItem(CUSTOM_MAPS_KEY, JSON.stringify(customStore));
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, message: "Browser storage full — try a smaller/compressed image or export as JSON." };
+    }
+  }
+
+  function saveCustomMap(layoutKey, displayName, mapData) {
+    const cleanKey = String(layoutKey || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9_]/g, "_")
+      .replace(/^_+|_+$/g, "") || `custom_${Date.now()}`;
+    const cleanName = String(displayName || cleanKey).trim().slice(0, 32) || cleanKey;
+    const fallback = DEFAULT_MAPS[cleanKey] ? cleanKey : "dust2";
+    const cleanData = sanitizeMapData(deepClone(mapData), fallback);
+    const prev = customStore[cleanKey];
+    customStore[cleanKey] = { name: cleanName, data: cleanData };
+    const saved = persistCustomStore();
+    if (!saved.ok) {
+      if (prev) customStore[cleanKey] = prev;
+      else delete customStore[cleanKey];
+      return saved;
+    }
+    syncMapsFromStore();
+    return { ok: true, layout: cleanKey, name: cleanName };
+  }
+
+  function resetCustomMap(layoutKey) {
+    if (!DEFAULT_MAPS[layoutKey]) return deleteCustomMap(layoutKey);
+    delete customStore[layoutKey];
+    persistCustomStore();
+    syncMapsFromStore();
+    return { ok: true, message: "Restored built-in map defaults." };
+  }
+
+  function deleteCustomMap(layoutKey) {
+    if (DEFAULT_MAPS[layoutKey]) {
+      return resetCustomMap(layoutKey);
+    }
+    delete customStore[layoutKey];
+    persistCustomStore();
+    syncMapsFromStore();
+    return { ok: true, message: "Deleted custom map." };
+  }
+
+  function getMapPool() {
+    const list = BUILTIN_META.map((m) => ({
+      key: m.key,
+      name: (customStore[m.layout] && customStore[m.layout].name) || m.name,
+      layout: m.layout,
+      isCustom: false,
+      isModified: Boolean(customStore[m.layout]),
+      hasImage: Boolean(MAPS[m.layout] && MAPS[m.layout].customBgImage),
+    }));
+    Object.entries(customStore).forEach(([layoutKey, entry]) => {
+      if (DEFAULT_MAPS[layoutKey]) return;
+      list.push({
+        key: `custom_${layoutKey}`,
+        name: entry.name || layoutKey,
+        layout: layoutKey,
+        isCustom: true,
+        isModified: true,
+        hasImage: Boolean(entry.data && entry.data.customBgImage),
+      });
+    });
+    return list;
+  }
+
+  function createMapTemplate(baseLayout = "dust2") {
+    const tpl = deepClone(DEFAULT_MAPS[baseLayout] || DEFAULT_MAPS.dust2);
+    delete tpl.customBgImage;
+    delete tpl.useCustomImageOnly;
+    return tpl;
+  }
+
+  loadCustomMaps();
+
   global.TacticalMatch = {
+    W,
+    H,
+    MAPS,
+    DEFAULT_MAPS,
     WEAPONS,
     ARMOR_COST,
     UTIL_COST,
@@ -2257,5 +2465,13 @@
     SOLO_LANES,
     PERSONAL_STYLES,
     LiveTacticalMatch,
+    bakeSimpleRadarCanvas,
+    segmentIntersectsRect,
+    getMapPool,
+    saveCustomMap,
+    resetCustomMap,
+    deleteCustomMap,
+    createMapTemplate,
+    deepClone,
   };
 })(window);
