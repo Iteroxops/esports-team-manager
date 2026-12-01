@@ -418,22 +418,45 @@
     if (!c || !c.player) return;
     const p = c.player;
     const trophies = (c.trophies || []).length;
-    const tier = c.career_tier || 1;
-    // Unlock higher career tiers naturally as you win trophies or climb OVR/MMR!
-    let maxTier = 1;
-    if (trophies >= 1 || p.overall >= 58 || p.mmr >= 1450) maxTier = 2;
-    if (trophies >= 2 || p.overall >= 66 || p.mmr >= 1650) maxTier = 3;
-    if (trophies >= 3 || p.overall >= 75 || p.mmr >= 1850) maxTier = 4;
-    c.career_tier = Math.max(tier, maxTier);
+    const compMatches = p.comp_matches || 0;
+    const totalMatches = p.matches_played || 0;
+    const highestWon = Math.max(c.highest_tier_won || 0, (c.team && c.team.highest_tier_won) || 0, trophies >= 1 ? 1 : 0);
+    c.highest_tier_won = highestWon;
 
-    // Generate authentic pro/semi-pro org offers once you break past Local!
+    // Earned Career Tiers require REAL competitive proof (trophies, team/league matches, or high-ranked grind) — never raw training OVR alone!
+    let earnedTier = 1;
+    // Tier 2 (Regional): Win Local LAN Open OR prove yourself in Platinum+ ranked (8+ real matches & 1500+ MMR) OR 5+ competitive team matches with 58+ OVR
+    if (highestWon >= 1 || (p.mmr >= 1500 && totalMatches >= 8 && p.overall >= 58) || (compMatches >= 5 && p.overall >= 58)) {
+      earnedTier = 2;
+    }
+    // Tier 3 (Semi-Pro / Academy): Win Tier 2 Regional Cup OR 6+ comp team matches with Master+ MMR (1750+) & 67+ OVR
+    if (highestWon >= 2 || (trophies >= 2 && compMatches >= 4) || (compMatches >= 6 && p.mmr >= 1750 && p.overall >= 67)) {
+      earnedTier = 3;
+    }
+    // Tier 4 (Tier-1 Pro / World Major): Win Tier 3 Challengers Cup OR 2+ trophies + 12+ comp team matches + Global Elite MMR (1950+) & 76+ OVR
+    if (highestWon >= 3 || (trophies >= 3 && compMatches >= 8) || (trophies >= 2 && compMatches >= 12 && p.mmr >= 1950 && p.overall >= 76)) {
+      earnedTier = 4;
+    }
+
+    // If currently signed on a Tier 2+ org, preserve at least that org's tier; otherwise strictly reflect earned competitive tier (fixes old saves too!)
+    const activeOrgTier = c.stage === "team" && c.team && c.team.ownership === "joined" ? (c.team.tier || 1) : 1;
+    c.career_tier = Math.max(earnedTier, activeOrgTier);
+
+    // Prune any stale/unearned offers above current earned tier (and clear all pro offers at Tier 1)
     if (!Array.isArray(c.pro_offers)) c.pro_offers = [];
-    if (c.career_tier >= 2 && c.pro_offers.length < 2) {
+    if (c.career_tier < 2) {
+      c.pro_offers = [];
+      return;
+    }
+    c.pro_offers = c.pro_offers.filter((o) => o.tier === c.career_tier);
+
+    // Generate authentic pro/semi-pro org offers once you actually prove yourself in competition!
+    if (c.pro_offers.length < 2) {
       const used = new Set([p.handle.toLowerCase(), ...(c.pro_offers.map((o) => o.tag.toLowerCase()))]);
       const templates = c.career_tier >= 4
         ? [
             { name: "Valkyrie Prime", tag: "VLK", tier: 4, baseOvr: 82, salary: 1200, house: "pro_villa", pitch: "Tier-1 Pro roster spot + sponsored Gaming Villa + World Major invite!" },
-            { name: "Shibuya Riot", tag: "SBR", tier: 4, baseOvr: 80, salary: 1050, house: "pro_villa", pitch: "Tier-1 Asian powerhouse looking for a breakout star — full Team House!" },
+            { name: "Shibuya Riot", tag: "SBR", tier: 4, baseOvr: 80, salary: 1050, house: "pro_villa", pitch: "Tier-1 Asian powerhouse looking for a proven championship star — full Team House!" },
           ]
         : c.career_tier >= 3
           ? [
@@ -470,6 +493,7 @@
     p.overall = calcOvr(p.aim, p.sense, p.teamwork);
     p.rank_name = mmrToRank(p.mmr);
     p.kd_ratio = p.total_deaths === 0 ? Number(p.total_kills.toFixed(2)) : Number((p.total_kills / p.total_deaths).toFixed(2));
+    if (typeof p.comp_matches !== "number") p.comp_matches = (c.team ? (c.team.wins || 0) + (c.team.losses || 0) : 0);
     if (!p.xp) p.xp = { aim: 0, sense: 0, teamwork: 0 };
     if (!c.training) {
       c.training = { streak: 0, total_sessions: 0, last_day: 0, consecutive_drills: 0, mastery: { aim: 0, sense: 0, teamwork: 0 }, perks: [], last_report: null };
@@ -480,6 +504,7 @@
     if (!c.gear) c.gear = { monitor: 0, mouse: 0, coach: 0 };
     if (typeof c.debt !== "number") c.debt = 0;
     if (typeof c.career_tier !== "number") c.career_tier = 1;
+    if (typeof c.highest_tier_won !== "number") c.highest_tier_won = 0;
     if (!Array.isArray(c.pro_offers)) c.pro_offers = [];
     refreshProOffers(c);
 
@@ -892,7 +917,7 @@
       return { ok: false, message: `${h.name} requires being on a team! Join or start a team first.` };
     }
     if ((c.career_tier || 1) < h.minTier) {
-      return { ok: false, message: `${h.name} unlocks at Career Tier ${h.minTier} (win Local LAN Open or reach 58+ OVR).` };
+      return { ok: false, message: `${h.name} unlocks at Career Tier ${h.minTier} (win the Local LAN Open or prove yourself in competitive play).` };
     }
     const teamTier = c.team ? (c.team.tier || 1) : 1;
     const isOrgFree = c.stage === "team" && c.team && c.team.ownership === "joined" && teamTier >= h.orgCoveredTier;
@@ -1248,6 +1273,9 @@
     const mates = getActiveTeammates(c);
 
     p.matches_played += 1;
+    if (ctx.kind === "team_league" || ctx.kind === "cup_match" || ctx.kind === "tryout") {
+      p.comp_matches = (p.comp_matches || 0) + 1;
+    }
     if (won) p.matches_won += 1;
     p.total_kills += res.myKills;
     p.total_deaths += res.myDeaths;
@@ -1452,6 +1480,7 @@
         c.hype += 20 + (cup.tier || 1) * 8;
         c.fans += 55 + (cup.tier || 1) * 40;
         t.highest_tier_won = Math.max(t.highest_tier_won || 0, cup.tier || 1);
+        c.highest_tier_won = Math.max(c.highest_tier_won || 0, cup.tier || 1);
         if ((cup.tier || 1) < 4) {
           c.career_tier = Math.max(c.career_tier || 1, (cup.tier || 1) + 1);
           if (t.ownership === "founded") t.tier = Math.max(t.tier || 1, c.career_tier);
