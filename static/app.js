@@ -216,11 +216,13 @@ function mountMatchArenaShell() {
     <div class="arena-shell">
       <div class="arena-topbar">
         <div>
-          <div class="next-up-kicker">${escapeHtml(ctx.modeLabel)} · ${escapeHtml(ctx.map.name)}</div>
-          <div class="arena-score-cluster" style="margin-top:3px">
+          <div class="next-up-kicker">${escapeHtml(ctx.modeLabel)} · ${escapeHtml(ctx.map.name)} · ${m.isTeamCaptain ? "TEAM CAPTAIN MODE" : "SOLO PLAYER MODE"}</div>
+          <div class="arena-score-cluster" style="margin-top:4px">
+            <span id="arena-pips-my" class="alive-pips"></span>
             <span class="arena-team-tag">${escapeHtml(ctx.myTeamName)} [${escapeHtml(ctx.myTeamTag)}]</span>
             <span id="arena-score" class="arena-score-num">0 - 0</span>
             <span class="arena-team-tag">${escapeHtml(ctx.oppTeamName)} [${escapeHtml(ctx.oppTeamTag)}]</span>
+            <span id="arena-pips-opp" class="alive-pips"></span>
           </div>
         </div>
         <div id="arena-top-controls" class="arena-controls"></div>
@@ -231,13 +233,18 @@ function mountMatchArenaShell() {
       <div class="arena-grid">
         <div>
           <div class="map-panel">
-            <canvas id="tactical-canvas" class="map-canvas" width="720" height="440"></canvas>
+            <canvas id="tactical-canvas" class="map-canvas" width="800" height="480" title="Click anywhere on the radar to move/reposition YOUR player"></canvas>
+            <div class="caster-bar">
+              <div><span class="caster-tag">CASTER //</span><span id="arena-caster-text">Broadcast live — ready for round start.</span></div>
+              <span id="arena-round-banner" class="mono small text-acid"></span>
+            </div>
             <div class="map-status-bar">
-              <span id="arena-status-text">PRE-ROUND — PICK YOUR TACTICAL CALL BELOW</span>
+              <span>CLICK ON RADAR TO DIRECT YOUR PLAYER LIVE</span>
               <div class="map-legend">
                 <span><span class="leg-dot" style="background:#C5D65C;border:1px solid #fff"></span>YOU</span>
-                <span><span class="leg-dot" style="background:#4670D4"></span>TEAM</span>
+                <span><span class="leg-dot" style="background:#3B6BD6"></span>TEAM</span>
                 <span><span class="leg-dot" style="background:#CC4B49"></span>ENEMY</span>
+                <span><span class="leg-dot" style="background:#E5A53A"></span>C4</span>
               </div>
             </div>
           </div>
@@ -246,23 +253,22 @@ function mountMatchArenaShell() {
         </div>
 
         <div class="arena-side">
-          <div class="arena-side-card">
+          <div class="arena-side-card arena-side-dark">
             <div class="card-head" style="margin-bottom:8px;padding-bottom:6px">
-              <div class="card-title" style="font-size:1rem">LIVE KILLFEED</div>
-              <span id="arena-round-badge" class="sticker sticker-ink">R1 · T-SIDE</span>
+              <div class="card-title" style="font-size:0.96rem">BROADCAST KILLFEED</div>
+              <span id="arena-round-badge" class="sticker sticker-acid">R1 · T-SIDE</span>
             </div>
             <ul id="arena-killfeed" class="killfeed-list"></ul>
           </div>
 
           <div class="arena-side-card">
             <div class="card-head" style="margin-bottom:8px;padding-bottom:6px">
-              <div class="card-title" style="font-size:1rem">MATCH SCOREBOARD</div>
-              <span class="mono small muted">K / D / A</span>
+              <div class="card-title" style="font-size:0.96rem">LIVE 5v5 TELEMETRY</div>
+              <span class="mono small muted">HP · K-D-A</span>
             </div>
-            <table class="mini-board">
-              <thead><tr><th>PLAYER</th><th>ROLE</th><th style="text-align:right">K-D-A</th></tr></thead>
-              <tbody id="arena-scoreboard-body"></tbody>
-            </table>
+            <div id="arena-roster-my" class="caster-roster-list"></div>
+            <div style="height:8px"></div>
+            <div id="arena-roster-opp" class="caster-roster-list"></div>
           </div>
         </div>
       </div>
@@ -280,12 +286,11 @@ function updateArenaControls() {
   const rb = $("arena-round-badge");
   if (rb) rb.textContent = m.phase === "match_end" ? "FINAL" : `R${m.round} · ${m.mySide}-SIDE`;
 
-  const statusEl = $("arena-status-text");
-  if (statusEl) {
-    if (m.phase === "match_end") statusEl.textContent = m.roundBanner || "MATCH COMPLETE";
-    else if (m.phase === "live") statusEl.textContent = m.tacticFeedback || "ROUND LIVE...";
-    else statusEl.textContent = m.roundBanner ? `${m.roundBanner} · CALL NEXT STRAT` : "PRE-ROUND — SELECT YOUR TACTICAL CALL & HIT START ROUND";
-  }
+  const casterEl = $("arena-caster-text");
+  if (casterEl) casterEl.textContent = m.casterLine || "";
+
+  const bannerEl = $("arena-round-banner");
+  if (bannerEl) bannerEl.textContent = m.roundBanner || "";
 
   const topCtrl = $("arena-top-controls");
   if (topCtrl) {
@@ -302,55 +307,94 @@ function updateArenaControls() {
     }
   }
 
-  // Tactics dock
+  // Tactics dock: SOLO = you only control YOUR OWN player (PUG team does what it wants!); TEAM CAPTAIN = full 5-man playbook!
   const tacSlot = $("arena-tactics-slot");
   if (tacSlot) {
     const isT = m.mySide === "T";
-    const list = isT ? TacticalMatch.T_TACTICS : TacticalMatch.CT_TACTICS;
-    const curTac = m.getCurrentTactic();
-    const isSoloNote = m.ctx.isSoloPug ? "CALL IN VOICE COMMS (SOLO/PUG)" : "TEAM STRAT CALL";
+    const actionBtn =
+      m.phase === "pre_round"
+        ? `<button class="btn btn-acid" onclick="APP.liveMatch.startNextRound()">START ROUND ${m.round} &#9658;</button>`
+        : m.phase === "live"
+          ? `<span class="sticker sticker-vermilion">LIVE · CLICK LANE OR RADAR TO ROTATE</span>`
+          : `<span class="sticker sticker-ink">MATCH FINISHED</span>`;
 
-    tacSlot.innerHTML = `
-      <div class="tactics-dock-head">
-        <div>
-          <strong style="font-family:var(--font-display);font-style:italic;text-transform:uppercase;font-size:1rem">
-            ${isT ? "ATTACK (T-SIDE) TACTICS" : "DEFENSE (CT-SIDE) TACTICS"}
-          </strong>
-          <span class="mono small muted" style="margin-left:8px">${isSoloNote}</span>
+    if (!m.isTeamCaptain) {
+      // SOLO / PARTIAL PUG MODE — Teammates act autonomously, you control YOUR player!
+      tacSlot.innerHTML = `
+        <div class="tactics-dock-head">
+          <div>
+            <strong style="font-family:var(--font-display);font-style:italic;text-transform:uppercase;font-size:1rem">
+              YOUR PLAYER MOVE (${isT ? "T-SIDE" : "CT-SIDE"})
+            </strong>
+            <span class="mono small muted" style="margin-left:8px">PUG TEAMMATES DO THEIR OWN THING — YOU PLAY YOUR OWN ROLE</span>
+          </div>
+          ${actionBtn}
         </div>
-        ${
-          m.phase === "pre_round"
-            ? `<button class="btn btn-acid" onclick="APP.liveMatch.startNextRound()">START ROUND ${m.round} &#9658;</button>`
-            : m.phase === "live"
-              ? `<span class="sticker sticker-vermilion">ROUND IN PROGRESS</span>`
-              : `<span class="sticker sticker-ink">MATCH FINISHED</span>`
-        }
-      </div>
 
-      <div class="tactics-pills">
-        ${list
-          .map(
-            (t) => `
-            <button type="button" class="tactic-pill ${curTac === t.key ? "selected" : ""}" onclick="APP.liveMatch.setTactic('${t.key}')">
-              <strong>${escapeHtml(t.label)}</strong>
-              <span>${escapeHtml(t.desc)}</span>
-            </button>`
-          )
-          .join("")}
-      </div>
+        ${m.pugCommsLine ? `<div class="voice-bar">${escapeHtml(m.pugCommsLine)}</div>` : ""}
 
-      <div class="style-strip">
-        <span class="mono small" style="font-weight:800">YOUR PLAYSTYLE:</span>
-        <div class="style-pills">
-          ${TacticalMatch.PERSONAL_STYLES.map(
-            (s) => `
-            <button type="button" class="style-pill ${m.personalStyle === s.key ? "selected" : ""}" title="${escapeHtml(s.desc)}" onclick="APP.liveMatch.setPersonalStyle('${s.key}')">
-              ${escapeHtml(s.label)}
+        <div class="tactics-pills cols-4">
+          ${TacticalMatch.SOLO_LANES.map(
+            (ln) => `
+            <button type="button" class="tactic-pill ${m.myLane === ln.key ? "selected" : ""}" onclick="APP.liveMatch.setMyLane('${ln.key}')">
+              <strong>${escapeHtml(ln.label)}</strong>
+              <span>${escapeHtml(ln.desc)}</span>
             </button>`
           ).join("")}
         </div>
-      </div>
-    `;
+
+        <div class="style-strip">
+          <span class="mono small" style="font-weight:800">YOUR PLAYSTYLE:</span>
+          <div class="style-pills">
+            ${TacticalMatch.PERSONAL_STYLES.map(
+              (s) => `
+              <button type="button" class="style-pill ${m.personalStyle === s.key ? "selected" : ""}" title="${escapeHtml(s.desc)}" onclick="APP.liveMatch.setPersonalStyle('${s.key}')">
+                ${escapeHtml(s.label)}
+              </button>`
+            ).join("")}
+          </div>
+        </div>
+      `;
+    } else {
+      // FULL 5-MAN TEAM CAPTAIN MODE — Full team tactics + personal playstyle!
+      const list = isT ? TacticalMatch.T_TACTICS : TacticalMatch.CT_TACTICS;
+      const curTac = m.getCurrentTactic();
+      tacSlot.innerHTML = `
+        <div class="tactics-dock-head">
+          <div>
+            <strong style="font-family:var(--font-display);font-style:italic;text-transform:uppercase;font-size:1rem">
+              CAPTAIN PLAYBOOK // ${isT ? "ATTACK (T-SIDE)" : "DEFENSE (CT-SIDE)"}
+            </strong>
+            <span class="mono small muted" style="margin-left:8px">YOUR 5-MAN SQUAD EXECUTES YOUR CALL</span>
+          </div>
+          ${actionBtn}
+        </div>
+
+        <div class="tactics-pills">
+          ${list
+            .map(
+              (t) => `
+              <button type="button" class="tactic-pill ${curTac === t.key ? "selected" : ""}" onclick="APP.liveMatch.setTeamTactic('${t.key}')">
+                <strong>${escapeHtml(t.label)}</strong>
+                <span>${escapeHtml(t.desc)}</span>
+              </button>`
+            )
+            .join("")}
+        </div>
+
+        <div class="style-strip">
+          <span class="mono small" style="font-weight:800">YOUR PLAYSTYLE:</span>
+          <div class="style-pills">
+            ${TacticalMatch.PERSONAL_STYLES.map(
+              (s) => `
+              <button type="button" class="style-pill ${m.personalStyle === s.key ? "selected" : ""}" title="${escapeHtml(s.desc)}" onclick="APP.liveMatch.setPersonalStyle('${s.key}')">
+                ${escapeHtml(s.label)}
+              </button>`
+            ).join("")}
+          </div>
+        </div>
+      `;
+    }
   }
 
   // Post-match banner
@@ -389,27 +433,46 @@ function updateArenaControls() {
 function updateArenaSidebar() {
   const m = APP.liveMatch;
   if (!m) return;
+
+  const casterEl = $("arena-caster-text");
+  if (casterEl) casterEl.textContent = m.casterLine || "";
+
   const kf = $("arena-killfeed");
   if (kf) {
     kf.innerHTML = m.killfeed.length
       ? m.killfeed.map((ev) => `<li class="${ev.team === "opp" ? "opp-ev" : ""}">${escapeHtml(ev.text)}</li>`).join("")
-      : `<li class="muted" style="border-left-color:var(--ink)">Waiting for opening contact...</li>`;
+      : `<li style="border-left-color:var(--acid);color:var(--dark-muted)">Waiting for opening contact...</li>`;
   }
-  const sb = $("arena-scoreboard-body");
-  if (sb) {
-    const rows = m.ctx.friendlyRoster.map((p) => {
-      const st = m.stats[p.id];
-      const ag = m.agents.find((a) => a.id === p.id);
-      const aliveMark = ag && !ag.alive ? " ✕" : "";
-      return `
-        <tr class="${p.isMe ? "me-line" : ""}">
-          <td>${escapeHtml(p.handle)}${aliveMark}</td>
-          <td>${escapeHtml(p.role.slice(0, 3).toUpperCase())}</td>
-          <td style="text-align:right">${st.kills}-${st.deaths}-${st.assists}</td>
-        </tr>`;
-    });
-    sb.innerHTML = rows.join("");
-  }
+
+  // Alive pip dots in top bar
+  const myAgents = m.agents.filter((a) => a.team === "my");
+  const oppAgents = m.agents.filter((a) => a.team === "opp");
+  const pipsMy = $("arena-pips-my");
+  const pipsOpp = $("arena-pips-opp");
+  if (pipsMy) pipsMy.innerHTML = myAgents.map((a) => `<span class="alive-pip ${a.alive ? "" : "dead"}"></span>`).join("");
+  if (pipsOpp) pipsOpp.innerHTML = oppAgents.map((a) => `<span class="alive-pip opp ${a.alive ? "" : "dead"}"></span>`).join("");
+
+  const renderRosterRow = (a, isOpp) => {
+    const st = m.stats[a.id] || { kills: 0, deaths: 0, assists: 0 };
+    const hp = a.alive ? Math.max(0, Math.round(a.hp)) : 0;
+    return `
+      <div class="caster-player-row ${a.isMe ? "is-me" : ""} ${isOpp ? "opp-row" : ""} ${a.alive ? "" : "is-dead"}">
+        <span class="cpr-num">${a.num}</span>
+        <div>
+          <div style="display:flex;justify-content:space-between;gap:4px">
+            <strong>${escapeHtml(a.handle)}</strong>
+            <span class="muted">${a.alive ? `${hp}HP` : "DEAD"}</span>
+          </div>
+          <div class="cpr-hp-track"><div class="cpr-hp-fill" style="width:${hp}%"></div></div>
+        </div>
+        <span style="font-weight:800">${st.kills}-${st.deaths}-${st.assists}</span>
+      </div>`;
+  };
+
+  const rMy = $("arena-roster-my");
+  const rOpp = $("arena-roster-opp");
+  if (rMy) rMy.innerHTML = myAgents.map((a) => renderRosterRow(a, false)).join("");
+  if (rOpp) rOpp.innerHTML = oppAgents.map((a) => renderRosterRow(a, true)).join("");
 }
 
 /* ---------- Action Dispatcher (Local Client Engine) ---------- */
