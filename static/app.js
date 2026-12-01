@@ -319,6 +319,42 @@ function updateArenaControls() {
   const tacSlot = $("arena-tactics-slot");
   if (tacSlot) {
     const isT = m.mySide === "T";
+    const ld = m.getMyLoadout();
+    const canBuy = m.phase === "pre_round";
+    const weps = TacticalMatch.WEAPONS;
+
+    const buyBarHtml = `
+      <div class="buy-bar">
+        <div class="buy-bar-head">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="sticker sticker-acid">CASH: ${fmtMoney(ld.money)}</span>
+            <span class="mono small">LOADOUT: <strong>${escapeHtml(weps[ld.weapon].name.toUpperCase())}</strong>${ld.armor ? " + ARMOR" : ""}${ld.util ? " + UTIL" : ""}</span>
+          </div>
+          <button type="button" class="btn btn-sm ${m.autoBuy ? "btn-cobalt" : "btn-ink"}" onclick="APP.liveMatch.toggleAutoBuy()">AUTO-BUY: ${m.autoBuy ? "ON" : "OFF"}</button>
+        </div>
+        <div class="buy-grid">
+          ${["deagle", "smg", "rifle", "awp"].map((wk) => {
+            const w = weps[wk];
+            const owned = ld.weapon === wk;
+            const disabled = !canBuy || owned || ld.money < w.cost;
+            return `
+              <button type="button" class="buy-btn ${owned ? "owned" : ""}" ${disabled ? "disabled" : ""} onclick="APP.liveMatch.buyForMe('${wk}')">
+                <strong>${w.name}</strong>
+                <span>${owned ? "EQUIPPED" : fmtMoney(w.cost)}</span>
+              </button>`;
+          }).join("")}
+          <button type="button" class="buy-btn ${ld.armor ? "owned" : ""}" ${!canBuy || ld.armor || ld.money < TacticalMatch.ARMOR_COST ? "disabled" : ""} onclick="APP.liveMatch.buyForMe('armor')">
+            <strong>Armor</strong>
+            <span>${ld.armor ? "EQUIPPED" : fmtMoney(TacticalMatch.ARMOR_COST)}</span>
+          </button>
+          <button type="button" class="buy-btn ${ld.util ? "owned" : ""}" ${!canBuy || ld.util || ld.money < TacticalMatch.UTIL_COST ? "disabled" : ""} onclick="APP.liveMatch.buyForMe('util')">
+            <strong>${isT ? "Utility" : "Util + Kit"}</strong>
+            <span>${ld.util ? "EQUIPPED" : fmtMoney(TacticalMatch.UTIL_COST)}</span>
+          </button>
+        </div>
+      </div>
+    `;
+
     const actionBtn =
       m.phase === "pre_round"
         ? `<button class="btn btn-acid" onclick="APP.liveMatch.startNextRound()">START ROUND ${m.round} &#9658;</button>`
@@ -342,6 +378,7 @@ function updateArenaControls() {
           ${actionBtn}
         </div>
 
+        ${buyBarHtml}
         ${m.commsLine ? `<div class="voice-bar">${escapeHtml(m.commsLine)}</div>` : ""}
 
         <div class="tactics-pills cols-4">
@@ -379,6 +416,8 @@ function updateArenaControls() {
           </div>
           ${actionBtn}
         </div>
+
+        ${buyBarHtml}
 
         <div class="tactics-pills">
           ${list
@@ -460,20 +499,26 @@ function updateArenaSidebar() {
   if (pipsMy) pipsMy.innerHTML = myAgents.map((a) => `<span class="alive-pip ${a.alive ? "" : "dead"}"></span>`).join("");
   if (pipsOpp) pipsOpp.innerHTML = oppAgents.map((a) => `<span class="alive-pip opp ${a.alive ? "" : "dead"}"></span>`).join("");
 
+  const weps = TacticalMatch.WEAPONS;
   const renderRow = (a, isOpp) => {
     const st = m.stats[a.id] || { kills: 0, deaths: 0, assists: 0 };
+    const ld = m.loadouts[a.id] || { money: 0, weapon: "pistol" };
+    const wTag = (weps[a.weapon || ld.weapon] || weps.pistol).tag;
     const hp = a.alive ? Math.max(0, Math.round(a.hp)) : 0;
     return `
       <div class="caster-player-row ${a.isMe ? "is-me" : ""} ${isOpp ? "opp-row" : ""} ${a.alive ? "" : "is-dead"}">
         <span class="cpr-num">${a.num}</span>
         <div>
-          <div style="display:flex;justify-content:space-between;gap:4px">
+          <div style="display:flex;justify-content:space-between;gap:4px;align-items:center">
             <strong>${escapeHtml(a.handle)}</strong>
-            <span class="muted">${a.alive ? `${hp}HP` : "DEAD"}</span>
+            <span class="wep-tag ${wTag === "AWP" ? "wep-awp" : ""}">${wTag}</span>
           </div>
           <div class="cpr-hp-track"><div class="cpr-hp-fill" style="width:${hp}%"></div></div>
         </div>
-        <span style="font-weight:800">${st.kills}-${st.deaths}-${st.assists}</span>
+        <div style="text-align:right">
+          <div style="font-weight:800">${st.kills}-${st.deaths}-${st.assists}</div>
+          <div class="muted" style="font-size:0.62rem">${fmtMoney(ld.money)}</div>
+        </div>
       </div>`;
   };
 
