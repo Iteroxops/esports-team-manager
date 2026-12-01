@@ -108,7 +108,7 @@
         ground: "#CEBF9F",
         plaza: "#D9CCA9",
         dirt: "#BEA984",
-        indoor: "#8C919A",
+        indoor: "#B6BDC7",
         elevated: "#DCD0B4",
         roofMain: "#5E5448",
         roofAlt: "#4D453C",
@@ -127,7 +127,7 @@
         { x: 562, y: 344, w: 74,  h: 94,  tone: "dirt"     }, // Pit side & slope
         { x: 510, y: 268, w: 126, h: 86,  tone: "ground"   }, // Blue container yard
         { x: 506, y: 342, w: 66,  h: 72,  tone: "indoor"   }, // Long Doors house
-        { x: 446, y: 392, w: 124, h: 144, tone: "ground"   }, // Outside Long (fills notch cleanly)
+        { x: 446, y: 392, w: 124, h: 144, tone: "ground"   }, // Outside Long
         { x: 320, y: 164, w: 74,  h: 244, tone: "ground"   }, // Mid corridor
         { x: 384, y: 214, w: 128, h: 56,  tone: "elevated" }, // Catwalk / Cat
         { x: 462, y: 158, w: 50,  h: 68,  tone: "elevated" }, // Short Stairs
@@ -137,6 +137,8 @@
         { x: 58,  y: 216, w: 168, h: 74,  tone: "indoor"   }, // Upper B Tunnels
         { x: 92,  y: 170, w: 54,  h: 54,  tone: "indoor"   }, // B Tunnels mouth
         { x: 108, y: 284, w: 56,  h: 68,  tone: "indoor"   }, // Upper-to-Outside arch
+        { x: 160, y: 310, w: 164, h: 38,  tone: "indoor"   }, // Enterable Tunnels-Mid Interior Hall!
+        { x: 390, y: 310, w: 124, h: 38,  tone: "indoor"   }, // Enterable Mid-Blue Interior House!
         { x: 66,  y: 344, w: 170, h: 196, tone: "dirt"     }, // Outside Tunnels & T Ramp
         { x: 66,  y: 534, w: 470, h: 58,  tone: "elevated" }, // T Spawn terrace
         { x: 224, y: 392, w: 66,  h: 148, tone: "dirt"     }, // Seamless base under T-Mid wall
@@ -144,14 +146,26 @@
       buildings: [
         { x: 150, y: 166, w: 166, h: 52,  roof: "sandstone", ac: true, dome: true },   // B / Lower Tunnels Mosque block
         { x: 58,  y: 178, w: 32,  h: 38,  roof: "tin" },                               // B Car corner shed
-        { x: 168, y: 274, w: 150, h: 118, roof: "sandstone", ac: true, rafters: true },// Big Mid / Tunnels compound
+        { x: 168, y: 274, w: 150, h: 36,  roof: "sandstone", ac: true },               // Mid / Tunnels north wing
+        { x: 168, y: 348, w: 150, h: 44,  roof: "sandstone", rafters: true },          // Mid / Tunnels south wing
         { x: 394, y: 168, w: 66,  h: 46,  roof: "tin", ac: true },                     // CT Mid / Cat arch roof
-        { x: 396, y: 268, w: 110, h: 124, roof: "sandstone", dome: true, ac: true },   // Mid / Catwalk block
+        { x: 396, y: 268, w: 110, h: 42,  roof: "sandstone", ac: true },               // Mid / Catwalk north wing
+        { x: 396, y: 348, w: 110, h: 44,  roof: "sandstone", dome: true },             // Mid / Catwalk south wing
         { x: 510, y: 168, w: 116, h: 102, roof: "sandstone", rafters: true, ac: true },// Long A / CT Ramp compound
         { x: 234, y: 452, w: 98,  h: 82,  roof: "sandstone", ac: true },               // T Spawn west building
         { x: 376, y: 452, w: 72,  h: 82,  roof: "sandstone", dome: true },             // Suicide east building
         { x: 572, y: 348, w: 16,  h: 64,  roof: "parapet" },                           // Long Doors outer stone wall
         { x: 232, y: 392, w: 36,  h: 58,  roof: "sandstone" },                         // Outside Tuns/Top Mid connector wall
+      ],
+      accessPoints: [
+        { x: 118, y: 172, w: 34, h: 6 },  // B Tunnels Mouth exit
+        { x: 136, y: 342, w: 34, h: 6 },  // Outside Tunnels doorway
+        { x: 164, y: 329, w: 6,  h: 34 }, // Tunnels-Mid Hall west door
+        { x: 318, y: 329, w: 6,  h: 34 }, // Tunnels-Mid Hall east door
+        { x: 394, y: 329, w: 6,  h: 34 }, // Mid-Blue House west door
+        { x: 508, y: 329, w: 6,  h: 34 }, // Mid-Blue House east door
+        { x: 534, y: 410, w: 30, h: 6 },  // Long Doors south entry
+        { x: 568, y: 356, w: 6,  h: 28 }, // Long Doors east exit
       ],
       backdropBuildings: [
         { x: 12,  y: 12,  w: 42,  h: 220, roof: "sandstone" },
@@ -218,12 +232,16 @@
         tLeft:     { x: 172, y: 554 },
         tRight:    { x: 468, y: 552 },
         outTuns:   { x: 142, y: 408 },
+        tunsEntry: { x: 142, y: 329 },
+        tunsHouse: { x: 244, y: 329 },
         bMain:     { x: 138, y: 256 },
         bApproach: { x: 122, y: 186 },
         bSite:     { x: 152, y: 99  },
         lowerB:    { x: 266, y: 246 },
         suicide:   { x: 354, y: 494 },
         midTop:    { x: 354, y: 418 },
+        midLow:    { x: 354, y: 329 },
+        midHouse:  { x: 452, y: 329 },
         mid:       { x: 354, y: 246 },
         midDoors:  { x: 354, y: 164 },
         ctMid:     { x: 318, y: 126 },
@@ -244,8 +262,8 @@
         T_A:     ["tRight", "aMain", "longDoors", "blue", "aApproach", "aRamp", "aSite"],
         T_B:     ["tLeft", "outTuns", "bMain", "bApproach", "bSite"],
         T_MID_A: ["suicide", "midTop", "mid", "catwalk", "shortStr", "shortA", "aSite"],
-        T_MID_B: ["suicide", "midTop", "mid", "lowerB", "bMain", "bApproach", "bSite"],
-        T_LURK:  ["tRight", "aMain", "midTop", "mid", "catwalk"],
+        T_MID_B: ["suicide", "midTop", "midLow", "tunsHouse", "tunsEntry", "bMain", "bApproach", "bSite"],
+        T_LURK:  ["tRight", "aMain", "longDoors", "midHouse", "midLow", "mid", "catwalk"],
         CT_A:    ["connA", "aSite"],
         CT_LONG: ["connA", "aRamp", "aApproach"],
         CT_MID:  ["ctMid", "midDoors"],
@@ -295,7 +313,7 @@
         ground: "#D6C19D",
         plaza: "#E0CCA8",
         dirt: "#C4AB84",
-        indoor: "#988D82",
+        indoor: "#C2B9AE",
         elevated: "#E3D2B3",
         roofMain: "#735A46",
         roofAlt: "#5F493A",
@@ -305,30 +323,42 @@
       rooms: [
         { x: 64,  y: 44,  w: 196, h: 148, tone: "ground"   }, // B Site + Van yard
         { x: 64,  y: 188, w: 68,  h: 298, tone: "indoor"   }, // B Apartments hallway
-        { x: 126, y: 172, w: 98,  h: 64,  tone: "elevated" }, // B Balcony & Short connector (no black gap!)
+        { x: 126, y: 172, w: 98,  h: 64,  tone: "elevated" }, // B Balcony & Short connector
         { x: 254, y: 48,  w: 116, h: 120, tone: "indoor"   }, // Market / Kitchen
         { x: 210, y: 164, w: 126, h: 58,  tone: "plaza"    }, // B Short / Catwalk Arches
         { x: 366, y: 38,  w: 128, h: 92,  tone: "plaza"    }, // CT Spawn
         { x: 286, y: 194, w: 164, h: 256, tone: "plaza"    }, // Mid wide sunlit plaza
         { x: 218, y: 216, w: 72,  h: 168, tone: "indoor"   }, // Underpass tunnel
+        { x: 128, y: 306, w: 94,  h: 38,  tone: "indoor"   }, // Enterable B Apts - Underpass Hall!
         { x: 342, y: 128, w: 76,  h: 72,  tone: "indoor"   }, // Mid Window (Sniper's Nest)
         { x: 426, y: 174, w: 66,  h: 104, tone: "indoor"   }, // Connector
+        { x: 446, y: 330, w: 84,  h: 38,  tone: "indoor"   }, // Enterable Mid - A Ramp Access Room!
         { x: 416, y: 118, w: 86,  h: 64,  tone: "indoor"   }, // Jungle & Stairs
-        { x: 486, y: 74,  w: 204, h: 206, tone: "ground"   }, // A Site courtyard (closes conn-ramp gap!)
+        { x: 486, y: 74,  w: 204, h: 206, tone: "ground"   }, // A Site courtyard
         { x: 526, y: 256, w: 84,  h: 194, tone: "plaza"    }, // A Ramp + Tetris
         { x: 626, y: 184, w: 66,  h: 296, tone: "indoor"   }, // Palace ornate interior
         { x: 120, y: 440, w: 516, h: 98,  tone: "ground"   }, // T Mid / T Ramp approaches
         { x: 210, y: 530, w: 344, h: 60,  tone: "elevated" }, // T Spawn plaza
       ],
       buildings: [
-        { x: 136, y: 234, w: 80,  h: 204, roof: "stucco", awning: "#3E6B9C", ac: true }, // B Apts / Underpass block
+        { x: 136, y: 234, w: 80,  h: 72,  roof: "stucco", ac: true },                    // B Apts / Underpass north wing
+        { x: 136, y: 344, w: 80,  h: 94,  roof: "stucco", awning: "#3E6B9C" },           // B Apts / Underpass south wing
         { x: 172, y: 190, w: 44,  h: 44,  roof: "stucco" },                              // B Balcony / Short corner roof
         { x: 220, y: 386, w: 64,  h: 54,  roof: "stucco" },                              // T-Mid West corner
-        { x: 452, y: 278, w: 72,  h: 158, roof: "stucco", awning: "#B8553E", ac: true }, // Connector / A Ramp block
+        { x: 452, y: 278, w: 72,  h: 52,  roof: "stucco", ac: true },                    // Mid / A Ramp north wing
+        { x: 452, y: 368, w: 72,  h: 68,  roof: "stucco", awning: "#B8553E" },           // Mid / A Ramp south wing
         { x: 612, y: 262, w: 14,  h: 166, roof: "parapet" },                             // Palace / Ramp divider wall
         { x: 492, y: 38,  w: 198, h: 36,  roof: "stucco", rafters: true },               // A Site north wall compound
         { x: 66,  y: 488, w: 142, h: 98,  roof: "stucco", ac: true },                    // Southwest houses
         { x: 556, y: 488, w: 136, h: 98,  roof: "stucco", awning: "#C98D3B" },           // Southeast Palace facade
+      ],
+      accessPoints: [
+        { x: 132, y: 325, w: 6, h: 34 }, // B Apts -> Underpass west door
+        { x: 218, y: 325, w: 6, h: 34 }, // B Apts -> Underpass east door
+        { x: 448, y: 349, w: 6, h: 34 }, // Mid -> A Ramp west door
+        { x: 526, y: 349, w: 6, h: 34 }, // Mid -> A Ramp east door
+        { x: 254, y: 124, w: 6, h: 28 }, // Market Door
+        { x: 658, y: 186, w: 36, h: 6 }, // Palace Balcony exit
       ],
       backdropBuildings: [
         { x: 12,  y: 14,  w: 46,  h: 580, roof: "stucco", awning: "#B8553E" },
@@ -387,20 +417,24 @@
         tSpawn:    { x: 380, y: 560 },
         tMidAlley: { x: 246, y: 472 },
         tLeft:     { x: 102, y: 460 },
-        bMain:     { x: 96,  y: 324 },
+        bMain:     { x: 96,  y: 325 },
+        aptsDoor:  { x: 176, y: 325 },
+        underpass: { x: 252, y: 325 },
         bApproach: { x: 100, y: 188 },
         bSite:     { x: 181, y: 110 },
         market:    { x: 312, y: 108 },
         connB:     { x: 262, y: 188 },
         midTop:    { x: 368, y: 426 },
         mid:       { x: 368, y: 294 },
+        midLow:    { x: 400, y: 349 },
+        rampHouse: { x: 488, y: 349 },
         window:    { x: 378, y: 164 },
         connector: { x: 456, y: 224 },
         jungle:    { x: 458, y: 146 },
         ctSpawn:   { x: 430, y: 80  },
         connA:     { x: 514, y: 132 },
         aSite:     { x: 589, y: 160 },
-        aApproach: { x: 568, y: 318 },
+        aApproach: { x: 568, y: 349 },
         aMain:     { x: 568, y: 458 },
         tPalace:   { x: 658, y: 456 },
         palace:    { x: 658, y: 316 },
@@ -409,10 +443,10 @@
         T_A:     ["aMain", "aApproach", "aSite"],
         T_B:     ["tMidAlley", "tLeft", "bMain", "bApproach", "bSite"],
         T_MID_A: ["midTop", "mid", "connector", "jungle", "aSite"],
-        T_MID_B: ["midTop", "mid", "connB", "bSite"],
+        T_MID_B: ["midTop", "mid", "underpass", "aptsDoor", "bMain", "bApproach", "bSite"],
         T_LURK:  ["aMain", "tPalace", "palace", "aSite"],
         CT_A:    ["connA", "aSite"],
-        CT_LONG: ["connA", "aSite", "aApproach"],
+        CT_LONG: ["connA", "aSite", "aApproach", "rampHouse", "midLow"],
         CT_MID:  ["window"],
         CT_B:    ["market", "bSite"],
         CT_CAT:  ["market", "connB"],
@@ -432,7 +466,7 @@
         { x: 182, y: 60,  text: "BENCH" },
         { x: 314, y: 98,  text: "MARKET" },
         { x: 266, y: 192, text: "SHORT" },
-        { x: 252, y: 310, text: "UNDERPASS", rot: -Math.PI / 2 },
+        { x: 252, y: 280, text: "UNDERPASS", rot: -Math.PI / 2 },
         { x: 380, y: 164, text: "WINDOW" },
         { x: 368, y: 292, text: "MID", big: true },
         { x: 368, y: 410, text: "TOP MID" },
@@ -454,7 +488,7 @@
         ground: "#CEC4B0",
         plaza: "#D9D0BE",
         dirt: "#B9AE99",
-        indoor: "#8B8A88",
+        indoor: "#BCB9B3",
         elevated: "#DFD7C6",
         roofMain: "#864635",
         roofAlt: "#723A2C",
@@ -466,12 +500,13 @@
         { x: 254, y: 42,  w: 84,  h: 84,  tone: "indoor"   }, // Church / Ruins
         { x: 254, y: 118, w: 122, h: 72,  tone: "ground"   }, // CT Banana choke
         { x: 84,  y: 204, w: 126, h: 258, tone: "dirt"     }, // Banana cobblestone street
+        { x: 204, y: 296, w: 132, h: 38,  tone: "indoor"   }, // Enterable Banana - Mid Villa Passage!
         { x: 332, y: 40,  w: 142, h: 86,  tone: "plaza"    }, // CT Spawn
         { x: 470, y: 48,  w: 94,  h: 76,  tone: "indoor"   }, // Library
         { x: 548, y: 48,  w: 72,  h: 64,  tone: "ground"   }, // Moto
         { x: 420, y: 120, w: 108, h: 174, tone: "ground"   }, // Arch / Long A
         { x: 332, y: 274, w: 96,  h: 186, tone: "ground"   }, // Mid
-        { x: 482, y: 220, w: 112, h: 104, tone: "ground"   }, // Short / Lane (closes slit to A Apts!)
+        { x: 482, y: 220, w: 112, h: 104, tone: "ground"   }, // Short / Lane
         { x: 500, y: 314, w: 74,  h: 68,  tone: "indoor"   }, // Boiler
         { x: 422, y: 374, w: 206, h: 88,  tone: "plaza"    }, // Second Mid courtyard
         { x: 590, y: 240, w: 98,  h: 214, tone: "indoor"   }, // A Apartments
@@ -482,14 +517,22 @@
         { x: 330, y: 186, w: 46,  h: 90,  tone: "ground"   }, // Seamless floor under villa annex
       ],
       buildings: [
-        { x: 210, y: 188, w: 120, h: 264, roof: "terracotta", chimney: true, ridge: "v" }, // Big Banana / Mid Italian villa
+        { x: 210, y: 188, w: 120, h: 108, roof: "terracotta", chimney: true, ridge: "v" }, // Banana / Mid Villa north wing
+        { x: 210, y: 334, w: 120, h: 118, roof: "terracotta", ridge: "v" },                // Banana / Mid Villa south wing
         { x: 330, y: 186, w: 44,  h: 88,  roof: "terracotta", ridge: "h" },                // Villa annex closing CT-Mid gap
         { x: 374, y: 128, w: 46,  h: 146, roof: "terracotta", ridge: "v" },                // CT / Arch block
         { x: 428, y: 296, w: 70,  h: 76,  roof: "terracotta", chimney: true, ridge: "h" }, // Top Mid / Boiler house
         { x: 572, y: 280, w: 18,  h: 94,  roof: "parapet" },                               // Boiler / Apts dividing wall
-        { x: 428, y: 464, w: 202, h: 64,  roof: "terracotta", chimney: true, ridge: "h" }, // South-central Italian villa (closes hole!)
+        { x: 428, y: 464, w: 202, h: 64,  roof: "terracotta", chimney: true, ridge: "h" }, // South-central Italian villa
         { x: 356, y: 530, w: 332, h: 60,  roof: "terracotta", ridge: "h" },                // South village terrace
         { x: 632, y: 456, w: 56,  h: 72,  roof: "terracotta", ridge: "h" },                // Alt Mid corner villa
+      ],
+      accessPoints: [
+        { x: 208, y: 315, w: 6, h: 34 }, // Banana -> Villa Passage west door
+        { x: 332, y: 315, w: 6, h: 34 }, // Banana -> Villa Passage east door
+        { x: 500, y: 332, w: 6, h: 28 }, // Boiler entry door
+        { x: 626, y: 242, w: 34, h: 6 }, // A Apts Balcony doorway
+        { x: 256, y: 84,  w: 6, h: 30 }, // Ruins B entry
       ],
       backdropBuildings: [
         { x: 12,  y: 14,  w: 56,  h: 576, roof: "terracotta", ridge: "v", chimney: true },
@@ -506,7 +549,7 @@
         { x: 500, y: 322, w: 8, h: 20, angle: 0.15 }, // Boiler door
       ],
       props: [
-        { type: "fountain",  x: 164, y: 134, r: 22 },                                        // Iconic B Site Stone Water Fountain (clearly visible!)
+        { type: "fountain",  x: 164, y: 134, r: 22 },                                        // Iconic B Site Stone Water Fountain
         { type: "crate",     x: 108, y: 74,  w: 22, h: 18 },                                 // First / Second Oranges
         { type: "crate",     x: 112, y: 158, w: 20, h: 18 },                                 // Newbox
         { type: "milcrate",  x: 196, y: 56,  w: 36, h: 16 },                                 // Coffins
@@ -524,7 +567,7 @@
         { type: "pillar",    x: 310, y: 60,  r: 5 },
       ],
       sites: {
-        B: { x: 112, y: 76,  w: 100, h: 86, cx: 162, cy: 96  }, // B badge above Fountain so both shine!
+        B: { x: 112, y: 76,  w: 100, h: 86, cx: 162, cy: 96  },
         A: { x: 540, y: 124, w: 80,  h: 72, cx: 580, cy: 160 },
       },
       spawns: {
@@ -545,13 +588,15 @@
         tSpawn:    { x: 238, y: 558 },
         tLeft:     { x: 144, y: 486 },
         bMain:     { x: 142, y: 362 },
+        bananaMid: { x: 184, y: 315 },
+        villaHall: { x: 270, y: 315 },
         bApproach: { x: 142, y: 236 },
         bSite:     { x: 162, y: 106 },
         connB:     { x: 296, y: 144 },
         ruins:     { x: 296, y: 84  },
         ctSpawn:   { x: 404, y: 81  },
         midTop:    { x: 378, y: 444 },
-        mid:       { x: 378, y: 318 },
+        mid:       { x: 378, y: 315 },
         midElbow:  { x: 424, y: 282 },
         arch:      { x: 468, y: 196 },
         connA:     { x: 510, y: 90  },
@@ -565,7 +610,7 @@
         T_A:     ["midTop", "secMid", "aMain", "balcony", "aSite"],
         T_B:     ["tLeft", "bMain", "bApproach", "bSite"],
         T_MID_A: ["midTop", "mid", "midElbow", "arch", "aSite"],
-        T_MID_B: ["midTop", "mid", "midElbow", "arch", "ctSpawn", "ruins", "bSite"],
+        T_MID_B: ["midTop", "mid", "villaHall", "bananaMid", "bApproach", "bSite"],
         T_LURK:  ["midTop", "secMid", "aApproach", "aSite"],
         CT_A:    ["connA", "aSite"],
         CT_LONG: ["ctSpawn", "arch"],
@@ -830,16 +875,238 @@
     return resolveRouteKeys(mapDef, "CT_B", 14);
   }
 
-  function corridorRouteToPoint(agent, targetPt, siteKey, nodes) {
+  function pointInsideAnyBuilding(x, y, buildings, pad = 8) {
+    if (x < 48 || x > W - 48 || y < 30 || y > H - 30) return true;
+    for (let i = 0; i < buildings.length; i++) {
+      const b = buildings[i];
+      if (x >= b.x - pad && x <= b.x + b.w + pad && y >= b.y - pad && y <= b.y + b.h + pad) return true;
+    }
+    return false;
+  }
+
+  function hasClearWalk(x1, y1, x2, y2, buildings, pad = 8) {
+    const mx = (x1 + x2) * 0.5, my = (y1 + y2) * 0.5;
+    for (let i = 0; i < buildings.length; i++) {
+      const b = buildings[i];
+      const exp = { x: b.x - pad, y: b.y - pad, w: b.w + pad * 2, h: b.h + pad * 2 };
+      if (mx >= exp.x && mx <= exp.x + exp.w && my >= exp.y && my <= exp.y + exp.h) return false;
+      if (segmentIntersectsRect(x1, y1, x2, y2, exp)) return false;
+    }
+    return true;
+  }
+
+  function findWalkablePath(sx, sy, tx, ty, mapDef) {
+    const bldgs = (mapDef && mapDef.buildings) || [];
+    const end = { x: tx, y: ty };
+    if (mapDef) keepInsideMap(end, mapDef, 10);
+    if (hasClearWalk(sx, sy, end.x, end.y, bldgs, 8)) return [end];
+
+    // Build compact nav-graph from map nodes + doorway accessPoints (including enterable building rooms!)
+    const pts = [{ x: sx, y: sy }];
+    const seen = new Set();
+    const pushNode = (pt) => {
+      if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return;
+      const key = `${Math.round(pt.x / 6)},${Math.round(pt.y / 6)}`;
+      if (seen.has(key)) return;
+      if (pointInsideAnyBuilding(pt.x, pt.y, bldgs, 6)) return;
+      seen.add(key);
+      pts.push({ x: pt.x, y: pt.y });
+    };
+    Object.values((mapDef && mapDef.nodes) || {}).forEach(pushNode);
+    ((mapDef && mapDef.accessPoints) || []).forEach((ap) => pushNode({ x: ap.x, y: ap.y }));
+    const endIdx = pts.length;
+    pts.push(end);
+
+    const n = pts.length;
+    const adj = Array.from({ length: n }, () => []);
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const d = Math.hypot(pts[j].x - pts[i].x, pts[j].y - pts[i].y);
+        if (d > 340 && i !== 0 && j !== endIdx) continue;
+        if (hasClearWalk(pts[i].x, pts[i].y, pts[j].x, pts[j].y, bldgs, 7)) {
+          adj[i].push([j, d]);
+          adj[j].push([i, d]);
+        }
+      }
+    }
+
+    // Fallback connections for tight corners or custom maps so start/end are always attached
+    const ensureConnected = (idx) => {
+      if (adj[idx].length > 0 || n <= 2) return;
+      const ranked = [];
+      for (let k = 1; k < n - 1; k++) {
+        if (k === idx) continue;
+        const d = Math.hypot(pts[k].x - pts[idx].x, pts[k].y - pts[idx].y);
+        const looseClear = hasClearWalk(pts[idx].x, pts[idx].y, pts[k].x, pts[k].y, bldgs, 2);
+        ranked.push({ k, score: d + (looseClear ? 0 : 120), d });
+      }
+      ranked.sort((a, b) => a.score - b.score);
+      ranked.slice(0, 2).forEach(({ k, d }) => {
+        adj[idx].push([k, d]);
+        adj[k].push([idx, d]);
+      });
+    };
+    ensureConnected(0);
+    ensureConnected(endIdx);
+
+    // Dijkstra shortest walkable path
+    const dist = new Float64Array(n).fill(Infinity);
+    const prev = new Int32Array(n).fill(-1);
+    const vis = new Uint8Array(n);
+    dist[0] = 0;
+    for (let step = 0; step < n; step++) {
+      let u = -1, best = Infinity;
+      for (let i = 0; i < n; i++) {
+        if (!vis[i] && dist[i] < best) { best = dist[i]; u = i; }
+      }
+      if (u === -1 || u === endIdx) break;
+      vis[u] = 1;
+      for (let e = 0; e < adj[u].length; e++) {
+        const [v, w] = adj[u][e];
+        if (!vis[v] && dist[u] + w < dist[v]) {
+          dist[v] = dist[u] + w;
+          prev[v] = u;
+        }
+      }
+    }
+
+    if (prev[endIdx] === -1) return [end];
+    const chain = [];
+    for (let cur = endIdx; cur !== -1 && cur !== 0; cur = prev[cur]) {
+      chain.push(pts[cur]);
+    }
+    chain.reverse();
+
+    // 1-pass string-pulling to smooth out redundant waypoints
+    const smooth = [];
+    let anchor = { x: sx, y: sy };
+    for (let i = 0; i < chain.length; i++) {
+      if (i + 1 < chain.length && hasClearWalk(anchor.x, anchor.y, chain[i + 1].x, chain[i + 1].y, bldgs, 8)) {
+        continue;
+      }
+      smooth.push(chain[i]);
+      anchor = chain[i];
+    }
+    return smooth.length ? smooth : [end];
+  }
+
+  function findNearestCoverPoint(agent, threat, mapDef, smokes, molotovs) {
+    if (!agent || !threat || !mapDef) return null;
+    const bldgs = mapDef.buildings || [];
+    const cands = [];
+
+    // 1. Building corners & wall edges (ducking behind walls breaks enemy LOS!)
+    for (let i = 0; i < bldgs.length; i++) {
+      const b = bldgs[i];
+      const cx = b.x + b.w * 0.5, cy = b.y + b.h * 0.5;
+      if (Math.hypot(cx - agent.x, cy - agent.y) > 210 + Math.max(b.w, b.h) * 0.5) continue;
+      const pad = 14;
+      cands.push(
+        { x: b.x - pad, y: b.y - pad, kind: "wall" },
+        { x: b.x + b.w + pad, y: b.y - pad, kind: "wall" },
+        { x: b.x - pad, y: b.y + b.h + pad, kind: "wall" },
+        { x: b.x + b.w + pad, y: b.y + b.h + pad, kind: "wall" },
+        { x: b.x - pad, y: cy, kind: "wall" },
+        { x: b.x + b.w + pad, y: cy, kind: "wall" },
+        { x: cx, y: b.y - pad, kind: "wall" },
+        { x: cx, y: b.y + b.h + pad, kind: "wall" },
+      );
+    }
+
+    // 2. Tactical props (crates, containers, cars, fountain, booth) — duck on the far side from threat!
+    const props = mapDef.props || [];
+    for (let i = 0; i < props.length; i++) {
+      const pr = props[i];
+      if (!["crate", "milcrate", "container", "car", "van", "booth", "fountain"].includes(pr.type)) continue;
+      const px = pr.r ? pr.x : pr.x + pr.w * 0.5;
+      const py = pr.r ? pr.y : pr.y + pr.h * 0.5;
+      const rad = pr.r ? pr.r : Math.max(pr.w, pr.h) * 0.55;
+      if (Math.hypot(px - agent.x, py - agent.y) > 155) continue;
+      const dx = px - threat.x, dy = py - threat.y;
+      const len = Math.hypot(dx, dy) || 1;
+      cands.push({ x: px + (dx / len) * (rad + 12), y: py + (dy / len) * (rad + 12), kind: "prop" });
+    }
+
+    // 3. Enterable doorway accessPoints & nearby nav nodes
+    (mapDef.accessPoints || []).forEach((ap) => {
+      if (Math.hypot(ap.x - agent.x, ap.y - agent.y) <= 165) {
+        cands.push({ x: ap.x, y: ap.y, kind: "door" });
+      }
+    });
+    Object.values(mapDef.nodes || {}).forEach((nd) => {
+      if (Math.hypot(nd.x - agent.x, nd.y - agent.y) <= 165) {
+        cands.push({ x: nd.x, y: nd.y, kind: "node" });
+      }
+    });
+
+    const curThreatDist = Math.hypot(agent.x - threat.x, agent.y - threat.y);
+    let bestPt = null;
+    let bestScore = Infinity;
+
+    for (let i = 0; i < cands.length; i++) {
+      const pt = cands[i];
+      if (pointInsideAnyBuilding(pt.x, pt.y, bldgs, 9)) continue;
+      const d = Math.hypot(pt.x - agent.x, pt.y - agent.y);
+      if (d < 16 || d > 165) continue;
+      if (molotovs && molotovs.some((m) => Math.hypot(pt.x - m.x, pt.y - m.y) < m.r + 16)) continue;
+      if (!hasClearWalk(agent.x, agent.y, pt.x, pt.y, bldgs, 7)) continue;
+
+      const breaksLOS = !hasLineOfSight(pt.x, pt.y, threat.x, threat.y, bldgs, smokes);
+      const nextThreatDist = Math.hypot(pt.x - threat.x, pt.y - threat.y);
+      const isPropCover = pt.kind === "prop" && nextThreatDist > curThreatDist - 12;
+      if (!breaksLOS && !isPropCover) continue;
+
+      let score = d;
+      if (breaksLOS) score -= 130;
+      if (isPropCover) score -= 55;
+      if (pt.kind === "door") score -= 22;
+      if (nextThreatDist < curThreatDist - 20) score += 55; // avoid running toward shooter
+      if (score < bestScore) {
+        bestScore = score;
+        bestPt = { x: pt.x, y: pt.y, breaksLOS };
+      }
+    }
+    return bestPt;
+  }
+
+  function findSavePoint(agent, bombPt, mapDef) {
+    const bldgs = (mapDef && mapDef.buildings) || [];
+    const pool = Object.values((mapDef && mapDef.nodes) || {}).filter((nd) => !pointInsideAnyBuilding(nd.x, nd.y, bldgs, 8));
+    if (!pool.length) return { x: agent.x < W * 0.5 ? 80 : W - 80, y: H - 65 };
+
+    // Prefer a walkable spot far outside the C4 blast radius (> 235px) that is quick for this player to reach
+    const safeFar = pool.filter((nd) => Math.hypot(nd.x - bombPt.x, nd.y - bombPt.y) >= 235);
+    const candidates = safeFar.length ? safeFar : pool;
+    let best = candidates[0], bestScore = Infinity;
+    for (let i = 0; i < candidates.length; i++) {
+      const nd = candidates[i];
+      const dBomb = Math.hypot(nd.x - bombPt.x, nd.y - bombPt.y);
+      const dMe = Math.hypot(nd.x - agent.x, nd.y - agent.y);
+      // Penalize running directly across the bomb to reach a save spot
+      const crossesBomb = segmentHitsCircle(agent.x, agent.y, nd.x, nd.y, bombPt.x, bombPt.y, 85) ? 180 : 0;
+      const score = dMe * 0.65 - dBomb * 0.85 + crossesBomb;
+      if (score < bestScore) {
+        bestScore = score;
+        best = nd;
+      }
+    }
+    return { x: best.x, y: best.y };
+  }
+
+  function corridorRouteToPoint(agent, targetPt, siteKey, mapDefOrNodes) {
+    if (mapDefOrNodes && mapDefOrNodes.buildings) {
+      return findWalkablePath(agent.x, agent.y, targetPt.x, targetPt.y, mapDefOrNodes);
+    }
+    const nodes = mapDefOrNodes || {};
     const conn = siteKey === "A" ? nodes.connA : nodes.connB;
     const approach = siteKey === "A" ? nodes.aApproach : nodes.bApproach;
-    if (Math.abs(agent.x - targetPt.x) > 190 && agent.y < 240) {
-      return [jitter(nodes.ctSpawn, 8), jitter(conn, 6), { x: targetPt.x, y: targetPt.y }];
+    if (conn && Math.abs(agent.x - targetPt.x) > 190 && agent.y < 240) {
+      return [jitter(nodes.ctSpawn || conn, 8), jitter(conn, 6), { x: targetPt.x, y: targetPt.y }];
     }
-    if (agent.y > 320) {
+    if (approach && agent.y > 320) {
       return [jitter(approach, 8), { x: targetPt.x, y: targetPt.y }];
     }
-    if (Math.abs(agent.x - targetPt.x) > 140) {
+    if (conn && Math.abs(agent.x - targetPt.x) > 140) {
       return [jitter(conn, 6), { x: targetPt.x, y: targetPt.y }];
     }
     return [{ x: targetPt.x, y: targetPt.y }];
@@ -1115,23 +1382,55 @@
       c.beginPath(); c.arc(px, py, pr, 0, Math.PI * 2); c.fill();
     }
 
-    // Unified seamless indoor cutaway shading (zero overlapping internal seam boxes!)
+    // Unified see-through architectural cutaway interiors (bright, airy, crystal-clear player visibility!)
     const indoorRooms = mapDef.rooms.filter((r) => r.tone === "indoor");
-    c.fillStyle = "rgba(24, 28, 36, 0.50)";
-    indoorRooms.forEach((r) => c.fillRect(r.x - 2, r.y - 2, r.w + 4, r.h + 4));
+    c.fillStyle = "rgba(30, 38, 52, 0.26)";
+    indoorRooms.forEach((r) => c.fillRect(r.x - 1.5, r.y - 1.5, r.w + 3, r.h + 3));
     c.fillStyle = th.indoor;
     indoorRooms.forEach((r) => c.fillRect(r.x, r.y, r.w, r.h));
     c.save();
     c.beginPath();
     indoorRooms.forEach((r) => c.rect(r.x, r.y, r.w, r.h));
     c.clip();
-    c.fillStyle = "rgba(18, 22, 30, 0.16)";
+    // Bright translucent cutaway glass/blueprint wash so players moving inside pop unmistakably
+    c.fillStyle = "rgba(244, 249, 255, 0.28)";
     c.fillRect(0, 0, W, H);
-    c.strokeStyle = "rgba(255, 255, 255, 0.06)";
+    c.strokeStyle = "rgba(255, 255, 255, 0.20)";
     c.lineWidth = 1;
     for (let ix = 0; ix < W; ix += 18) { c.beginPath(); c.moveTo(ix, 0); c.lineTo(ix, H); c.stroke(); }
     for (let iy = 0; iy < H; iy += 18) { c.beginPath(); c.moveTo(0, iy); c.lineTo(W, iy); c.stroke(); }
+    // Subtle translucent cutaway skylight rafters so it reads as a see-through roof
+    c.strokeStyle = "rgba(72, 86, 108, 0.14)";
+    c.setLineDash([6, 6]);
+    c.lineWidth = 1.2;
+    for (let d = -H; d < W + H; d += 34) {
+      c.beginPath(); c.moveTo(d, 0); c.lineTo(d + H, H); c.stroke();
+    }
+    c.setLineDash([]);
     c.restore();
+
+    // Crisp illuminated doorway access point thresholds into enterable buildings
+    (mapDef.accessPoints || []).forEach((ap) => {
+      c.save();
+      const x = ap.x - ap.w * 0.5;
+      const y = ap.y - ap.h * 0.5;
+      // Soft doorway floor mat / threshold glow
+      c.fillStyle = "rgba(244, 224, 168, 0.78)";
+      c.fillRect(x, y, ap.w, ap.h);
+      c.strokeStyle = "rgba(38, 32, 24, 0.62)";
+      c.lineWidth = 1;
+      c.strokeRect(x, y, ap.w, ap.h);
+      // Tiny door-jamb posts on each end of the threshold
+      c.fillStyle = "#2E2822";
+      if (ap.h >= ap.w) {
+        c.fillRect(x - 1, y - 2, ap.w + 2, 3);
+        c.fillRect(x - 1, y + ap.h - 1, ap.w + 2, 3);
+      } else {
+        c.fillRect(x - 2, y - 1, 3, ap.h + 2);
+        c.fillRect(x + ap.w - 1, y - 1, 3, ap.h + 2);
+      }
+      c.restore();
+    });
 
     // Elevated deck curb bevels (unified sunlit ledge)
     mapDef.rooms.filter((r) => r.tone === "elevated").forEach((r) => {
@@ -1596,9 +1895,11 @@
       const me = this.agents.find((a) => a.isMe && a.alive);
       if (!me) return;
       const nodes = this.mapDef.nodes;
-      if (lane === "A" || lane === "B") me.path = corridorRouteToPoint(me, lane === "A" ? nodes.aSite : nodes.bSite, lane, nodes);
-      else me.path = [jitter(lane === "MID" ? nodes.mid : nodes.connB, 12)];
+      if (lane === "A" || lane === "B") me.path = corridorRouteToPoint(me, lane === "A" ? nodes.aSite : nodes.bSite, lane, this.mapDef);
+      else me.path = findWalkablePath(me.x, me.y, (lane === "MID" ? nodes.mid : nodes.connB).x, (lane === "MID" ? nodes.mid : nodes.connB).y, this.mapDef);
       me.pathIdx = 0;
+      me.saving = false;
+      me.coverTimer = 0;
       this.casterLine = `${me.handle} rotates toward ${lane}!`;
       this.cb.onFeedUpdate?.();
     }
@@ -1615,8 +1916,10 @@
       if (!me) return;
       const probe = { x, y };
       keepInsideMap(probe, this.mapDef, 11);
-      me.path = [{ x: probe.x, y: probe.y }];
+      me.path = findWalkablePath(me.x, me.y, probe.x, probe.y, this.mapDef);
       me.pathIdx = 0;
+      me.saving = false;
+      me.coverTimer = 0;
       this.flashes.push({ x: probe.x, y: probe.y, r: 4, life: 0.35, maxLife: 0.35, color: "#C5D65C" });
       this.casterLine = `${me.handle} repositions on the radar.`;
       this.cb.onFeedUpdate?.();
@@ -1802,8 +2105,35 @@
         blinded: 0,
         rotated: false,
         wigglePhase: Math.random() * Math.PI * 2,
+        stuckTimer: 0,
+        lastCheckX: pos.x,
+        lastCheckY: pos.y,
+        coverTimer: 0,
+        coverCd: 0,
+        inCover: false,
+        coverGoal: null,
+        tookDmgAgo: 99,
+        saving: false,
       };
       keepInsideMap(ag, this.mapDef, 9);
+      ag.lastCheckX = ag.x;
+      ag.lastCheckY = ag.y;
+      if (ag.path.length > 0) {
+        const cleanPath = [];
+        let cur = { x: ag.x, y: ag.y };
+        for (let i = 0; i < ag.path.length; i++) {
+          const nxt = { x: ag.path[i].x, y: ag.path[i].y };
+          keepInsideMap(nxt, this.mapDef, 10);
+          if (hasClearWalk(cur.x, cur.y, nxt.x, nxt.y, this.mapDef.buildings, 7)) {
+            cleanPath.push(nxt);
+          } else {
+            const sub = findWalkablePath(cur.x, cur.y, nxt.x, nxt.y, this.mapDef);
+            cleanPath.push(...sub);
+          }
+          cur = cleanPath[cleanPath.length - 1] || nxt;
+        }
+        ag.path = cleanPath;
+      }
       return ag;
     }
 
@@ -1991,15 +2321,14 @@
 
     _executePendingCTRotation() {
       if (!this.spottedSite) return;
-      const nodes = this.mapDef.nodes;
       const site = this.mapDef.sites[this.spottedSite];
       const targetPt = this.bomb.state === "planted" ? { x: this.bomb.x, y: this.bomb.y } : { x: site.cx, y: site.cy };
       this.agents.forEach((a) => {
-        if (!a.alive || a.side !== "CT" || a.isMe || a.rotated) return;
+        if (!a.alive || a.side !== "CT" || a.isMe || a.rotated || a.saving) return;
         const distSite = Math.hypot(a.x - site.cx, a.y - site.cy);
         if (distSite > 150 || this.bomb.state === "planted") {
           a.rotated = true;
-          a.path = corridorRouteToPoint(a, targetPt, this.spottedSite, nodes);
+          a.path = corridorRouteToPoint(a, targetPt, this.spottedSite, this.mapDef);
           a.pathIdx = 0;
         }
       });
@@ -2007,6 +2336,7 @@
 
     _applyDamage(attacker, victim, rawDmg, armorPen, weaponTag, isHS, popupColor = null) {
       if (!victim || !victim.alive) return;
+      victim.tookDmgAgo = 0;
       let hpDmg = rawDmg;
       if (victim.armor > 0) {
         const effPen = isHS && !victim.hasHelmet ? 1.0 : armorPen;
@@ -2065,10 +2395,13 @@
           this.loadouts[killer.id].money = Math.min(16000, this.loadouts[killer.id].money + bonus);
         }
 
-        // Rank-scaled Trade-Fragging: nearby teammate swings onto the killer's position!
+        // Rank-scaled Trade-Fragging: nearby teammate swings onto the killer's position via walkable path!
         if (Math.random() < this.aiProfile.tradeChance) {
-          const trader = this.agents.find((x) => x.team === victim.team && x.alive && !x.isMe && x.weapon !== "awp" && Math.hypot(x.x - victim.x, x.y - victim.y) < 175);
-          if (trader) { trader.path = [{ x: killer.x, y: killer.y }]; trader.pathIdx = 0; }
+          const trader = this.agents.find((x) => x.team === victim.team && x.alive && !x.isMe && !x.saving && x.weapon !== "awp" && Math.hypot(x.x - victim.x, x.y - victim.y) < 175);
+          if (trader) {
+            trader.path = findWalkablePath(trader.x, trader.y, killer.x, killer.y, this.mapDef);
+            trader.pathIdx = 0;
+          }
         }
         const assister = this.agents.find((x) => x.team === killer.team && x.id !== killer.id && x.alive && Math.hypot(x.x - victim.x, x.y - victim.y) < 185);
         if (assister && Math.random() < 0.45 && this.stats[assister.id]) this.stats[assister.id].assists += 1;
@@ -2212,8 +2545,18 @@
         a.muzzle = Math.max(0, a.muzzle - dt);
         a.blinded = Math.max(0, a.blinded - dt);
         a.nadeCd = Math.max(0, a.nadeCd - dt);
+        a.coverCd = Math.max(0, a.coverCd - dt);
         a.lastShotAgo += dt;
+        a.tookDmgAgo += dt;
         a.wigglePhase += dt * 2.4;
+
+        if (a.coverTimer > 0) {
+          a.coverTimer = Math.max(0, a.coverTimer - dt);
+          if (a.coverTimer === 0) {
+            a.inCover = false;
+            a.coverGoal = null;
+          }
+        }
 
         // Reload timer
         if (a.reloadTimer > 0) {
@@ -2241,8 +2584,53 @@
           a.burnTick = 0;
         }
 
-        // Defusing CT locks onto bomb
-        if (this.bomb.state === "planted" && this.bomb.defuserId === a.id) {
+        // Bomb-Save Decision: If C4 is planted and there is NO time to defuse, abort & run away to save guns!
+        if (this.bomb.state === "planted" && !a.isMe) {
+          const dBomb = Math.hypot(this.bomb.x - a.x, this.bomb.y - a.y);
+          if (a.side === "CT") {
+            const defuseTime = a.util ? 1.8 : 2.8;
+            const travelTime = Math.max(0, dBomb - 34) / 94;
+            const isDefusing = this.bomb.defuserId === a.id;
+            const timeNeeded = isDefusing
+              ? (1 - this.bomb.defuseProg) * defuseTime
+              : defuseTime + travelTime + (aliveTList.length > 0 ? 0.55 : 0.12);
+            const hasValuableGun = a.weapon === "awp" || a.weapon === "rifle" || a.weapon === "smg";
+            const hopelessClutch = hasValuableGun && aliveCTList.length === 1 && aliveTList.length >= 3 && this.bomb.timer < 5.5 && dBomb > 95;
+
+            if (!a.saving && (this.bomb.timer < timeNeeded - 0.08 || hopelessClutch)) {
+              if (isDefusing) {
+                this.bomb.defuserId = null;
+                this.bomb.defuseProg = 0;
+              }
+              a.saving = true;
+              a.coverTimer = 0;
+              a.inCover = false;
+              a.coverGoal = null;
+              const savePt = findSavePoint(a, this.bomb, this.mapDef);
+              a.path = findWalkablePath(a.x, a.y, savePt.x, savePt.y, this.mapDef);
+              a.pathIdx = 0;
+              if (!this.saveAnnounced) {
+                this.saveAnnounced = true;
+                const wName = (WEAPONS[a.weapon] || WEAPONS.pistol).name;
+                this._pushFeed(`${a.handle} SAVES ${wName} (no time)`, a.team);
+                this.casterLine = `No time to defuse — ${a.handle} sprints away to save the ${wName}!`;
+                this.cb.onFeedUpdate?.();
+              }
+            }
+          } else if (a.side === "T" && this.bomb.timer < 2.6 && !this.bomb.defuserId && dBomb < 185 && !a.saving) {
+            // Surviving Attackers also sprint out of the C4 blast radius right before detonation!
+            a.saving = true;
+            a.coverTimer = 0;
+            a.inCover = false;
+            a.coverGoal = null;
+            const savePt = findSavePoint(a, this.bomb, this.mapDef);
+            a.path = findWalkablePath(a.x, a.y, savePt.x, savePt.y, this.mapDef);
+            a.pathIdx = 0;
+          }
+        }
+
+        // Defusing CT locks onto bomb (if they still have time!)
+        if (this.bomb.state === "planted" && this.bomb.defuserId === a.id && !a.saving) {
           a.vel = 0;
           a.stance = "brake";
           a.angle = Math.atan2(this.bomb.y - a.y, this.bomb.x - a.x);
@@ -2252,6 +2640,7 @@
         // Acquire closest enemy with TRUE Line of Sight (buildings & smokes block vision!)
         let target = null;
         let targetDist = 9999;
+        let enemiesInLOS = 0;
         for (let i = 0; i < this.agents.length; i++) {
           const e = this.agents[i];
           if (!e.alive || e.team === a.team) continue;
@@ -2263,6 +2652,7 @@
           const heard = e.lastShotAgo < 0.9 || d < 92;
           if (inFov || heard) {
             if (a.team === "my") e.spotted = true;
+            enemiesInLOS += 1;
             if (d < targetDist) { targetDist = d; target = e; }
           }
         }
@@ -2275,13 +2665,13 @@
         }
 
         // Smart Mid-Round AI Utility Usage (Pop-Flashes, HE Frags, Post-Plant Molotovs, CT Defuse Smokes!)
-        if (!a.isMe && a.nadeCd <= 0 && a.blinded <= 0) {
+        if (!a.isMe && !a.saving && a.nadeCd <= 0 && a.blinded <= 0) {
           if (this.bomb.state === "planted" && a.side === "CT" && a.inv.smoke > 0 && Math.hypot(a.x - this.bomb.x, a.y - this.bomb.y) < 250) {
             const fireOnBomb = this.molotovs.some((m) => Math.hypot(m.x - this.bomb.x, m.y - this.bomb.y) < 42);
             if (fireOnBomb || Math.random() < 0.25 * this.aiProfile.utilIQ) {
               this.throwNade(a, "smoke", this.bomb.x, this.bomb.y, 0);
             }
-          } else if (this.bomb.state === "planted" && a.side === "T" && a.inv.molly > 0 && aliveCTList.some((c) => Math.hypot(c.x - this.bomb.x, c.y - this.bomb.y) < 130)) {
+          } else if (this.bomb.state === "planted" && a.side === "T" && a.inv.molly > 0 && aliveCTList.some((c) => !c.saving && Math.hypot(c.x - this.bomb.x, c.y - this.bomb.y) < 130)) {
             if (Math.hypot(a.x - this.bomb.x, a.y - this.bomb.y) < 260) {
               this.throwNade(a, "molly", this.bomb.x, this.bomb.y, 0);
             }
@@ -2296,11 +2686,11 @@
           }
         }
 
-        // CT Bomb Retake Pathing
-        if (this.bomb.state === "planted" && a.side === "CT") {
+        // CT Bomb Retake Pathing (only when NOT saving!)
+        if (this.bomb.state === "planted" && a.side === "CT" && !a.saving) {
           const dBomb = Math.hypot(this.bomb.x - a.x, this.bomb.y - a.y);
           if ((!a.isMe || aliveTList.length === 0) && dBomb > 22 && a.pathIdx >= a.path.length) {
-            a.path = corridorRouteToPoint(a, { x: this.bomb.x, y: this.bomb.y }, this.bomb.site, nodes);
+            a.path = corridorRouteToPoint(a, { x: this.bomb.x, y: this.bomb.y }, this.bomb.site, this.mapDef);
             a.pathIdx = 0;
           }
         }
@@ -2315,8 +2705,61 @@
           return;
         }
 
+        // Tactical Cover-Seeking AI: Duck behind walls, crates, or doorways when reloading, flashed, low HP, AWP cycling, or outnumbered!
+        if (!a.isMe && !a.saving && target && !a.coverGoal) {
+          const needCover =
+            a.reloadTimer > 0.25 ||
+            a.blinded > 0.35 ||
+            (w.key === "awp" && a.cd > 0.45 && a.coverCd <= 0) ||
+            (a.hp < 54 && a.tookDmgAgo < 1.3 && a.coverCd <= 0) ||
+            (enemiesInLOS >= 2 && a.coverCd <= 0);
+          if (needCover) {
+            const cov = findNearestCoverPoint(a, target, this.mapDef, this.smokes, this.molotovs);
+            if (cov) {
+              a.coverGoal = cov;
+              a.coverTimer = a.reloadTimer > 0 ? Math.max(0.95, a.reloadTimer + 0.15)
+                : a.blinded > 0.35 ? Math.max(0.85, a.blinded)
+                : w.key === "awp" ? 0.72
+                : 1.05;
+              a.coverCd = 2.6;
+              a.inCover = false;
+            }
+          }
+        }
+
+        if (a.coverTimer > 0 && a.coverGoal && !a.saving) {
+          // If an enemy pushes right on top of us and we can shoot, abandon cover and duel!
+          if (target && targetDist < 72 && a.reloadTimer <= 0 && a.blinded <= 0.2) {
+            a.coverTimer = 0;
+            a.coverGoal = null;
+            a.inCover = false;
+          } else {
+            const dx = a.coverGoal.x - a.x, dy = a.coverGoal.y - a.y;
+            const dCov = Math.hypot(dx, dy);
+            if (dCov > 8) {
+              a.stance = "move";
+              const spd = baseSpeed * 1.08;
+              a.vel = Math.min(spd, a.vel + 520 * dt);
+              a.x += (dx / dCov) * a.vel * dt;
+              a.y += (dy / dCov) * a.vel * dt;
+              a.angle = lerpAngle(a.angle, Math.atan2(dy, dx), Math.min(1, dt * 11));
+              keepInsideMap(a, this.mapDef, 9);
+            } else {
+              a.inCover = true;
+              a.stance = "brake";
+              a.vel = Math.max(0, a.vel - 560 * dt);
+              if (target) {
+                a.angle = lerpAngle(a.angle, Math.atan2(target.y - a.y, target.x - a.x), Math.min(1, dt * 8));
+              }
+            }
+            return;
+          }
+        }
+
         // ---------- REAL CS STOP-TO-SHOOT / COUNTER-STRAFE COMBAT LOOP ----------
-        if (target && targetDist <= w.range) {
+        // Saving players avoid long duels and keep sprinting unless cornered close (< 115px)!
+        const shouldEngage = target && targetDist <= w.range && (!a.saving || targetDist < 115);
+        if (shouldEngage) {
           const desiredAng = Math.atan2(target.y - a.y, target.x - a.x);
           const turnRate = a.isMe ? 15 : 13 / this.aiProfile.reactMult;
           a.angle = lerpAngle(a.angle, desiredAng, Math.min(1, dt * turnRate));
@@ -2413,26 +2856,65 @@
         a.scopeTimer = 0;
         a.stance = "move";
 
+        // If saving and finished path but still inside blast zone, keep running farther away!
+        if (a.saving && a.pathIdx >= a.path.length && this.bomb.state === "planted") {
+          if (Math.hypot(a.x - this.bomb.x, a.y - this.bomb.y) < 195) {
+            const farPt = findSavePoint(a, this.bomb, this.mapDef);
+            a.path = findWalkablePath(a.x, a.y, farPt.x, farPt.y, this.mapDef);
+            a.pathIdx = 0;
+          }
+        }
+
         if (a.pathIdx < a.path.length) {
           const wp = a.path[a.pathIdx];
           const dx = wp.x - a.x, dy = wp.y - a.y;
           const dist = Math.hypot(dx, dy);
           let spd = baseSpeed;
-          if (a.weapon === "smg" || a.weapon === "pistol") spd *= 1.09;
-          if (a.weapon === "awp") spd *= 0.88;
+          if (a.saving) spd *= 1.14;
+          else if (a.weapon === "smg" || a.weapon === "pistol") spd *= 1.09;
+          else if (a.weapon === "awp") spd *= 0.88;
           if (a.isMe && this.personalStyle === "aggressive") spd *= 1.10;
-          if (dist <= 7) {
+          if (dist <= 8) {
             a.pathIdx += 1;
+            a.stuckTimer = 0;
+            a.lastCheckX = a.x;
+            a.lastCheckY = a.y;
             a.vel = Math.max(0, a.vel - 320 * dt);
           } else {
-            a.vel = Math.min(spd, a.vel + 420 * dt);
+            a.vel = Math.min(spd, a.vel + 440 * dt);
             a.x += (dx / dist) * a.vel * dt;
             a.y += (dy / dist) * a.vel * dt;
             a.angle = lerpAngle(a.angle, Math.atan2(dy, dx), Math.min(1, dt * 9));
           }
           keepInsideMap(a, this.mapDef, 9);
+
+          // Anti-Stuck Watchdog: detect wall snags within 0.35s and immediately reroute cleanly around buildings!
+          a.stuckTimer += dt;
+          if (a.stuckTimer >= 0.35) {
+            const moved = Math.hypot(a.x - a.lastCheckX, a.y - a.lastCheckY);
+            a.stuckTimer = 0;
+            a.lastCheckX = a.x;
+            a.lastCheckY = a.y;
+            if (moved < 7 && a.pathIdx < a.path.length) {
+              // Nudge clear of tight wall corner + recompute walkable Dijkstra path to destination
+              const nudgeAng = a.angle + (Math.PI * 0.5) * a.strafeDir;
+              a.x += Math.cos(nudgeAng) * 5;
+              a.y += Math.sin(nudgeAng) * 5;
+              a.strafeDir *= -1;
+              keepInsideMap(a, this.mapDef, 10);
+              const finalGoal = a.path[a.path.length - 1];
+              const reroute = findWalkablePath(a.x, a.y, finalGoal.x, finalGoal.y, this.mapDef);
+              if (reroute.length > 0 && Math.hypot(reroute[0].x - a.x, reroute[0].y - a.y) > 9) {
+                a.path = reroute;
+                a.pathIdx = 0;
+              } else {
+                a.pathIdx += 1;
+              }
+            }
+          }
         } else {
           // Holding angle at destination: come to a crisp stop & sweep choke!
+          a.stuckTimer = 0;
           a.vel = Math.max(0, a.vel - 520 * dt);
           if (w.key === "awp" && a.vel < 10) a.scopeTimer = Math.min(w.scopeTime || 0.22, a.scopeTimer + dt);
           const holdAim = a.side === "T" ? -Math.PI / 2 : Math.PI / 2;
@@ -2455,6 +2937,7 @@
                 this.lastHitSite = siteKey;
                 this.bomb.timer = this.bomb.maxTimer;
                 this.bomb.plantProg = 0;
+                this.saveAnnounced = false;
                 this._pushFeed(`C4 PLANTED ON ${siteKey} by ${carrier.handle}`, carrier.team);
                 this.casterLine = `Bomb planted on ${siteKey}! CTs rotating immediately for the defuse!`;
                 this._triggerSiteRotation(siteKey, true);
@@ -2470,9 +2953,10 @@
         this.bomb.timer -= dt;
         const tWatchingBomb = aliveTList.some((t) => Math.hypot(t.x - this.bomb.x, t.y - this.bomb.y) < 220 && hasLineOfSight(t.x, t.y, this.bomb.x, this.bomb.y, bldgs, this.smokes));
         const fireOnBomb = this.molotovs.some((m) => Math.hypot(m.x - this.bomb.x, m.y - this.bomb.y) < m.r + 8);
+        const defuseEligibleCTs = aliveCTList.filter((c) => !c.saving);
 
-        if (!tWatchingBomb && !fireOnBomb && aliveCTList.length > 0) {
-          const closestCT = [...aliveCTList].sort((u, v) => Math.hypot(u.x - this.bomb.x, u.y - this.bomb.y) - Math.hypot(v.x - this.bomb.x, v.y - this.bomb.y))[0];
+        if (!tWatchingBomb && !fireOnBomb && defuseEligibleCTs.length > 0) {
+          const closestCT = [...defuseEligibleCTs].sort((u, v) => Math.hypot(u.x - this.bomb.x, u.y - this.bomb.y) - Math.hypot(v.x - this.bomb.x, v.y - this.bomb.y))[0];
           const distToBomb = Math.hypot(closestCT.x - this.bomb.x, closestCT.y - this.bomb.y);
           if (distToBomb <= 42) {
             if (this.bomb.defuserId !== closestCT.id) {
@@ -2491,7 +2975,7 @@
           } else {
             this.bomb.defuserId = null;
             if (closestCT.pathIdx >= closestCT.path.length) {
-              closestCT.path = corridorRouteToPoint(closestCT, { x: this.bomb.x, y: this.bomb.y }, this.bomb.site, nodes);
+              closestCT.path = corridorRouteToPoint(closestCT, { x: this.bomb.x, y: this.bomb.y }, this.bomb.site, this.mapDef);
               closestCT.pathIdx = 0;
             }
           }
@@ -2500,21 +2984,34 @@
         }
 
         if (this.bomb.timer <= 0) {
+          // Real CS C4 Blast Radius: anyone caught inside 165px dies & loses gear; saving players outside keep their guns!
+          this.explosions.push({ x: this.bomb.x, y: this.bomb.y, r: 20, maxR: 170, life: 0.72, maxLife: 0.72 });
+          this.agents.forEach((ag) => {
+            if (ag.alive && Math.hypot(ag.x - this.bomb.x, ag.y - this.bomb.y) < 165) {
+              ag.alive = false;
+              ag.hp = 0;
+              this.deaths.push({ x: ag.x, y: ag.y, team: ag.team, age: 0 });
+            }
+          });
+          const savedCTs = this.agents.filter((ag) => ag.side === "CT" && ag.alive);
           this._pushFeed(`C4 DETONATED ON ${this.bomb.site}!`, this.mySide === "T" ? "my" : "opp");
-          this.casterLine = `BOOM! ${this.bomb.site} site explodes — Attackers take the round!`;
+          this.casterLine = savedCTs.length > 0
+            ? `BOOM! ${this.bomb.site} explodes — ${savedCTs.map((c) => c.handle).join(", ")} saved ${savedCTs.length > 1 ? "their gear" : "a weapon"}!`
+            : `BOOM! ${this.bomb.site} site explodes — Attackers take the round!`;
           this._finishRound("T", "BOMB DETONATED", true);
           return;
         }
       }
 
-      // 5. Late-Round Collapse onto Active Site
+      // 5. Late-Round Collapse onto Active Site (skip players who are saving or already holding the site!)
       if (this.roundClock > 8.5) {
         const focusSite = this.bomb.state === "planted" ? this.bomb.site : (this.spottedSite || "A");
         const target = this.bomb.state === "planted" ? { x: this.bomb.x, y: this.bomb.y } : (focusSite === "A" ? nodes.aSite : nodes.bSite);
         this.agents.forEach((a) => {
-          if (a.alive && a.pathIdx >= a.path.length && !a.isMe && this.bomb.defuserId !== a.id) {
+          if (a.alive && a.pathIdx >= a.path.length && !a.isMe && !a.saving && this.bomb.defuserId !== a.id) {
             if (a.weapon === "awp" && this.bomb.state !== "planted" && this.roundClock < 13.5) return;
-            a.path = corridorRouteToPoint(a, target, focusSite, nodes);
+            if (Math.hypot(a.x - target.x, a.y - target.y) <= 48) return;
+            a.path = corridorRouteToPoint(a, target, focusSite, this.mapDef);
             a.pathIdx = 0;
           }
         });
@@ -2756,8 +3253,18 @@
         c.fillStyle = sp.color; c.globalAlpha = Math.max(0, sp.life * 4); c.fillRect(sp.x - 1.5, sp.y - 1.5, 3, 3); c.globalAlpha = 1;
       });
 
-      // 8. Planted C4 Beacon & Defuse Progress Ring
+      // 8. Planted C4 Beacon, Blast Warning Ring & Defuse Progress Ring
       if (this.bomb.state === "planted") {
+        const anyoneSaving = this.agents.some((ag) => ag.alive && ag.saving);
+        if (anyoneSaving || this.bomb.timer < 3.0) {
+          c.save();
+          c.setLineDash([6, 5]);
+          c.strokeStyle = "rgba(235, 72, 60, 0.36)";
+          c.lineWidth = 1.6;
+          c.beginPath(); c.arc(this.bomb.x, this.bomb.y, 165, 0, Math.PI * 2); c.stroke();
+          c.setLineDash([]);
+          c.restore();
+        }
         const pulse = (this.roundClock * 34) % 34;
         c.strokeStyle = `rgba(220, 42, 38, ${1 - pulse / 34})`; c.lineWidth = 3;
         c.beginPath(); c.arc(this.bomb.x, this.bomb.y, 8 + pulse, 0, Math.PI * 2); c.stroke();
@@ -2773,7 +3280,7 @@
         }
       }
 
-      // 9. Pro Broadcast Player Tokens with Live HP/Armor Bars, Counter-Strafe Indicator, Blind & Reload Badges!
+      // 9. Pro Broadcast Player Tokens with Live HP/Armor Bars, Counter-Strafe Indicator, Blind, Cover & Save Badges!
       this.agents.forEach((a) => {
         if (!a.alive) return;
         if (this.fogOfWar && a.team === "opp" && !a.spotted) return;
@@ -2835,13 +3342,16 @@
           }
         }
 
-        // Player Nametag + Status (BLIND / RLD)
+        // Player Nametag + Live Tactical Status (BLIND / SAVE / COVER / RLD)
         const baseTag = a.weapon === "awp" ? `${a.handle.slice(0, 6)}*` : a.handle.slice(0, 8);
-        const tag = a.blinded > 0.35 ? "⚡BLIND" : a.reloadTimer > 0 ? "RLD..." : baseTag;
+        const isBlind = a.blinded > 0.35;
+        const isSave = this.phase === "live" && a.saving;
+        const isCover = this.phase === "live" && a.coverTimer > 0 && Boolean(a.coverGoal);
+        const tag = isBlind ? "⚡BLIND" : isSave ? "SAVE" : isCover ? "COVER" : a.reloadTimer > 0 ? "RLD..." : baseTag;
         const tw = Math.max(32, tag.length * 6 + 8);
-        c.fillStyle = a.blinded > 0.35 ? "#FFFFFF" : a.isMe ? "#12141A" : "rgba(14, 16, 22, 0.86)";
+        c.fillStyle = isBlind ? "#FFFFFF" : isSave ? "#F2B644" : isCover ? "#58D1EB" : a.isMe ? "#12141A" : "rgba(14, 16, 22, 0.86)";
         c.fillRect(a.x - tw / 2, a.y - r - 16, tw, 12);
-        c.fillStyle = a.blinded > 0.35 ? "#12141A" : a.reloadTimer > 0 ? "#F2B644" : a.isMe ? "#C5D65C" : a.team === "my" ? "#9EC0FF" : "#FFA8A5";
+        c.fillStyle = (isBlind || isSave || isCover) ? "#12141A" : a.reloadTimer > 0 ? "#F2B644" : a.isMe ? "#C5D65C" : a.team === "my" ? "#9EC0FF" : "#FFA8A5";
         c.font = "800 8.5px 'JetBrains Mono', monospace";
         c.fillText(tag, a.x, a.y - r - 10);
       });
@@ -2915,6 +3425,7 @@
       theme: { ...base.theme, ...(raw.theme || {}) },
       rooms: Array.isArray(raw.rooms) ? raw.rooms : base.rooms,
       buildings: Array.isArray(raw.buildings) ? raw.buildings : base.buildings,
+      accessPoints: Array.isArray(raw.accessPoints) ? raw.accessPoints : (base.accessPoints || []),
       backdropBuildings: Array.isArray(raw.backdropBuildings) ? raw.backdropBuildings : (base.backdropBuildings || []),
       stairs: Array.isArray(raw.stairs) ? raw.stairs : (base.stairs || []),
       doors: Array.isArray(raw.doors) ? raw.doors : (base.doors || []),
