@@ -2321,10 +2321,11 @@ select {
 
 /* 24-Hour Clock, Daily Life, Jobs, Bills & Team Houses */
 .tele-clock-box {
-  background: #171920;
-  border-color: var(--acid);
+  background: transparent;
+  padding-right: 12px;
+  border-right: 2px solid rgba(28, 29, 34, 0.2);
 }
-.tele-acid { color: var(--acid) !important; }
+.tele-acid { color: var(--ink); }
 .tele-warn { color: var(--vermilion) !important; }
 
 .life-sim-strip {
