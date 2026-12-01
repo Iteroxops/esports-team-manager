@@ -1,6 +1,6 @@
-/* StrikeZone — Road to Pro Client-Side Career Engine (localStorage + GitHub Pages ready) */
+/* StrikeZone — Road to Pro Client-Side Career Engine (Local Scene Focus, Real Training, Tryouts & Names) */
 (function (global) {
-  const STORAGE_KEY = "strikezone_road_to_pro_v1";
+  const STORAGE_KEY = "strikezone_road_to_pro_v2";
 
   const FPS_ROLES = ["Entry", "AWPer", "IGL", "Support", "Lurker"];
 
@@ -46,53 +46,58 @@
     },
   };
 
+  const TRAINING_DRILLS = {
+    aim_grid: {
+      key: "aim_grid",
+      name: "Aim Routine",
+      stat: "aim",
+      stages: ["Gridshot Warmup", "Strafe Tracking", "Counter-Strafe Taps", "Spray Transfer Mastery"],
+      desc: "Structured mechanical drills building Aim XP toward your next level.",
+      perkName: "Crisp First Bullet",
+      perkDesc: "+4% headshot chance in live matches (unlock at 5 Aim sessions).",
+    },
+    demo_vod: {
+      key: "demo_vod",
+      name: "Demo & Macro Study",
+      stat: "sense",
+      stages: ["Economy & Buy Reads", "Mid-Round Timing", "Utility Lineups", "Anti-Strat Analysis"],
+      desc: "Break down pro demos and timings to build Game Sense XP.",
+      perkName: "Read the Rotate",
+      perkDesc: "+4% duel anticipation in live matches (unlock at 5 Demo sessions).",
+    },
+    retake_comms: {
+      key: "retake_comms",
+      name: "Retake & Comms Grind",
+      stat: "teamwork",
+      stages: ["Site Retake Basics", "Flash & Trade Timing", "Clutch Comms", "Crossfire Anchoring"],
+      desc: "High-tempo retake servers building Teamwork XP and friend bond.",
+      perkName: "Clutch Comms",
+      perkDesc: "+5% trade & clutch rating boost (unlock at 5 Comms sessions).",
+    },
+  };
+
+  const TRAINING_INTENSITIES = {
+    light: { key: "light", label: "LIGHT WARMUP", sta: 7, xpMult: 1.0, morale: 2, desc: "Low fatigue, steady XP" },
+    focused: { key: "focused", label: "FOCUSED GRIND", sta: 13, xpMult: 1.65, morale: 0, desc: "Balanced serious session" },
+    intense: { key: "intense", label: "INTENSE BOOTCAMP", sta: 21, xpMult: 2.35, morale: -4, desc: "Max XP, heavy fatigue" },
+  };
+
   const TACTICS = {
-    balanced: {
-      key: "balanced",
-      name: "Balanced Default",
-      description: "Adaptable standard playbook with no hard counters.",
-      counters: "",
-      countered_by: "",
-    },
-    aggressive: {
-      key: "aggressive",
-      name: "Hyper-Aggressive Rush",
-      description: "Fast site hits leaning on raw aim & opening duels.",
-      counters: "macro",
-      countered_by: "defensive",
-    },
-    macro: {
-      key: "macro",
-      name: "Map Control & Macro",
-      description: "Methodical mid control, fakes, and late rotations.",
-      counters: "defensive",
-      countered_by: "aggressive",
-    },
-    defensive: {
-      key: "defensive",
-      name: "Counter-Punch & Anchor",
-      description: "Play crossfires, absorb hits, and punish with utility.",
-      counters: "aggressive",
-      countered_by: "macro",
-    },
+    balanced: { key: "balanced", name: "Balanced Default", description: "Adaptable standard playbook." },
+    aggressive: { key: "aggressive", name: "Hyper-Aggressive Rush", description: "Fast site hits leaning on raw aim." },
+    macro: { key: "macro", name: "Map Control & Macro", description: "Methodical mid control & late rotates." },
+    defensive: { key: "defensive", name: "Counter-Punch & Anchor", description: "Crossfires and utility retakes." },
   };
 
-  const TOURNAMENT_TIERS = {
-    1: { tier: 1, name: "Local LAN Cup", subtitle: "Neighborhood cybercafe bracket", range: [48, 57] },
-    2: { tier: 2, name: "Regional Open", subtitle: "Online qualifiers & regional LAN", range: [58, 67] },
-    3: { tier: 3, name: "National Pro League", subtitle: "Semi-pro to pro studio finals", range: [68, 77] },
-    4: { tier: 4, name: "International Masters", subtitle: "World Major arena championship", range: [78, 88] },
-  };
-
-  const FRIEND_HANDLES = [
+  // Curated pool of 60+ distinct realistic esports handles
+  const HANDLE_POOL = [
     "Milo", "Sora", "Kenta", "Riku", "Jett", "Taro", "Niko", "Zed", "Mako", "Vex",
     "Haru", "Koi", "Dax", "Yuki", "Bram", "Ren", "Ash", "Luka", "Cade", "Hana",
     "Faye", "Toby", "Sami", "Ollie", "Kira", "Devon", "Mina", "Theo", "Juno", "Zane",
-  ];
-
-  const PUG_NAMES = [
-    "ClutchK", "Byte99", "Slick", "Drift", "Peco", "Kazu", "Maverick", "Nyx", "Rook", "Viper",
-    "Spark", "Gale", "Haze", "Bolt", "Kitsune", "Frost", "Tempo", "Apex7", "Echo", "Sable",
+    "Kuro", "Renz", "Mika", "Valk", "Sato", "Jace", "Tori", "Nox", "Hoshi", "Bex",
+    "Dante", "Kiyo", "Sven", "Rei", "Axel", "Zara", "Mori", "Kade", "Flin", "Nori",
+    "Kazu", "Nyx", "Rook", "Viper", "Tempo", "Sable", "Drift", "Cinder", "Shiro", "Enzo",
+    "Paco", "Lex", "Beni", "Gale", "Spark", "Frost", "Bolt", "Echo", "Slick", "Byte",
   ];
 
   const FRIEND_VIBES = {
@@ -122,24 +127,16 @@
     ["StrikeZone World Major", "Grand Final", 65],
   ];
 
-  const AMATEUR_RIVALS = {
-    1: [
-      ["Cafe Five", "CF5"], ["Midnight Stack", "MDN"], ["Pixel Pushers", "PXP"],
-      ["Back Alley", "BAL"], ["Subway Kings", "SBK"], ["Overclocked", "OVC"], ["Southside Aim", "SSA"],
-    ],
-    2: [
-      ["Metro Pulse", "MTP"], ["Kanto Breakers", "KTB"], ["Vector Squad", "VCT"],
-      ["Redline FPS", "RDL"], ["Cobalt Crew", "CBL"], ["Drift Protocol", "DRP"], ["Echo District", "ECH"],
-    ],
-    3: [
-      ["Osaka Vipers", "OSV"], ["Titan Forge", "TFG"], ["Hyperion Five", "HYP"],
-      ["Phantom Division", "PHD"], ["Steel Horizon", "STH"], ["Aegis Core", "AEG"], ["Crimson Circuit", "CRM"],
-    ],
-    4: [
-      ["Valkyrie Prime", "VLK"], ["Kurogane Five", "KGF"], ["Apex Zenith", "APX"],
-      ["Shibuya Riot", "SBR"], ["Zero Meridian", "ZMR"], ["Solaris Esports", "SOL"], ["Neon Ronin", "NRN"],
-    ],
-  };
+  // Local neighborhood & city amateur squads (you are unknown — local scene only for now!)
+  const LOCAL_TEAMS_BLUEPRINT = [
+    { name: "Station Basement", tag: "STB", baseOvr: 49, minOvr: 47, tryoutRtg: 0.90, pitch: "Friendly net-cafe squad looking for a hungry 5th to play Friday nights." },
+    { name: "Cafe Five", tag: "CF5", baseOvr: 52, minOvr: 50, tryoutRtg: 0.98, pitch: "Local LAN regulars aiming to make playoffs in the Cybercafe League." },
+    { name: "Back Alley", tag: "BAL", baseOvr: 54, minOvr: 52, tryoutRtg: 1.02, pitch: "Scrappy local stack with good comms — need a consistent starter." },
+    { name: "Midnight Stack", tag: "MDN", baseOvr: 56, minOvr: 54, tryoutRtg: 1.08, pitch: "Late-night grinders gunning for the Local LAN Open trophy." },
+    { name: "Subway Kings", tag: "SBK", baseOvr: 59, minOvr: 57, tryoutRtg: 1.15, pitch: "Top local cybercafe contenders. Strict tryout, high expectations." },
+    { name: "Pixel Pushers", tag: "PXP", baseOvr: 51, minOvr: 49, tryoutRtg: 0.95, pitch: "Aggressive local puggers transitioning into organized team play." },
+    { name: "Southside Aim", tag: "SSA", baseOvr: 55, minOvr: 53, tryoutRtg: 1.05, pitch: "Sharp neighborhood aimers building structure for the Local LAN." },
+  ];
 
   function clamp(v, lo, hi) {
     return Math.max(lo, Math.min(hi, v));
@@ -172,46 +169,64 @@
     return "Challenger";
   }
 
-  function hydrateDerived(c) {
-    if (!c) return null;
-    const p = c.player;
-    p.overall = calcOvr(p.aim, p.sense, p.teamwork);
-    p.rank_name = mmrToRank(p.mmr);
-    p.kd_ratio = p.total_deaths === 0 ? Number(p.total_kills.toFixed(2)) : Number((p.total_kills / p.total_deaths).toFixed(2));
-    c.week = Math.floor((c.day - 1) / 7) + 1;
-    c.day_of_week = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"][(c.day - 1) % 7];
-    c.friends.forEach((f) => {
-      f.overall = calcOvr(f.aim, f.sense, f.teamwork);
-    });
-    c.recent_players.forEach((f) => {
-      f.overall = calcOvr(f.aim, f.sense, f.teamwork);
-    });
-    const stackCount = c.friends.filter((f) => f.in_stack).length;
-    const hasTeam = c.stage === "team" && Boolean(c.team);
-    const tierWon = c.team ? c.team.highest_tier_won : 0;
-    c.milestones = [
-      { id: "first_match", label: "Play your first StrikeZone tactical match", done: p.matches_played >= 1 },
-      { id: "watch_event", label: "Watch a live StrikeZone pro event as a fan", done: c.events_watched >= 1 },
-      { id: "grow_skill", label: "Reach 55 OVR or Gold Rank through practice", done: p.overall >= 55 || p.mmr >= 1450 },
-      { id: "full_stack", label: `Find 4 friends for a 5-stack (${stackCount}/4)`, done: stackCount >= 4 || hasTeam },
-      { id: "start_team", label: "Found your StrikeZone team & enter the circuit", done: hasTeam },
-      { id: "win_lan", label: "Win your first Local LAN Cup", done: tierWon >= 1 },
-      { id: "go_pro", label: "Reach International Masters (Tier 4)", done: (c.team?.tier || 0) >= 4 },
-    ];
-    return c;
+  function localRepLabel(hype, trophiesCount) {
+    if (trophiesCount >= 1) return "Local LAN Champion";
+    if (hype >= 35) return "City Standout";
+    if (hype >= 18) return "Cafe Regular";
+    if (hype >= 10) return "Known Local";
+    return "Unknown Prospect";
   }
 
-  function genFriend(baseOvr, excludeSet, preferredRoles, metWhere) {
-    const pool = FRIEND_HANDLES.filter((h) => !excludeSet.has(h.toLowerCase()));
-    const handle = pool.length ? pick(pool) : `Ace${randInt(10, 99)}`;
+  function pickUniqueHandle(usedSet) {
+    const avail = HANDLE_POOL.filter((h) => !usedSet.has(h.toLowerCase()));
+    const chosen = avail.length ? pick(avail) : `Ace${randInt(10, 99)}`;
+    usedSet.add(chosen.toLowerCase());
+    return chosen;
+  }
+
+  function genNamedRoster(baseOvr, count, usedSet, skipRole = null) {
+    const roles = skipRole ? FPS_ROLES.filter((r) => r !== skipRole) : [...FPS_ROLES];
+    const roster = [];
+    for (let i = 0; i < count; i++) {
+      const role = roles[i % roles.length];
+      const handle = pickUniqueHandle(usedSet);
+      let aim = clamp(baseOvr + randInt(-4, 5), 40, 88);
+      let sense = clamp(baseOvr + randInt(-4, 5), 40, 88);
+      let teamwork = clamp(baseOvr + randInt(-4, 5), 40, 88);
+      if (role === "AWPer" || role === "Entry") aim = clamp(aim + 3, 40, 92);
+      if (role === "IGL") sense = clamp(sense + 4, 40, 92);
+      if (role === "Support") teamwork = clamp(teamwork + 4, 40, 92);
+      const overall = calcOvr(aim, sense, teamwork);
+      roster.push({
+        id: uid(),
+        handle,
+        role,
+        age: randInt(17, 22),
+        aim,
+        sense,
+        teamwork,
+        overall,
+        potential: clamp(overall + randInt(10, 24), overall + 5, 92),
+        vibe: pick(FRIEND_VIBES[role]),
+        bond: randInt(32, 48),
+        stamina: randInt(86, 100),
+        morale: randInt(72, 86),
+        in_stack: false,
+      });
+    }
+    return roster;
+  }
+
+  function genFriend(baseOvr, usedSet, preferredRoles, metWhere) {
+    const handle = pickUniqueHandle(usedSet);
     const role = preferredRoles && preferredRoles.length ? pick(preferredRoles) : pick(FPS_ROLES);
-    let aim = clamp(baseOvr + randInt(-6, 7), 38, 88);
-    let sense = clamp(baseOvr + randInt(-6, 7), 38, 88);
-    let teamwork = clamp(baseOvr + randInt(-5, 8), 40, 88);
-    if (role === "AWPer") aim = clamp(aim + 4, 40, 92);
-    else if (role === "IGL") sense = clamp(sense + 5, 40, 92);
-    else if (role === "Support") teamwork = clamp(teamwork + 5, 40, 92);
-    else if (role === "Entry") aim = clamp(aim + 3, 40, 92);
+    let aim = clamp(baseOvr + randInt(-5, 6), 40, 86);
+    let sense = clamp(baseOvr + randInt(-5, 6), 40, 86);
+    let teamwork = clamp(baseOvr + randInt(-4, 7), 40, 86);
+    if (role === "AWPer") aim = clamp(aim + 4, 40, 90);
+    else if (role === "IGL") sense = clamp(sense + 4, 40, 90);
+    else if (role === "Support") teamwork = clamp(teamwork + 4, 40, 90);
+    else if (role === "Entry") aim = clamp(aim + 3, 40, 90);
     const overall = calcOvr(aim, sense, teamwork);
     return {
       id: uid(),
@@ -222,14 +237,39 @@
       sense,
       teamwork,
       overall,
-      potential: clamp(overall + randInt(12, 30), overall + 6, 95),
+      potential: clamp(overall + randInt(12, 26), overall + 6, 94),
       vibe: pick(FRIEND_VIBES[role]),
       bond: randInt(28, 45),
       stamina: randInt(86, 100),
       morale: randInt(72, 86),
       in_stack: false,
-      met_where: metWhere || "Ranked PUG",
+      met_where: metWhere || "Solo Match",
     };
+  }
+
+  function genLocalSceneTeams(usedSet) {
+    return LOCAL_TEAMS_BLUEPRINT.map((bp) => {
+      const openRole = pick(FPS_ROLES);
+      const roster = genNamedRoster(bp.baseOvr, 5, usedSet);
+      const igl = roster.find((r) => r.role === "IGL") || roster[0];
+      return {
+        id: uid(),
+        name: bp.name,
+        tag: bp.tag,
+        ovr: Math.round(roster.reduce((a, r) => a + r.overall, 0) / roster.length),
+        min_ovr: bp.minOvr,
+        tryout_rtg: bp.tryoutRtg,
+        open_role: openRole,
+        pitch: bp.pitch,
+        igl_handle: igl.handle,
+        tactic_key: pick(Object.keys(TACTICS)),
+        roster,
+        wins: 0,
+        losses: 0,
+        round_diff: 0,
+        points: 0,
+      };
+    });
   }
 
   function genLiveEvents(count = 3) {
@@ -256,29 +296,49 @@
     return out;
   }
 
-  function genRivalsForTier(tier) {
-    const spec = TOURNAMENT_TIERS[tier] || TOURNAMENT_TIERS[1];
-    const [lo, hi] = spec.range;
-    const tacKeys = Object.keys(TACTICS);
-    return (AMATEUR_RIVALS[tier] || AMATEUR_RIVALS[1]).map(([name, tag]) => ({
-      id: uid(),
-      name,
-      tag,
-      ovr: randInt(lo, hi),
-      tactic_key: pick(tacKeys),
-      wins: 0,
-      losses: 0,
-      round_diff: 0,
-      points: 0,
-    }));
+  function hydrateDerived(c) {
+    if (!c) return null;
+    const p = c.player;
+    p.overall = calcOvr(p.aim, p.sense, p.teamwork);
+    p.rank_name = mmrToRank(p.mmr);
+    p.kd_ratio = p.total_deaths === 0 ? Number(p.total_kills.toFixed(2)) : Number((p.total_kills / p.total_deaths).toFixed(2));
+    if (!p.xp) p.xp = { aim: 0, sense: 0, teamwork: 0 };
+    if (!c.training) {
+      c.training = { streak: 0, total_sessions: 0, last_day: 0, mastery: { aim: 0, sense: 0, teamwork: 0 }, perks: [], last_report: null };
+    }
+    c.week = Math.floor((c.day - 1) / 7) + 1;
+    c.day_of_week = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"][(c.day - 1) % 7];
+    c.local_status = localRepLabel(c.hype, c.trophies.length);
+    c.friends.forEach((f) => (f.overall = calcOvr(f.aim, f.sense, f.teamwork)));
+    c.recent_players.forEach((f) => (f.overall = calcOvr(f.aim, f.sense, f.teamwork)));
+    if (c.team && c.team.teammates) {
+      c.team.teammates.forEach((m) => (m.overall = calcOvr(m.aim, m.sense, m.teamwork)));
+    }
+    const stackCount = c.friends.filter((f) => f.in_stack).length;
+    const hasTeam = c.stage === "team" && Boolean(c.team);
+    const wonLan = c.trophies.length >= 1;
+    c.milestones = [
+      { id: "first_match", label: "Play your first StrikeZone solo match", done: p.matches_played >= 1 },
+      { id: "train_session", label: "Complete 3 Training Lab drills", done: c.training.total_sessions >= 3 },
+      { id: "watch_event", label: "Watch a live pro event as a fan", done: c.events_watched >= 1 },
+      { id: "grow_skill", label: "Reach 54 OVR or Gold Rank", done: p.overall >= 54 || p.mmr >= 1450 },
+      { id: "team_path", label: hasTeam ? `Active on ${c.team.name}` : `Join a Local Team OR build a 5-Stack (${stackCount}/4)`, done: hasTeam },
+      { id: "win_lan", label: "Win the Local LAN Open to get noticed", done: wonLan },
+    ];
+    return c;
   }
 
   function advanceDay(c) {
     const notes = [];
     c.day += 1;
-    c.friends.forEach((f) => {
-      f.stamina = clamp(f.stamina + 4, 0, 100);
-    });
+    c.friends.forEach((f) => (f.stamina = clamp(f.stamina + 4, 0, 100)));
+    if (c.team && c.team.teammates) {
+      c.team.teammates.forEach((m) => (m.stamina = clamp(m.stamina + 4, 0, 100)));
+    }
+    // Reset training streak if player skipped training for 3+ days
+    if (c.training && c.training.last_day > 0 && c.day - c.training.last_day > 3) {
+      c.training.streak = 0;
+    }
     if (c.day > 1 && (c.day - 1) % 60 === 0) {
       c.player.age += 1;
       c.friends.forEach((f) => (f.age += 1));
@@ -290,7 +350,7 @@
       const fresh = genLiveEvents(3);
       c.live_events = c.live_events.map((ev, idx) => (ev.watched ? fresh[idx] : ev));
       if (c.fans >= 50) {
-        const subs = Math.min(400, Math.floor(c.fans / 2));
+        const subs = Math.min(350, Math.floor(c.fans / 2));
         c.cash += subs;
         notes.push(`Weekly stream subs: +$${subs}.`);
       }
@@ -301,11 +361,7 @@
   function save(c) {
     if (!c) return;
     hydrateDerived(c);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(c));
-    } catch (_) {
-      // ignore quota errors
-    }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(c)); } catch (_) {}
   }
 
   function load() {
@@ -313,17 +369,11 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
       return hydrateDerived(JSON.parse(raw));
-    } catch (_) {
-      return null;
-    }
+    } catch (_) { return null; }
   }
 
   function hasSave() {
-    try {
-      return Boolean(localStorage.getItem(STORAGE_KEY));
-    } catch (_) {
-      return false;
-    }
+    try { return Boolean(localStorage.getItem(STORAGE_KEY)); } catch (_) { return false; }
   }
 
   function createCareer(handle, role, traitKey) {
@@ -331,8 +381,8 @@
     const cleanRole = FPS_ROLES.includes(role) ? role : "Entry";
     const tr = PLAYER_TRAITS[traitKey] || PLAYER_TRAITS.aim_demon;
 
-    let aim = 48 + tr.aim;
-    let sense = 47 + tr.sense;
+    let aim = 47 + tr.aim;
+    let sense = 46 + tr.sense;
     let teamwork = 46 + tr.teamwork;
     if (cleanRole === "AWPer") aim += 3;
     else if (cleanRole === "IGL") sense += 3;
@@ -348,6 +398,7 @@
       aim,
       sense,
       teamwork,
+      xp: { aim: 0, sense: 0, teamwork: 0 },
       potential: randInt(89, 96),
       stamina: 100,
       morale: clamp(78 + tr.morale, 50, 100),
@@ -360,40 +411,57 @@
     };
 
     const used = new Set([cleanHandle.toLowerCase()]);
+    const localTeams = genLocalSceneTeams(used);
     const missingRoles = FPS_ROLES.filter((r) => r !== cleanRole);
     const recents = [];
     for (let i = 0; i < 2; i++) {
-      const f = genFriend(calcOvr(aim, sense, teamwork), used, [missingRoles[i % missingRoles.length]], "Local Discord LFG");
-      used.add(f.handle.toLowerCase());
-      recents.push(f);
+      recents.push(genFriend(calcOvr(aim, sense, teamwork), used, [missingRoles[i % missingRoles.length]], "Local Discord LFG"));
     }
 
     const c = hydrateDerived({
       player,
-      stage: "solo",
+      stage: "solo", // "solo" | "team"
       day: 1,
       cash: 400,
-      fans: 12,
-      hype: 5,
+      fans: 8,
+      hype: 2, // Unknown 18yo local player!
       events_watched: 0,
+      training: {
+        streak: 0,
+        total_sessions: 0,
+        last_day: 0,
+        mastery: { aim: 0, sense: 0, teamwork: 0 },
+        perks: [],
+        last_report: null,
+      },
       friends: [],
       recent_players: recents,
+      local_teams: localTeams,
       live_events: genLiveEvents(3),
       team: null,
       last_match: null,
       last_watched_event: null,
       trophies: [],
-      journal: [`Day 1: Age 18. ${cleanHandle} (${cleanRole}) starts the StrikeZone Road to Pro.`],
+      journal: [`Day 1: Age 18. Unknown local player ${cleanHandle} (${cleanRole}) starts grinding StrikeZone.`],
     });
     save(c);
     return c;
   }
 
+  function getActiveTeammates(c) {
+    if (!c) return [];
+    if (c.stage === "team" && c.team) {
+      if (c.team.ownership === "joined") return c.team.teammates || [];
+      return c.friends.filter((f) => f.in_stack);
+    }
+    return c.friends.filter((f) => f.in_stack);
+  }
+
   function getStandings(c) {
     if (!c || !c.team) return [];
     const t = c.team;
-    const stack = c.friends.filter((f) => f.in_stack);
-    const all = [c.player, ...stack];
+    const mates = getActiveTeammates(c);
+    const all = [c.player, ...mates];
     const myOvr = Math.round(all.reduce((acc, m) => acc + m.overall, 0) / all.length);
     const rows = [
       {
@@ -422,40 +490,186 @@
     return rows;
   }
 
-  function buildMatchContext(c, kind) {
+  /* ---------- Real Training Lab Process ---------- */
+  function runTrainingDrill(c, drillKey, intensityKey = "focused") {
+    const p = c.player;
+    const drill = TRAINING_DRILLS[drillKey];
+    const inten = TRAINING_INTENSITIES[intensityKey] || TRAINING_INTENSITIES.focused;
+    if (!drill) return { ok: false, message: "Unknown drill." };
+    if (p.stamina < inten.sta) {
+      return { ok: false, message: `Need ${inten.sta}% Stamina for ${inten.label}. Rest first or pick Light Warmup!` };
+    }
+
+    const tr = c.training;
+    const prevMastery = tr.mastery[drill.stat] || 0;
+    const stageIdx = Math.min(drill.stages.length - 1, Math.floor(prevMastery / 2));
+    const stageName = drill.stages[stageIdx];
+
+    // Maintain training streak
+    tr.streak = tr.last_day === 0 || c.day - tr.last_day <= 2 ? tr.streak + 1 : 1;
+    tr.last_day = c.day;
+    tr.total_sessions += 1;
+    tr.mastery[drill.stat] = prevMastery + 1;
+
+    const streakMult = tr.streak >= 7 ? 1.3 : tr.streak >= 3 ? 1.15 : 1.0;
+    const fatiguePenalty = p.stamina < 40 ? 0.72 : 1.0;
+    const scorePct = clamp(Math.round(62 + (p[drill.stat] - 40) * 0.45 + randInt(-6, 12)), 48, 99);
+    const xpEarned = Math.round((26 + Math.floor(scorePct / 6)) * inten.xpMult * streakMult * fatiguePenalty);
+
+    p.stamina = clamp(p.stamina - inten.sta, 0, 100);
+    p.morale = clamp(p.morale + inten.morale + (scorePct >= 82 ? 3 : 0), 10, 100);
+    p.xp[drill.stat] = (p.xp[drill.stat] || 0) + xpEarned;
+
+    let leveledUp = 0;
+    while (p.xp[drill.stat] >= 100 && p[drill.stat] < p.potential) {
+      p.xp[drill.stat] -= 100;
+      p[drill.stat] = clamp(p[drill.stat] + 1, 1, p.potential);
+      leveledUp += 1;
+    }
+
+    // Check perk unlock at 5 mastery sessions!
+    let unlockedPerk = null;
+    if (tr.mastery[drill.stat] >= 5 && !tr.perks.includes(drill.perkName)) {
+      tr.perks.push(drill.perkName);
+      unlockedPerk = drill.perkName;
+    }
+
+    // Small stack bond if doing retake/comms with friends
+    if (drillKey === "retake_comms") {
+      getActiveTeammates(c).forEach((m) => {
+        m.bond = clamp((m.bond || 40) + 3, 0, 100);
+      });
+    }
+
+    const statLabel = drill.stat.toUpperCase();
+    const report = {
+      drillName: drill.name,
+      stageName,
+      intensity: inten.label,
+      scorePct,
+      statLabel,
+      xpEarned,
+      xpCurrent: p.xp[drill.stat],
+      leveledUp,
+      newStatVal: p[drill.stat],
+      streak: tr.streak,
+      unlockedPerk,
+    };
+    tr.last_report = report;
+
+    const lvlTxt = leveledUp > 0 ? ` LEVEL UP! ${statLabel} → ${p[drill.stat]}!` : ` (${p.xp[drill.stat]}/100 XP)`;
+    const perkTxt = unlockedPerk ? ` UNLOCKED PERK: ${unlockedPerk}!` : "";
+    const msg = `${stageName} (${scorePct}%): +${xpEarned} ${statLabel} XP.${lvlTxt}${perkTxt}`;
+    c.journal.push(`Day ${c.day}: Training [${inten.label}] — ${msg}`);
+    advanceDay(c);
+    save(c);
+    return { ok: true, message: msg, report };
+  }
+
+  function runDailyActivity(c, kind) {
+    const p = c.player;
+    let msg = "";
+    if (kind === "rest") {
+      p.stamina = clamp(p.stamina + 40, 0, 100);
+      p.morale = clamp(p.morale + 14, 0, 100);
+      c.friends.forEach((f) => { f.stamina = clamp(f.stamina + 28, 0, 100); });
+      if (c.team && c.team.teammates) c.team.teammates.forEach((m) => { m.stamina = clamp(m.stamina + 28, 0, 100); });
+      msg = "Rest & mental reset: +40 Stamina, +14 Morale.";
+    } else if (kind === "side_hustle") {
+      if (p.stamina < 12) return { ok: false, message: "Too exhausted for a shift/stream! Rest first." };
+      const earned = randInt(130, 210) + Math.min(120, c.fans);
+      const fanGain = randInt(3, 9);
+      c.cash += earned;
+      c.fans += fanGain;
+      p.stamina = clamp(p.stamina - 12, 0, 100);
+      p.morale = clamp(p.morale - 2, 0, 100);
+      msg = `Part-time shift & late-night stream: +$${earned}, +${fanGain} local fans.`;
+    } else if (kind === "team_scrim") {
+      if (c.stage !== "team" || !c.team) return { ok: false, message: "Join or start a local team first to scrim!" };
+      if (p.stamina < 14) return { ok: false, message: "Squad is fatigued! Rest first." };
+      p.stamina = clamp(p.stamina - 14, 0, 100);
+      p.xp.teamwork = (p.xp.teamwork || 0) + 45;
+      p.xp.sense = (p.xp.sense || 0) + 30;
+      if (p.xp.teamwork >= 100 && p.teamwork < p.potential) { p.xp.teamwork -= 100; p.teamwork += 1; }
+      if (p.xp.sense >= 100 && p.sense < p.potential) { p.xp.sense -= 100; p.sense += 1; }
+      getActiveTeammates(c).forEach((m) => {
+        m.stamina = clamp(m.stamina - 14, 0, 100);
+        m.bond = clamp((m.bond || 40) + 5, 0, 100);
+        if (m.overall < m.potential && Math.random() < 0.5) m.teamwork = clamp(m.teamwork + 1, 1, m.potential);
+      });
+      c.team.chemistry = clamp(c.team.chemistry + 6, 0, 100);
+      msg = `5v5 Local Scrim complete: +45 TEAM XP, +30 SENSE XP, +6% Team Chemistry.`;
+    } else {
+      return { ok: false, message: "Unknown activity." };
+    }
+    c.journal.push(`Day ${c.day}: ${msg}`);
+    advanceDay(c);
+    save(c);
+    return { ok: true, message: msg };
+  }
+
+  /* ---------- Build 5v5 Match Context (Always Real Names!) ---------- */
+  function buildMatchContext(c, kind, targetTeamId = null) {
     const p = c.player;
     if (p.stamina < 14) {
       return { ok: false, message: "You're exhausted! Take a Rest day before queuing another match." };
     }
     const mapObj = pick(FPS_MAPS);
-    const stack = c.friends.filter((f) => f.in_stack);
+    const mates = getActiveTeammates(c);
+    const usedNames = new Set([p.handle.toLowerCase()]);
 
-    let modeLabel = "Solo Practice Match";
-    let myTeamName = `${p.handle}'s Lobby`;
+    let modeLabel = "Solo Queue Match";
+    let myTeamName = `${p.handle}'s PUG`;
     let myTeamTag = "PUG";
-    let oppTeamName = "Lobby Five";
-    let oppTeamTag = "OPP";
-    let oppOvr = clamp(Math.round(40 + (p.mmr - 900) / 28) + randInt(-2, 3), 42, 86);
-    let oppTactic = pick(Object.keys(TACTICS));
-    let rosterMembers = [];
-    let isSoloPug = false;
+    let oppTeamName = "Local PUG Five";
+    let oppTeamTag = "PUG";
+    let oppOvr = clamp(Math.round(40 + (p.mmr - 900) / 28) + randInt(-2, 3), 42, 74);
+    let controlMode = "solo"; // "solo" | "joined_team" | "captain"
+    let iglHandle = null;
     let rivalId = null;
+    let tryoutTeam = null;
+    let friendlySource = [];
+    let enemySource = null;
 
-    if (kind === "team_league") {
-      if (c.stage !== "team" || !c.team) return { ok: false, message: "Found your 5-man team first!" };
+    if (kind === "tryout") {
+      const lt = (c.local_teams || []).find((x) => x.id === targetTeamId);
+      if (!lt) return { ok: false, message: "Local team not found." };
+      if (p.overall < lt.min_ovr) {
+        return { ok: false, message: `${lt.name} requires at least ${lt.min_ovr} OVR for a tryout (you are ${p.overall} OVR). Train up first!` };
+      }
+      tryoutTeam = lt;
+      modeLabel = `LOCAL TRYOUT // ${lt.name}`;
+      myTeamName = lt.name;
+      myTeamTag = lt.tag;
+      controlMode = "joined_team";
+      // Take 4 of their real teammates (replacing their open_role slot with YOU)
+      const fourMates = lt.roster.filter((m) => m.role !== lt.open_role).slice(0, 4);
+      while (fourMates.length < 4 && lt.roster[fourMates.length]) fourMates.push(lt.roster[fourMates.length]);
+      friendlySource = [p, ...fourMates];
+      iglHandle = (fourMates.find((m) => m.role === "IGL") || fourMates[0]).handle;
+
+      const oppClub = pick((c.local_teams || []).filter((x) => x.id !== lt.id)) || lt;
+      oppTeamName = oppClub.name;
+      oppTeamTag = oppClub.tag;
+      oppOvr = oppClub.ovr;
+      enemySource = oppClub.roster;
+    } else if (kind === "team_league") {
+      if (c.stage !== "team" || !c.team) return { ok: false, message: "Join or start a local team first!" };
       const t = c.team;
       const rival = t.rivals[t.matchday % t.rivals.length];
-      modeLabel = `Tier ${t.tier} League · MD ${t.matchday + 1}`;
+      modeLabel = `Local Cybercafe League · MD ${t.matchday + 1}`;
       myTeamName = t.name;
       myTeamTag = t.tag;
       oppTeamName = rival.name;
       oppTeamTag = rival.tag;
       oppOvr = rival.ovr;
-      oppTactic = rival.tactic_key;
       rivalId = rival.id;
-      rosterMembers = [p, ...stack];
+      controlMode = t.ownership === "founded" ? "captain" : "joined_team";
+      friendlySource = [p, ...mates];
+      iglHandle = t.igl_handle || (mates.find((m) => m.role === "IGL") || mates[0] || p).handle;
+      enemySource = rival.roster;
     } else if (kind === "cup_match") {
-      if (!c.team || !c.team.active_cup) return { ok: false, message: "No active Cup bracket." };
+      if (!c.team || !c.team.active_cup) return { ok: false, message: "No active Local LAN Cup bracket." };
       const cup = c.team.active_cup;
       if (cup.eliminated || cup.champion) return { ok: false, message: "Cup already finished." };
       const cur = cup.rounds[cup.round_index];
@@ -465,62 +679,74 @@
       oppTeamName = cur.opponent.name;
       oppTeamTag = cur.opponent.tag;
       oppOvr = cur.opponent.ovr;
-      oppTactic = cur.opponent.tactic_key;
-      rosterMembers = [p, ...stack];
-    } else if (kind === "stack" && stack.length > 0) {
-      modeLabel = `${stack.length + 1}-Stack Ranked`;
+      controlMode = c.team.ownership === "founded" ? "captain" : "joined_team";
+      friendlySource = [p, ...mates];
+      iglHandle = c.team.igl_handle || (mates.find((m) => m.role === "IGL") || mates[0] || p).handle;
+      enemySource = cur.opponent.roster;
+    } else if (kind === "stack" && mates.length > 0) {
+      modeLabel = `${mates.length + 1}-Stack Ranked`;
       myTeamName = c.team ? c.team.name : `${p.handle}'s Stack`;
       myTeamTag = c.team ? c.team.tag : "STK";
-      rosterMembers = [p, ...stack];
-      isSoloPug = stack.length < 4;
+      controlMode = mates.length >= 4 && (!c.team || c.team.ownership === "founded") ? "captain" : "solo";
+      friendlySource = [p, ...mates];
     } else {
-      modeLabel = "Solo Practice Match";
-      rosterMembers = [p];
-      isSoloPug = true;
+      modeLabel = "Solo Queue Practice";
+      controlMode = "solo";
+      friendlySource = [p];
     }
 
-    // Fill remaining friendly slots with PUG teammates up to 5
-    const usedNames = new Set(rosterMembers.map((m) => m.handle.toLowerCase()));
-    const takenRoles = new Set(rosterMembers.map((m) => m.role));
+    friendlySource.forEach((m) => usedNames.add(m.handle.toLowerCase()));
+
+    // Fill any missing friendly slots with real named PUG players
+    const takenRoles = new Set(friendlySource.map((m) => m.role));
     const missingRoles = FPS_ROLES.filter((r) => !takenRoles.has(r));
-    let pugIdx = 0;
-    while (rosterMembers.length < 5) {
-      const r = missingRoles[pugIdx] || pick(FPS_ROLES);
-      const namePool = PUG_NAMES.filter((n) => !usedNames.has(n.toLowerCase()));
-      const h = namePool.length ? pick(namePool) : `PUG${randInt(10, 99)}`;
-      usedNames.add(h.toLowerCase());
-      const base = clamp(oppOvr + randInt(-4, 4), 40, 86);
-      rosterMembers.push({
-        id: `pug_${pugIdx}`,
-        handle: h,
+    let fillIdx = 0;
+    while (friendlySource.length < 5) {
+      const r = missingRoles[fillIdx] || pick(FPS_ROLES);
+      const base = clamp(oppOvr + randInt(-4, 4), 40, 78);
+      friendlySource.push({
+        id: `pug_${fillIdx}_${uid()}`,
+        handle: pickUniqueHandle(usedNames),
         role: r,
         aim: base,
         sense: base,
         teamwork: base - 2,
         overall: base,
-        stamina: 95,
-        morale: 75,
         isPug: true,
       });
-      pugIdx++;
+      fillIdx++;
     }
 
-    // Build 5 enemy players
-    const enemyRoster = FPS_ROLES.map((r, i) => {
-      const base = clamp(oppOvr + randInt(-3, 4), 40, 90);
-      return {
-        id: `opp_${i}`,
-        handle: `${oppTeamTag}_${r.slice(0, 3).toUpperCase()}${i + 1}`,
-        role: r,
-        aim: base,
-        sense: base,
-        teamwork: base,
-        overall: base,
-      };
-    });
+    // Build 5 real named opponents (from club roster if available, otherwise real unique handles!)
+    let enemyRoster;
+    if (enemySource && enemySource.length >= 5) {
+      enemyRoster = enemySource.slice(0, 5).map((e, idx) => {
+        const cleanName = usedNames.has(e.handle.toLowerCase()) ? pickUniqueHandle(usedNames) : e.handle;
+        usedNames.add(cleanName.toLowerCase());
+        return {
+          id: `opp_${idx}_${e.id || uid()}`,
+          handle: cleanName,
+          role: e.role,
+          aim: e.aim,
+          sense: e.sense,
+          teamwork: e.teamwork,
+          overall: e.overall,
+        };
+      });
+    } else {
+      enemyRoster = genNamedRoster(oppOvr, 5, usedNames).map((e, idx) => ({
+        id: `opp_${idx}_${e.id}`,
+        handle: e.handle,
+        role: e.role,
+        aim: e.aim,
+        sense: e.sense,
+        teamwork: e.teamwork,
+        overall: e.overall,
+      }));
+    }
 
-    const friendlyRoster = rosterMembers.map((m, idx) => ({
-      id: m.id,
+    const friendlyRoster = friendlySource.slice(0, 5).map((m, idx) => ({
+      id: idx === 0 ? "me" : m.id,
       handle: m.handle,
       role: m.role,
       aim: m.aim,
@@ -542,10 +768,13 @@
         oppTeamName,
         oppTeamTag,
         oppOvr,
-        oppTactic,
         rivalId,
-        isSoloPug,
-        chemistry: c.team ? c.team.chemistry : 52 + stack.length * 6,
+        tryoutTeamId: tryoutTeam ? tryoutTeam.id : null,
+        tryoutTargetRtg: tryoutTeam ? tryoutTeam.tryout_rtg : null,
+        controlMode, // "solo" | "joined_team" | "captain"
+        iglHandle,
+        perks: [...(c.training?.perks || [])],
+        chemistry: c.team ? c.team.chemistry : 50 + mates.length * 6,
         friendlyRoster,
         enemyRoster,
       },
@@ -555,7 +784,7 @@
   function commitMatchResult(c, ctx, res) {
     const p = c.player;
     const won = res.myScore > res.oppScore;
-    const stack = c.friends.filter((f) => f.in_stack);
+    const mates = getActiveTeammates(c);
 
     p.matches_played += 1;
     if (won) p.matches_won += 1;
@@ -564,66 +793,119 @@
     p.stamina = clamp(p.stamina - 16, 0, 100);
     p.morale = clamp(p.morale + (won ? 6 : -4), 10, 100);
 
+    // Match XP awards (ties cleanly into real Training XP system!)
+    const aimXp = Math.round(14 + res.myKills * 0.8);
+    const senseXp = Math.round(12 + (won ? 10 : 4));
+    const teamXp = Math.round(10 + res.myAssists * 2 + (ctx.kind !== "solo" ? 10 : 0));
+    p.xp.aim = (p.xp.aim || 0) + aimXp;
+    p.xp.sense = (p.xp.sense || 0) + senseXp;
+    p.xp.teamwork = (p.xp.teamwork || 0) + teamXp;
+
+    const lvlGains = [];
+    ["aim", "sense", "teamwork"].forEach((k) => {
+      while (p.xp[k] >= 100 && p[k] < p.potential) {
+        p.xp[k] -= 100;
+        p[k] = clamp(p[k] + 1, 1, p.potential);
+        lvlGains.push(`+1 ${k.toUpperCase()}`);
+      }
+    });
+
     let mmrDelta = 0;
     const oldRank = p.rank_name;
-    const gains = [];
-
     if (ctx.kind === "solo" || ctx.kind === "stack") {
       mmrDelta = (won ? randInt(22, 34) : -randInt(14, 24)) + (res.myRating >= 1.2 ? 4 : 0);
       p.mmr = Math.max(800, p.mmr + mmrDelta);
     }
 
-    if (p.overall < p.potential) {
-      if (res.myRating >= 1.05 || Math.random() < 0.55) {
-        p.aim = clamp(p.aim + 1, 1, p.potential);
-        gains.push("+1 AIM");
-      }
-      if (won || Math.random() < 0.5) {
-        p.sense = clamp(p.sense + 1, 1, p.potential);
-        gains.push("+1 SENSE");
-      }
-      if (ctx.kind !== "solo" || Math.random() < 0.45) {
-        p.teamwork = clamp(p.teamwork + 1, 1, p.potential);
-        gains.push("+1 TEAM");
-      }
-    }
-
-    if (ctx.kind === "stack" || ctx.kind === "team_league" || ctx.kind === "cup_match") {
-      stack.forEach((f) => {
-        f.bond = clamp(f.bond + (won ? 5 : 2), 0, 100);
+    if (ctx.kind !== "solo") {
+      mates.forEach((f) => {
+        f.bond = clamp((f.bond || 40) + (won ? 5 : 2), 0, 100);
         f.stamina = clamp(f.stamina - 14, 0, 100);
-        if (f.overall < f.potential && Math.random() < 0.45) {
-          f.teamwork = clamp(f.teamwork + 1, 1, f.potential);
-        }
-        if (f.overall < f.potential && won && Math.random() < 0.35) {
-          f.aim = clamp(f.aim + 1, 1, f.potential);
-        }
       });
     }
 
     // Meet a teammate in Solo / Stack matches
     let metPlayer = null;
     if ((ctx.kind === "solo" || ctx.kind === "stack") && c.recent_players.length < 6 && Math.random() < 0.78) {
+      const pugs = ctx.friendlyRoster.filter((m) => m.isPug);
+      const chosen = pugs.length ? pick(pugs) : null;
       const used = new Set([
         p.handle.toLowerCase(),
         ...c.friends.map((f) => f.handle.toLowerCase()),
         ...c.recent_players.map((f) => f.handle.toLowerCase()),
       ]);
-      const takenRoles = new Set([p.role, ...stack.map((f) => f.role)]);
-      const needed = FPS_ROLES.filter((r) => !takenRoles.has(r));
-      const newFriend = genFriend(p.overall + randInt(-2, 4), used, needed.length ? needed : null, `${ctx.map.name} Match`);
+      const newFriend = chosen && !used.has(chosen.handle.toLowerCase())
+        ? {
+            id: uid(),
+            handle: chosen.handle,
+            role: chosen.role,
+            age: randInt(17, 21),
+            aim: chosen.aim,
+            sense: chosen.sense,
+            teamwork: chosen.teamwork,
+            overall: chosen.overall,
+            potential: clamp(chosen.overall + randInt(12, 24), chosen.overall + 6, 92),
+            vibe: pick(FRIEND_VIBES[chosen.role]),
+            bond: 38,
+            stamina: 92,
+            morale: 80,
+            in_stack: false,
+            met_where: `${ctx.map.name} Match`,
+          }
+        : genFriend(p.overall + randInt(-2, 4), used, null, `${ctx.map.name} Match`);
       c.recent_players.unshift(newFriend);
       c.recent_players = c.recent_players.slice(0, 6);
       metPlayer = newFriend;
     }
 
-    if (won && res.myRating >= 1.2) {
-      c.fans += randInt(3, 8);
-      c.hype += 1;
+    if (won && res.myRating >= 1.15) {
+      c.fans += randInt(2, 6);
+      c.hype += 2;
     }
 
     let extraNote = "";
-    // League matchday accounting
+
+    // TRYOUT EVALUATION — Join a Local Team!
+    if (ctx.kind === "tryout" && ctx.tryoutTeamId) {
+      const lt = (c.local_teams || []).find((x) => x.id === ctx.tryoutTeamId);
+      if (lt) {
+        const passed = res.myRating >= lt.tryout_rtg || (won && res.myRating >= lt.tryout_rtg - 0.12);
+        if (passed) {
+          const fourMates = lt.roster.filter((m) => m.role !== lt.open_role).slice(0, 4);
+          while (fourMates.length < 4 && lt.roster[fourMates.length]) fourMates.push(lt.roster[fourMates.length]);
+          const rivals = (c.local_teams || []).filter((x) => x.id !== lt.id).map((r) => ({ ...r, wins: 0, losses: 0, round_diff: 0, points: 0 }));
+          c.stage = "team";
+          c.team = {
+            id: lt.id,
+            name: lt.name,
+            tag: lt.tag,
+            ownership: "joined", // Joined as a player!
+            igl_handle: lt.igl_handle,
+            tactic_key: lt.tactic_key,
+            chemistry: 60,
+            tier: 1,
+            highest_tier_won: 0,
+            wins: 0,
+            losses: 0,
+            league_wins: 0,
+            league_losses: 0,
+            round_diff: 0,
+            points: 0,
+            matchday: 0,
+            teammates: fourMates.map((m) => ({ ...m, in_stack: true })),
+            rivals,
+            active_cup: null,
+          };
+          c.hype += 8;
+          c.fans += 18;
+          extraNote = ` TRYOUT PASSED! Signed with local squad ${lt.name} [${lt.tag}]!`;
+        } else {
+          extraNote = ` Tryout fell short (needed ${lt.tryout_rtg.toFixed(2)} RTG or a win). Keep training and try again!`;
+        }
+      }
+    }
+
+    // LOCAL LEAGUE ACCOUNTING
     if (ctx.kind === "team_league" && c.team) {
       const t = c.team;
       const opp = t.rivals.find((r) => r.id === ctx.rivalId) || t.rivals[t.matchday % t.rivals.length];
@@ -631,43 +913,37 @@
       t.matchday += 1;
       if (won) {
         t.wins += 1; t.league_wins += 1; t.points += 3; opp.losses += 1;
-        c.cash += 80 * t.tier;
-        c.fans += randInt(6, 14) * t.tier;
-        c.hype += 2;
+        c.cash += 65;
+        c.fans += randInt(5, 12);
+        c.hype += 3;
       } else {
         t.losses += 1; t.league_losses += 1; opp.wins += 1; opp.points += 3;
       }
       t.round_diff += diff;
       opp.round_diff -= diff;
-      t.chemistry = clamp(t.chemistry + (won ? 3 : -1), 20, 100);
+      t.chemistry = clamp(t.chemistry + (won ? 3 : -1), 25, 100);
 
-      // Sim other matches
       const others = t.rivals.filter((r) => r.id !== opp.id).sort(() => Math.random() - 0.5);
       for (let i = 0; i < others.length - 1; i += 2) {
         const a = others[i], b = others[i + 1];
         const aWin = Math.random() < 0.5 + (a.ovr - b.ovr) * 0.02;
         const margin = randInt(2, 6);
-        if (aWin) {
-          a.wins += 1; a.points += 3; a.round_diff += margin;
-          b.losses += 1; b.round_diff -= margin;
-        } else {
-          b.wins += 1; b.points += 3; b.round_diff += margin;
-          a.losses += 1; a.round_diff -= margin;
-        }
+        if (aWin) { a.wins += 1; a.points += 3; a.round_diff += margin; b.losses += 1; b.round_diff -= margin; }
+        else { b.wins += 1; b.points += 3; b.round_diff += margin; a.losses += 1; a.round_diff -= margin; }
       }
 
-      if (t.matchday >= 7) {
+      if (t.matchday >= t.rivals.length) {
         const st = getStandings(c);
         const myRank = st.find((r) => r.is_player)?.rank || 4;
-        const payout = Math.max(150, (9 - myRank) * 140 * t.tier);
+        const payout = Math.max(100, (8 - myRank) * 110);
         c.cash += payout;
-        extraNote = ` Split complete (#${myRank}, +$${payout} prize)!`;
-        t.matchday = 0; t.league_wins = 0; t.league_losses = 0; t.round_diff = 0; t.points = 0;
+        extraNote = ` Local Split finished (#${myRank}, +$${payout} share)!`;
+        t.matchday = t.league_wins = t.league_losses = t.round_diff = t.points = 0;
         t.rivals.forEach((r) => { r.wins = r.losses = r.round_diff = r.points = 0; });
       }
     }
 
-    // Cup match accounting
+    // LOCAL LAN CUP ACCOUNTING
     if (ctx.kind === "cup_match" && c.team && c.team.active_cup) {
       const t = c.team;
       const cup = t.active_cup;
@@ -679,18 +955,11 @@
         if (cup.round_index >= cup.rounds.length) {
           cup.champion = true;
           c.cash += cup.prize_pool;
-          c.hype += 15 * cup.tier;
-          c.fans += 45 * cup.tier;
-          t.highest_tier_won = Math.max(t.highest_tier_won, cup.tier);
-          c.trophies.push(`T${cup.tier} ${cup.name}`);
-          let promo = "";
-          if (cup.tier === t.tier && t.tier < 4) {
-            t.tier += 1;
-            t.rivals = genRivalsForTier(t.tier);
-            t.matchday = t.league_wins = t.league_losses = t.round_diff = t.points = 0;
-            promo = ` Promoted to Tier ${t.tier}!`;
-          }
-          cup.outcome_message = `CHAMPIONS! Won ${cup.name} (+$${cup.prize_pool.toLocaleString()}).${promo}`;
+          c.hype += 20;
+          c.fans += 55;
+          t.highest_tier_won = 1;
+          c.trophies.push(`Local LAN Open (${t.tag})`);
+          cup.outcome_message = `LOCAL LAN CHAMPIONS! Won ${cup.name} (+$${cup.prize_pool.toLocaleString()}). Scouts are starting to hear your name!`;
           extraNote = " " + cup.outcome_message;
         }
       } else {
@@ -703,7 +972,7 @@
 
     const newRank = mmrToRank(p.mmr);
     const rankPromo = newRank !== oldRank && mmrDelta > 0 ? ` Promoted to ${newRank}!` : "";
-    const growthNote = gains.length ? gains.join(", ") : "Match reps logged";
+    const growthNote = `+${aimXp} AIM XP, +${senseXp} SENSE XP, +${teamXp} TEAM XP` + (lvlGains.length ? ` · LEVEL UP: ${lvlGains.join(", ")}!` : "");
 
     c.last_match = {
       map_name: ctx.map.name,
@@ -744,72 +1013,6 @@
     };
   }
 
-  function practice(c, kind) {
-    const p = c.player;
-    const stack = c.friends.filter((f) => f.in_stack);
-    let msg = "";
-    if (kind === "aim_drill") {
-      if (p.stamina < 12) return { ok: false, message: "Too tired for Aim Lab! Rest first." };
-      const g = p.aim < p.potential - 4 ? 2 : 1;
-      p.aim = clamp(p.aim + g, 1, p.potential);
-      p.stamina = clamp(p.stamina - 12, 0, 100);
-      msg = `Aim Lab & Deathmatch complete: +${g} AIM.`;
-    } else if (kind === "vod_study") {
-      if (p.stamina < 8) return { ok: false, message: "Too tired to focus on demos! Rest first." };
-      const g = p.sense < p.potential - 4 ? 2 : 1;
-      p.sense = clamp(p.sense + g, 1, p.potential);
-      p.stamina = clamp(p.stamina - 8, 0, 100);
-      msg = `Pro Demo & Utility Review: +${g} SENSE.`;
-    } else if (kind === "retakes") {
-      if (p.stamina < 10) return { ok: false, message: "Too tired for retake servers! Rest first." };
-      p.teamwork = clamp(p.teamwork + 2, 1, p.potential);
-      p.aim = clamp(p.aim + 1, 1, p.potential);
-      p.stamina = clamp(p.stamina - 10, 0, 100);
-      stack.forEach((f) => {
-        f.bond = clamp(f.bond + 3, 0, 100);
-        f.teamwork = clamp(f.teamwork + 1, 1, f.potential);
-      });
-      msg = "Retake servers & comms grind: +2 TEAM, +1 AIM" + (stack.length ? " (+Stack Bond)." : ".");
-    } else if (kind === "rest") {
-      p.stamina = clamp(p.stamina + 38, 0, 100);
-      p.morale = clamp(p.morale + 12, 0, 100);
-      c.friends.forEach((f) => {
-        f.stamina = clamp(f.stamina + 25, 0, 100);
-        f.morale = clamp(f.morale + 6, 0, 100);
-      });
-      msg = "Rest & reset day: +38 Stamina, +12 Morale.";
-    } else if (kind === "side_hustle") {
-      if (p.stamina < 12) return { ok: false, message: "Too exhausted for a shift/stream! Rest first." };
-      const earned = randInt(130, 210) + Math.min(150, c.fans);
-      const fanGain = randInt(4, 11);
-      c.cash += earned;
-      c.fans += fanGain;
-      p.stamina = clamp(p.stamina - 12, 0, 100);
-      p.morale = clamp(p.morale - 2, 0, 100);
-      msg = `Part-time shift & late-night stream: +$${earned}, +${fanGain} Fans.`;
-    } else if (kind === "team_scrim") {
-      if (c.stage !== "team" || !c.team) return { ok: false, message: "Start a team first to book 5v5 scrims!" };
-      if (p.stamina < 14) return { ok: false, message: "Squad is fatigued! Rest first." };
-      p.teamwork = clamp(p.teamwork + 2, 1, p.potential);
-      p.sense = clamp(p.sense + 1, 1, p.potential);
-      p.stamina = clamp(p.stamina - 14, 0, 100);
-      stack.forEach((f) => {
-        f.teamwork = clamp(f.teamwork + 2, 1, f.potential);
-        f.sense = clamp(f.sense + 1, 1, f.potential);
-        f.bond = clamp(f.bond + 5, 0, 100);
-        f.stamina = clamp(f.stamina - 14, 0, 100);
-      });
-      c.team.chemistry = clamp(c.team.chemistry + 6, 0, 100);
-      msg = "5v5 Team Scrim complete: +2 TEAM, +1 SENSE for everyone, +6% Chemistry.";
-    } else {
-      return { ok: false, message: "Unknown practice activity." };
-    }
-    c.journal.push(`Day ${c.day}: ${msg}`);
-    const extra = advanceDay(c);
-    save(c);
-    return { ok: true, message: extra.length ? `${msg} ${extra.join(" ")}` : msg };
-  }
-
   function scoutLfg(c) {
     const used = new Set([c.player.handle.toLowerCase(), ...c.friends.map((f) => f.handle.toLowerCase())]);
     const stack = c.friends.filter((f) => f.in_stack);
@@ -818,26 +1021,24 @@
     const fresh = [];
     for (let i = 0; i < 4; i++) {
       const hint = needed.length && i < needed.length ? [needed[i]] : null;
-      const f = genFriend(c.player.overall + randInt(-3, 5), used, hint, "StrikeZone Discord LFG");
-      used.add(f.handle.toLowerCase());
-      fresh.push(f);
+      fresh.push(genFriend(c.player.overall + randInt(-3, 5), used, hint, "Local Discord LFG"));
     }
     c.recent_players = fresh;
     save(c);
-    return { ok: true, message: "Refreshed StrikeZone LFG — 4 players looking to queue." };
+    return { ok: true, message: "Refreshed Local Discord LFG — 4 neighborhood players looking to queue." };
   }
 
   function addFriend(c, playerId) {
     const idx = c.recent_players.findIndex((p) => p.id === playerId);
-    if (idx < 0) return { ok: false, message: "Player not found in recent lobbies." };
+    if (idx < 0) return { ok: false, message: "Player not found." };
     if (c.friends.length >= 8) return { ok: false, message: "Friends list full (max 8)." };
     const [target] = c.recent_players.splice(idx, 1);
     const stackCount = c.friends.filter((f) => f.in_stack).length;
     if (stackCount < 4) target.in_stack = true;
     c.friends.push(target);
-    c.journal.push(`Day ${c.day}: Added ${target.handle} (${target.role}, OVR ${target.overall}) as a friend.`);
+    c.journal.push(`Day ${c.day}: Added ${target.handle} (${target.role}, OVR ${target.overall}) to Friends.`);
     save(c);
-    return { ok: true, message: `Added ${target.handle} (${target.role}) to Friends!${target.in_stack ? " Joined your stack!" : ""}` };
+    return { ok: true, message: `Added ${target.handle} (${target.role})!${target.in_stack ? " Joined your 5-stack!" : ""}` };
   }
 
   function toggleStack(c, friendId) {
@@ -845,8 +1046,8 @@
     if (!f) return { ok: false, message: "Friend not found." };
     const stackCount = c.friends.filter((x) => x.in_stack).length;
     if (f.in_stack) {
-      if (c.stage === "team" && stackCount <= 4) {
-        return { ok: false, message: "Your active team needs 4 teammates! Invite a replacement first." };
+      if (c.stage === "team" && c.team?.ownership === "founded" && stackCount <= 4) {
+        return { ok: false, message: "Your team needs 4 starters! Invite a replacement friend first." };
       }
       f.in_stack = false;
       save(c);
@@ -861,7 +1062,7 @@
   function removeFriend(c, friendId) {
     const f = c.friends.find((x) => x.id === friendId);
     if (!f) return { ok: false, message: "Friend not found." };
-    if (f.in_stack && c.stage === "team") return { ok: false, message: "Swap them to bench before removing." };
+    if (f.in_stack && c.stage === "team" && c.team?.ownership === "founded") return { ok: false, message: "Swap them to bench first." };
     c.friends = c.friends.filter((x) => x.id !== friendId);
     save(c);
     return { ok: true, message: `Removed ${f.handle} from friends.` };
@@ -869,18 +1070,22 @@
 
   function startTeam(c, teamName, teamTag) {
     const stack = c.friends.filter((f) => f.in_stack);
-    if (c.stage === "team" && c.team) return { ok: false, message: "Team already founded!" };
+    if (c.stage === "team" && c.team) return { ok: false, message: "Leave your current team first to start a new one." };
     if (stack.length < 4) return { ok: false, message: `Need 4 friends in your stack (${stack.length}/4).` };
     const name = (teamName || `${c.player.handle} Five`).trim().slice(0, 28) || "Shibuya Five";
     const tag = (teamTag || name.slice(0, 3)).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4) || "SH5";
     const avgBond = Math.round(stack.reduce((a, f) => a + f.bond, 0) / stack.length);
 
+    const rivals = (c.local_teams || []).map((r) => ({ ...r, wins: 0, losses: 0, round_diff: 0, points: 0 }));
     c.stage = "team";
     c.team = {
+      id: uid(),
       name,
       tag,
+      ownership: "founded", // You are Captain!
+      igl_handle: c.player.handle,
       tactic_key: "balanced",
-      chemistry: clamp(42 + Math.floor(avgBond / 2), 45, 95),
+      chemistry: clamp(45 + Math.floor(avgBond / 2), 45, 95),
       tier: 1,
       highest_tier_won: 0,
       wins: 0,
@@ -890,32 +1095,33 @@
       round_diff: 0,
       points: 0,
       matchday: 0,
-      rivals: genRivalsForTier(1),
+      rivals,
       active_cup: null,
     };
     c.hype += 10;
-    c.fans += 25;
-    c.journal.push(`Day ${c.day}: Founded ${name} [${tag}] with your 5-stack!`);
+    c.fans += 20;
+    c.journal.push(`Day ${c.day}: Founded local team ${name} [${tag}] with your 5-stack!`);
     save(c);
-    return { ok: true, message: `Founded ${name} [${tag}]! Welcome to Tier 1.` };
+    return { ok: true, message: `Founded ${name} [${tag}]! Entered the Local Cybercafe League.` };
   }
 
-  function setTactic(c, tacticKey) {
-    if (!c.team || !TACTICS[tacticKey]) return { ok: false, message: "Cannot set tactic." };
-    c.team.tactic_key = tacticKey;
+  function leaveTeam(c) {
+    if (c.stage !== "team" || !c.team) return { ok: false, message: "Not on a team." };
+    const oldName = c.team.name;
+    c.stage = "solo";
+    c.team = null;
+    c.journal.push(`Day ${c.day}: Left ${oldName} to return to free agency.`);
     save(c);
-    return { ok: true, message: `Default team tactic set to ${TACTICS[tacticKey].name}.` };
+    return { ok: true, message: `Left ${oldName}. You're a free agent again!` };
   }
 
-  function startCup(c, tier) {
-    if (c.stage !== "team" || !c.team) return { ok: false, message: "Start a team first." };
+  function startLocalCup(c) {
+    if (c.stage !== "team" || !c.team) return { ok: false, message: "Join or start a local team first." };
     const t = c.team;
-    if (t.active_cup) return { ok: false, message: "Close your active bracket first." };
-    const spec = TOURNAMENT_TIERS[tier];
-    if (!spec || tier > t.tier) return { ok: false, message: `Tier ${tier} is locked.` };
-    const entry = 100 * tier;
-    const prize = 600 * tier * tier;
-    if (c.cash < entry) return { ok: false, message: `Need $${entry} entry fee.` };
+    if (t.active_cup) return { ok: false, message: "Close your active Local LAN bracket first." };
+    const entry = 80;
+    const prize = 600;
+    if (c.cash < entry) return { ok: false, message: `Need $${entry} entry fee for the Local LAN Open.` };
     c.cash -= entry;
 
     const rivals = [...t.rivals].sort(() => Math.random() - 0.5);
@@ -923,13 +1129,13 @@
       const br = rivals[idx % rivals.length];
       return {
         round_name: rname,
-        opponent: { name: br.name, tag: br.tag, ovr: br.ovr + idx * 2, tactic_key: br.tactic_key },
+        opponent: { name: br.name, tag: br.tag, ovr: br.ovr + idx * 2, roster: br.roster, tactic_key: br.tactic_key },
         result: null,
       };
     });
     t.active_cup = {
-      tier,
-      name: spec.name,
+      tier: 1,
+      name: "Local LAN Open",
       prize_pool: prize,
       round_index: 0,
       rounds,
@@ -937,9 +1143,9 @@
       champion: false,
       outcome_message: "",
     };
-    c.journal.push(`Day ${c.day}: Entered ${spec.name} (Tier ${tier}).`);
+    c.journal.push(`Day ${c.day}: Entered the Local LAN Open ($${prize} prize pool).`);
     save(c);
-    return { ok: true, message: `Registered for ${spec.name}!` };
+    return { ok: true, message: "Registered for the Local LAN Open!" };
   }
 
   function closeCup(c) {
@@ -985,9 +1191,15 @@
     const pickedCorrect = pickSide === winner;
 
     const p = c.player;
-    const senseGain = attendLan ? 2 : 1;
+    const senseXp = attendLan ? 55 : 30;
     const moraleGain = (attendLan ? 12 : 6) + (pickedCorrect ? 4 : 0);
-    p.sense = clamp(p.sense + senseGain, 1, p.potential);
+    p.xp.sense = (p.xp.sense || 0) + senseXp;
+    let lvlTxt = "";
+    if (p.xp.sense >= 100 && p.sense < p.potential) {
+      p.xp.sense -= 100;
+      p.sense = clamp(p.sense + 1, 1, p.potential);
+      lvlTxt = ` LEVEL UP! SENSE → ${p.sense}!`;
+    }
     p.morale = clamp(p.morale + moraleGain, 0, 100);
     p.stamina = clamp(p.stamina + 8, 0, 100);
     c.hype += attendLan ? 3 : 1;
@@ -996,16 +1208,13 @@
     let metFan = null;
     if (attendLan && c.recent_players.length < 6) {
       const used = new Set([p.handle.toLowerCase(), ...c.friends.map((f) => f.handle.toLowerCase()), ...c.recent_players.map((f) => f.handle.toLowerCase())]);
-      const stack = c.friends.filter((f) => f.in_stack);
-      const taken = new Set([p.role, ...stack.map((f) => f.role)]);
-      const needed = FPS_ROLES.filter((r) => !taken.has(r));
-      metFan = genFriend(p.overall + randInt(1, 6), used, needed.length ? needed : null, `${ev.event_name} Arena`);
+      metFan = genFriend(p.overall + randInt(1, 5), used, null, `${ev.event_name} Arena`);
       c.recent_players.unshift(metFan);
       c.recent_players = c.recent_players.slice(0, 6);
     }
 
-    const takeaway = `Studied ${winTeam.star}'s (${winTeam.star_role}) positioning: +${senseGain} SENSE, +${moraleGain} Morale` +
-      (metFan ? `, met ${metFan.handle} in the arena!` : ".");
+    const takeaway = `Studied ${winTeam.star}'s (${winTeam.star_role}) POV: +${senseXp} SENSE XP, +${moraleGain} Morale.${lvlTxt}` +
+      (metFan ? ` Met ${metFan.handle} in the crowd!` : "");
 
     const result = {
       event_id: ev.id,
@@ -1037,22 +1246,31 @@
   }
 
   global.CareerEngine = {
-    META: { roles: FPS_ROLES, traits: PLAYER_TRAITS, tactics: TACTICS, tiers: TOURNAMENT_TIERS, maps: FPS_MAPS },
+    META: {
+      roles: FPS_ROLES,
+      traits: PLAYER_TRAITS,
+      drills: TRAINING_DRILLS,
+      intensities: TRAINING_INTENSITIES,
+      tactics: TACTICS,
+      maps: FPS_MAPS,
+    },
     load,
     save,
     hasSave,
     createCareer,
+    getActiveTeammates,
     getStandings,
+    runTrainingDrill,
+    runDailyActivity,
     buildMatchContext,
     commitMatchResult,
-    practice,
     scoutLfg,
     addFriend,
     toggleStack,
     removeFriend,
     startTeam,
-    setTactic,
-    startCup,
+    leaveTeam,
+    startLocalCup,
     closeCup,
     watchEvent,
   };
