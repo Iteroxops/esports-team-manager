@@ -2319,9 +2319,220 @@ select {
   outline-offset: -4px;
 }
 
+/* 24-Hour Clock, Daily Life, Jobs, Bills & Team Houses */
+.tele-clock-box {
+  background: #171920;
+  border-color: var(--acid);
+}
+.tele-acid { color: var(--acid) !important; }
+.tele-warn { color: var(--vermilion) !important; }
+
+.life-sim-strip {
+  display: grid;
+  grid-template-columns: 1.15fr 1.15fr 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.life-card {
+  background: var(--chalk);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--shadow-dark);
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+.life-card-dark {
+  background: var(--asphalt-2);
+  color: var(--chalk);
+  border-color: var(--line-dark);
+}
+.life-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1.5px solid rgba(28, 29, 34, 0.25);
+  padding-bottom: 6px;
+}
+.life-card-dark .life-card-head {
+  border-bottom-color: rgba(255, 255, 255, 0.14);
+}
+.life-card-title {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
+  font-size: 0.94rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.day-clock-track {
+  height: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1.5px solid var(--chalk);
+  position: relative;
+  overflow: hidden;
+}
+.day-clock-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--acid) 0%, #E5B84B 72%, var(--vermilion) 100%);
+  transition: width 0.25s ease;
+}
+.day-clock-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--dark-muted);
+  margin-top: 3px;
+}
+.job-row-controls {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.job-select {
+  flex: 1;
+  min-width: 140px;
+  padding: 5px 8px;
+  font-size: 0.72rem;
+}
+
+/* Round-by-Round Match Timeline & Live Orders */
+.round-timeline-strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  background: #14161c;
+  border-top: 1.5px solid var(--line-dark);
+  min-height: 36px;
+}
+.rt-pill {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  padding: 2px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.rt-pill.rt-win { background: rgba(197, 214, 92, 0.22); border-color: var(--acid); color: var(--acid); }
+.rt-pill.rt-loss { background: rgba(204, 75, 73, 0.24); border-color: var(--vermilion); color: #F59E9C; }
+.rt-half-sep {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #E5B84B;
+  padding: 0 4px;
+}
+.live-order-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  background: #171A21;
+  border: 1.5px solid var(--line-dark);
+  margin-bottom: 8px;
+}
+
+/* Map Veto Modal */
+.veto-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.veto-card {
+  background: var(--chalk-bright);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  padding: 12px;
+  box-shadow: 3px 3px 0 rgba(28, 29, 34, 0.85);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+.veto-card.banned {
+  background: var(--chalk-dim);
+  opacity: 0.45;
+  text-decoration: line-through;
+  box-shadow: none;
+}
+
+/* Interactive Aim & Counter-Strafe Mini-Drill */
+.drill-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--ink);
+  color: var(--chalk);
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  margin-bottom: 8px;
+}
+.drill-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: #14171F;
+  border: 2.5px solid var(--ink);
+  cursor: crosshair;
+  box-shadow: 4px 4px 0 rgba(28, 29, 34, 0.85);
+}
+
+/* Gear & Housing Grids */
+.gear-tier-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.gear-tier-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1.5px solid var(--ink);
+  background: var(--chalk-bright);
+  font-size: 0.78rem;
+}
+.gear-tier-item.owned {
+  background: var(--acid-soft);
+}
+.house-card {
+  background: var(--chalk-bright);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  padding: 13px;
+  box-shadow: 3px 3px 0 rgba(28, 29, 34, 0.85);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+.house-card.active-house {
+  background: var(--acid);
+}
+
 /* Responsive */
 @media (max-width: 1024px) {
-  .hub-stage-grid, .arena-grid, .studio-grid { grid-template-columns: 1fr; }
+  .hub-stage-grid, .arena-grid, .studio-grid, .life-sim-strip { grid-template-columns: 1fr; }
   .tactics-pills, .tactics-pills.cols-4, .intensity-bar { grid-template-columns: repeat(2, 1fr); }
   .buy-grid { grid-template-columns: repeat(3, 1fr); }
 }

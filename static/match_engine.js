@@ -1838,10 +1838,21 @@
 
       this.highlights = [];
       this.killfeed = [];
+      this.roundHistory = [];
+      this.heatmapEvents = [];
+      this.showHeatmap = false;
+      this.paused = false;
+      this.timeoutsLeft = 2;
+      this.timeoutRoundsLeft = 0;
+      this.inOvertime = false;
+      this.otTarget = 16;
+      this.myBuyCall = "PISTOL";
+      this.oppBuyCall = "PISTOL";
       this.casterLine = `Pistol Round! ${context.map.name} (${context.rankLabel || "Local"}) — Buy gear & call your play.`;
       this.roundBanner = "";
 
       this.agents = [];
+      this.droppedGuns = [];
       this.nades = [];
       this.smokes = [];
       this.flashes = [];
@@ -1869,7 +1880,7 @@
       this._setupPreviewAgents();
     }
 
-    /* ---------- Buy Menu & Economy ---------- */
+    /* ---------- Buy Menu & Team-Synced Economy ---------- */
     getMyLoadout() { return this.loadouts["me"]; }
 
     buyForMe(itemKey) {
@@ -1886,16 +1897,51 @@
         if (ld.weapon === itemKey || ld.money < w.cost) return;
         ld.money -= w.cost; ld.weapon = itemKey;
       }
+      if (global.TacticalSFX) global.TacticalSFX.pickup();
       this._setupPreviewAgents();
       this.draw();
       this.cb.onUpdate?.();
       this.cb.onFeedUpdate?.();
     }
 
+    dropRifleToTeammate() {
+      if (this.phase !== "pre_round") return false;
+      const myLd = this.loadouts["me"];
+      if (!myLd || myLd.money < WEAPONS.rifle.cost) return false;
+      const needy = this.ctx.friendlyRoster.find((p) => !p.isMe && (this.loadouts[p.id]?.weapon === "pistol" || this.loadouts[p.id]?.weapon === "deagle"));
+      if (!needy) return false;
+      myLd.money -= WEAPONS.rifle.cost;
+      this.loadouts[needy.id].weapon = "rifle";
+      if (global.TacticalSFX) global.TacticalSFX.pickup();
+      this.casterLine = `${this.ctx.friendlyRoster[0].handle} drops a Rifle to ${needy.handle}!`;
+      this._setupPreviewAgents();
+      this.draw();
+      this.cb.onUpdate?.();
+      this.cb.onFeedUpdate?.();
+      return true;
+    }
+
+    requestDropForMe() {
+      if (this.phase !== "pre_round") return false;
+      const myLd = this.loadouts["me"];
+      if (!myLd || (myLd.weapon !== "pistol" && myLd.weapon !== "deagle")) return false;
+      const donor = this.ctx.friendlyRoster.find((p) => !p.isMe && (this.loadouts[p.id]?.money || 0) >= 4800 && (this.loadouts[p.id]?.weapon === "rifle" || this.loadouts[p.id]?.weapon === "awp"));
+      if (!donor) return false;
+      this.loadouts[donor.id].money -= WEAPONS.rifle.cost;
+      myLd.weapon = "rifle";
+      if (global.TacticalSFX) global.TacticalSFX.pickup();
+      this.casterLine = `${donor.handle} buys and drops a Rifle for ${this.ctx.friendlyRoster[0].handle}!`;
+      this._setupPreviewAgents();
+      this.draw();
+      this.cb.onUpdate?.();
+      this.cb.onFeedUpdate?.();
+      return true;
+    }
+
     toggleAutoBuy() {
       this.autoBuy = !this.autoBuy;
       if (this.autoBuy && this.phase === "pre_round") {
-        this._autoBuyForPlayer(this.ctx.friendlyRoster[0], true);
+        this._autoBuyForPlayer(this.ctx.friendlyRoster[0], true, this.myBuyCall);
         this._setupPreviewAgents();
         this.draw();
       }
@@ -1903,7 +1949,20 @@
       this.cb.onFeedUpdate?.();
     }
 
-    _autoBuyForPlayer(playerObj, isSmart = false) {
+    _computeTeamBuyCall(roster) {
+      if (this.round === 1 || this.round === 13) return "PISTOL";
+      const avgMoney = roster.reduce((acc, p) => {
+        const ld = this.loadouts[p.id];
+        if (!ld) return acc;
+        const gearVal = (WEAPONS[ld.weapon]?.cost || 0) + (ld.armor ? ARMOR_COST : 0);
+        return acc + ld.money + gearVal;
+      }, 0) / Math.max(1, roster.length);
+      if (avgMoney >= 3850) return "FULL BUY";
+      if (avgMoney >= 2550) return "FORCE BUY";
+      return "TEAM ECO";
+    }
+
+    _autoBuyForPlayer(playerObj, isSmart = false, teamBuyCall = "FULL BUY") {
       const ld = this.loadouts[playerObj.id];
       if (!ld) return;
       const isPistol = this.round === 1 || this.round === 13;
@@ -1914,7 +1973,13 @@
       }
       const needArmorCost = ld.armor ? 0 : ARMOR_COST;
       const disciplined = isSmart || Math.random() < this.aiProfile.ecoDiscipline;
-      // Eco save if unable to afford at least SMG + Armor on disciplined ranks
+
+      // Sync with team-wide ECO call so teammates save together for next round's Full Buy!
+      if (teamBuyCall === "TEAM ECO" && disciplined && ld.weapon === "pistol") {
+        if (ld.money >= 2400 && !ld.util) { ld.money -= UTIL_COST; ld.util = true; }
+        else if (ld.money >= 2200) { ld.money -= WEAPONS.deagle.cost; ld.weapon = "deagle"; }
+        return;
+      }
       if (disciplined && ld.weapon === "pistol" && ld.money < WEAPONS.smg.cost + needArmorCost && ld.money > 1400) {
         if (ld.money >= 2100 && !ld.util) { ld.money -= UTIL_COST; ld.util = true; }
         return;
@@ -1938,9 +2003,23 @@
     }
 
     _aiBuyAll() {
-      [...this.ctx.friendlyRoster, ...this.ctx.enemyRoster].forEach((p) => {
+      this.myBuyCall = this._computeTeamBuyCall(this.ctx.friendlyRoster);
+      this.oppBuyCall = this._computeTeamBuyCall(this.ctx.enemyRoster);
+      this.ctx.friendlyRoster.forEach((p) => {
         if (p.isMe && !this.autoBuy) return;
-        this._autoBuyForPlayer(p, p.isMe);
+        this._autoBuyForPlayer(p, p.isMe, this.myBuyCall);
+      });
+      this.ctx.enemyRoster.forEach((p) => {
+        this._autoBuyForPlayer(p, false, this.oppBuyCall);
+      });
+      // Rich AI teammates automatically drop a Rifle to a broke teammate on Full Buy!
+      [this.ctx.friendlyRoster, this.ctx.enemyRoster].forEach((roster) => {
+        const donor = roster.find((p) => !p.isMe && (this.loadouts[p.id]?.money || 0) >= 5400 && (this.loadouts[p.id]?.weapon === "rifle" || this.loadouts[p.id]?.weapon === "awp"));
+        const needy = roster.find((p) => !p.isMe && (this.loadouts[p.id]?.weapon === "pistol" || this.loadouts[p.id]?.weapon === "deagle"));
+        if (donor && needy) {
+          this.loadouts[donor.id].money -= WEAPONS.rifle.cost;
+          this.loadouts[needy.id].weapon = "rifle";
+        }
       });
     }
 
@@ -1984,7 +2063,7 @@
       this.casterLine = `${me.handle} rotates toward ${lane}!`;
       this.cb.onFeedUpdate?.();
     }
-    moveMyPlayerToPoint(x, y) {
+    moveMyPlayerToPoint(x, y, queueAppend = false) {
       if (this.phase === "pre_round") {
         // Left = B Site, Center = Mid, Right = Long A!
         if (x < 250) this.setMyLane("B");
@@ -1997,13 +2076,86 @@
       if (!me) return;
       const probe = { x, y };
       keepInsideMap(probe, this.mapDef, 11);
-      me.path = findWalkablePath(me.x, me.y, probe.x, probe.y, this.mapDef);
-      me.pathIdx = 0;
+      if (queueAppend && me.pathIdx < me.path.length) {
+        const lastWp = me.path[me.path.length - 1];
+        const seg = findWalkablePath(lastWp.x, lastWp.y, probe.x, probe.y, this.mapDef);
+        me.path = [...me.path, ...seg];
+        this.casterLine = `${me.handle} queues chained waypoint!`;
+      } else {
+        me.path = findWalkablePath(me.x, me.y, probe.x, probe.y, this.mapDef);
+        me.pathIdx = 0;
+        this.casterLine = `${me.handle} repositions on the radar.`;
+      }
       me.saving = false;
       me.coverTimer = 0;
-      this.flashes.push({ x: probe.x, y: probe.y, r: 4, life: 0.35, maxLife: 0.35, color: "#C5D65C" });
-      this.casterLine = `${me.handle} repositions on the radar.`;
+      me.coverGoal = null;
+      this.flashes.push({ x: probe.x, y: probe.y, r: 4, life: 0.35, maxLife: 0.35, color: queueAppend ? "#58D1EB" : "#C5D65C" });
       this.cb.onFeedUpdate?.();
+    }
+    setMyLiveOrder(order) {
+      if (this.phase !== "live") return;
+      const me = this.agents.find((a) => a.isMe && a.alive);
+      if (!me) return;
+      if (order === "hold") {
+        me.path = [];
+        me.pathIdx = 0;
+        me.saving = false;
+        me.coverTimer = 0;
+        me.coverGoal = null;
+        this.casterLine = `${me.handle} stops and holds the angle!`;
+      } else if (order === "cover") {
+        const nearestOpp = this.agents
+          .filter((e) => e.alive && e.team !== me.team)
+          .sort((u, v) => Math.hypot(u.x - me.x, u.y - me.y) - Math.hypot(v.x - me.x, v.y - me.y))[0];
+        const cov = nearestOpp ? findNearestCoverPoint(me, nearestOpp, this.mapDef, this.smokes, this.molotovs) : null;
+        if (cov) {
+          me.coverGoal = cov;
+          me.coverTimer = 2.2;
+          me.saving = false;
+          this.casterLine = `${me.handle} ducks behind cover!`;
+        } else {
+          this.casterLine = `${me.handle} holds tight — no closer cover found.`;
+        }
+      } else if (order === "save") {
+        me.saving = true;
+        me.coverTimer = 0;
+        me.coverGoal = null;
+        const danger = this.bomb.state === "planted" ? this.bomb : this.mapDef.nodes.mid;
+        const savePt = findSavePoint(me, danger, this.mapDef);
+        me.path = findWalkablePath(me.x, me.y, savePt.x, savePt.y, this.mapDef);
+        me.pathIdx = 0;
+        this.casterLine = `${me.handle} falls back to SAVE the ${(WEAPONS[me.weapon] || WEAPONS.pistol).name}!`;
+      }
+      this.cb.onFeedUpdate?.();
+    }
+    togglePause() {
+      if (this.phase !== "live") return;
+      this.paused = !this.paused;
+      if (!this.paused) {
+        this.lastTs = performance.now();
+        this._loop(this.lastTs);
+      } else if (this.rafId) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+        this.draw();
+      }
+      this.cb.onUpdate?.();
+    }
+    callTimeout() {
+      if (this.timeoutsLeft <= 0 || this.phase === "match_end") return false;
+      this.timeoutsLeft -= 1;
+      this.timeoutRoundsLeft = 2;
+      this.playerLaneHistory = []; // Breaks opponent anti-strat reads!
+      this.casterLine = `TACTICAL TIMEOUT! ${this.ctx.myTeamName} resets tempo & breaks enemy reads (+2 rounds buff, ${this.timeoutsLeft} left).`;
+      this._pushFeed(`TIMEOUT CALLED (${this.timeoutsLeft} left)`, "my");
+      this.cb.onUpdate?.();
+      this.cb.onFeedUpdate?.();
+      return true;
+    }
+    toggleHeatmap() {
+      this.showHeatmap = !this.showHeatmap;
+      this.draw();
+      this.cb.onUpdate?.();
     }
     armNade(type) {
       if (this.phase !== "live") return;
@@ -2063,7 +2215,15 @@
             this.armedNade = null;
             this.cb.onUpdate?.();
           }
-          this.moveMyPlayerToPoint(gx, gy);
+          this.moveMyPlayerToPoint(gx, gy, e.shiftKey);
+        };
+        canvasEl.oncontextmenu = (e) => {
+          e.preventDefault();
+          if (this.phase !== "live") return;
+          const rect = canvasEl.getBoundingClientRect();
+          const gx = ((e.clientX - rect.left) / rect.width) * W;
+          const gy = ((e.clientY - rect.top) / rect.height) * H;
+          this.moveMyPlayerToPoint(gx, gy, true);
         };
       }
       this.draw();
@@ -2348,8 +2508,13 @@
       this.armedNade = null;
 
       this.nades = []; this.smokes = []; this.flashes = []; this.molotovs = []; this.explosions = [];
-      this.tracers = []; this.sparks = []; this.popups = []; this.deaths = [];
+      this.tracers = []; this.sparks = []; this.popups = []; this.deaths = []; this.droppedGuns = [];
       this.killfeed = [];
+      this.paused = false;
+      if (this.timeoutRoundsLeft > 0) {
+        this.myTacBonus += 3.5;
+        this.timeoutRoundsLeft -= 1;
+      }
 
       // Varied Opening CS Utility Protocol (Smokes, Rush-Stopper Molotovs & Opening Pop-Flashes)
       const tSmoker = attackers.find((a) => !a.isMe && a.inv.smoke > 0);
@@ -2381,12 +2546,12 @@
     }
 
     _loop(ts) {
-      if (this.phase !== "live") return;
+      if (this.phase !== "live" || this.paused) return;
       const rawDt = Math.min(0.05, (ts - this.lastTs) / 1000);
       this.lastTs = ts;
       this._step(rawDt * this.speed);
       this.draw();
-      if (this.phase === "live") this.rafId = requestAnimationFrame((t) => this._loop(t));
+      if (this.phase === "live" && !this.paused) this.rafId = requestAnimationFrame((t) => this._loop(t));
     }
 
     _spawnSmoke(x, y) {
@@ -2417,6 +2582,7 @@
     _detonateNade(n) {
       const bldgs = this.mapDef.buildings;
       const owner = this.agents.find((a) => a.id === n.ownerId) || null;
+      if (global.TacticalSFX) global.TacticalSFX.nade(n.type);
       if (n.type === "smoke") {
         this._spawnSmoke(n.tx, n.ty);
       } else if (n.type === "flash") {
@@ -2545,7 +2711,33 @@
       victim.alive = false;
       victim.hp = 0;
       if (this.bomb.defuserId === victim.id) this.bomb.defuserId = null;
+
+      // Real CS Dropped C4: drops physically on the floor where the carrier died!
+      if (this.bomb.state === "carried" && this.bomb.carrierId === victim.id) {
+        this.bomb.state = "dropped";
+        this.bomb.x = victim.x;
+        this.bomb.y = victim.y;
+        this.bomb.carrierId = null;
+        this.bomb.plantProg = 0;
+        this._pushFeed(`C4 DROPPED!`, victim.team === "my" ? "opp" : "my");
+        this.casterLine = `BOMB DOWN! ${victim.handle} drops the C4!`;
+      }
+
+      // Real CS Dropped Gun: primary weapons fall on the floor for teammates/enemies to loot!
+      if (victim.weapon && victim.weapon !== "pistol") {
+        this.droppedGuns.push({
+          x: victim.x + (Math.random() * 8 - 4),
+          y: victim.y + (Math.random() * 8 - 4),
+          weapon: victim.weapon,
+          ammo: Math.max(3, victim.ammo || WEAPONS[victim.weapon]?.mag || 10),
+        });
+      }
+
       this.deaths.push({ x: victim.x, y: victim.y, team: victim.team, age: 0 });
+      this.heatmapEvents.push({ x: victim.x, y: victim.y, team: victim.team, isMe: victim.isMe, kind: "death" });
+      if (killer) {
+        this.heatmapEvents.push({ x: killer.x, y: killer.y, team: killer.team, isMe: killer.isMe, kind: "kill" });
+      }
       if (this.stats[victim.id]) this.stats[victim.id].deaths += 1;
 
       if (killer && killer.id !== victim.id) {
@@ -2586,6 +2778,10 @@
       const perks = this.ctx.perks || [];
       const bldgs = this.mapDef.buildings;
       const mech = getAgentMechanics(shooter, this.aiProfile);
+
+      if (global.TacticalSFX && (shooter.isMe || Math.random() < 0.55)) {
+        global.TacticalSFX.shot(w.key);
+      }
 
       const aimAngle = Math.atan2(target.y - shooter.y, target.x - shooter.x);
       const moveRatio = Math.min(1, shooter.vel / 95);
@@ -2636,6 +2832,7 @@
         const precisionBoost = Math.abs(shotOffset) < 0.026 ? 0.08 : 0;
         const maxHs = w.key === "awp" ? 0.14 : 0.48;
         const isHS = shooter.blinded <= 0 && Math.random() < Math.max(0.03, Math.min(maxHs, baseHs + precisionBoost + perkHs));
+        if (isHS && global.TacticalSFX) global.TacticalSFX.headshot();
 
         // Realistic distance damage falloff for SMG / Pistol
         let falloff = 1.0;
@@ -3090,8 +3287,65 @@
         }
       });
 
-      // 4. Bomb Plant & CT Defuse (blocked if Molotov fire is burning on bomb unless smoked out!)
-      if (this.bomb.state === "carried") {
+      // 3b. Dropped Gun Floor Pickups (eco & saving players upgrade off fallen Rifles/AWPs!)
+      if (this.droppedGuns.length > 0) {
+        for (let i = 0; i < this.agents.length; i++) {
+          const ag = this.agents[i];
+          if (!ag.alive) continue;
+          const curPow = WEAPONS[ag.weapon]?.power || 0;
+          for (let gIdx = this.droppedGuns.length - 1; gIdx >= 0; gIdx--) {
+            const dg = this.droppedGuns[gIdx];
+            const dPow = WEAPONS[dg.weapon]?.power || 0;
+            if (dPow > curPow && Math.hypot(ag.x - dg.x, ag.y - dg.y) < 22) {
+              const oldW = ag.weapon;
+              ag.weapon = dg.weapon;
+              ag.ammo = dg.ammo;
+              ag.maxAmmo = WEAPONS[dg.weapon].mag || 30;
+              ag.reloadTimer = 0;
+              if (this.loadouts[ag.id]) this.loadouts[ag.id].weapon = dg.weapon;
+              if (oldW && oldW !== "pistol") {
+                this.droppedGuns[gIdx] = { x: ag.x, y: ag.y, weapon: oldW, ammo: WEAPONS[oldW]?.mag || 12 };
+              } else {
+                this.droppedGuns.splice(gIdx, 1);
+              }
+              if (global.TacticalSFX && ag.isMe) global.TacticalSFX.pickup();
+              this.popups.push({ x: ag.x, y: ag.y - 18, text: `+${WEAPONS[ag.weapon].tag}`, color: "#F2B644", life: 0.75 });
+              break;
+            }
+          }
+        }
+      }
+
+      // 4. Bomb Carry, Dropped C4 Recovery, Plant & CT Defuse
+      if (this.bomb.state === "dropped") {
+        // Any alive T stepping within 20px recovers dropped C4!
+        const picker = aliveTList.find((t) => Math.hypot(t.x - this.bomb.x, t.y - this.bomb.y) <= 22);
+        if (picker) {
+          this.bomb.state = "carried";
+          this.bomb.carrierId = picker.id;
+          if (global.TacticalSFX) global.TacticalSFX.pickup();
+          this._pushFeed(`${picker.handle} recovers the C4!`, picker.team);
+          this.casterLine = `${picker.handle} picks up the dropped bomb!`;
+        } else {
+          // Nearest non-player T routes to recover dropped C4
+          const recT = [...aliveTList].filter((t) => !t.isMe && !t.saving)
+            .sort((u, v) => Math.hypot(u.x - this.bomb.x, u.y - this.bomb.y) - Math.hypot(v.x - this.bomb.x, v.y - this.bomb.y))[0];
+          if (recT && (recT.pathIdx >= recT.path.length || Math.hypot(recT.path[recT.path.length - 1].x - this.bomb.x, recT.path[recT.path.length - 1].y - this.bomb.y) > 36)) {
+            recT.path = findWalkablePath(recT.x, recT.y, this.bomb.x, this.bomb.y, this.mapDef);
+            recT.pathIdx = 0;
+          }
+          // CTs who spot dropped C4 hold nearby to lock down bomb recovery!
+          const ctSpotter = aliveCTList.find((c) => Math.hypot(c.x - this.bomb.x, c.y - this.bomb.y) < 190 && hasLineOfSight(c.x, c.y, this.bomb.x, this.bomb.y, bldgs, this.smokes));
+          if (ctSpotter) {
+            aliveCTList.forEach((c) => {
+              if (!c.isMe && !c.saving && Math.hypot(c.x - this.bomb.x, c.y - this.bomb.y) > 135 && c.pathIdx >= c.path.length) {
+                c.path = findWalkablePath(c.x, c.y, this.bomb.x, this.bomb.y, this.mapDef);
+                c.pathIdx = 0;
+              }
+            });
+          }
+        }
+      } else if (this.bomb.state === "carried") {
         const carrier = this.agents.find((a) => a.id === this.bomb.carrierId && a.alive);
         if (carrier) {
           this.bomb.x = carrier.x; this.bomb.y = carrier.y;
@@ -3105,6 +3359,7 @@
                 this.bomb.timer = this.bomb.maxTimer;
                 this.bomb.plantProg = 0;
                 this.saveAnnounced = false;
+                if (global.TacticalSFX) global.TacticalSFX.c4Plant();
                 this._pushFeed(`C4 PLANTED ON ${siteKey} by ${carrier.handle}`, carrier.team);
                 this.casterLine = `Bomb planted on ${siteKey}! CTs rotating immediately for the defuse!`;
                 this._triggerSiteRotation(siteKey, true);
@@ -3113,11 +3368,15 @@
             }
           }
         } else {
-          const nextAtt = aliveTList.find((a) => a.weapon !== "awp") || aliveTList[0];
-          if (nextAtt) this.bomb.carrierId = nextAtt.id;
+          this.bomb.state = "dropped";
+          this.bomb.carrierId = null;
+          this.bomb.plantProg = 0;
         }
       } else if (this.bomb.state === "planted") {
         this.bomb.timer -= dt;
+        if (global.TacticalSFX && this.bomb.timer > 0) {
+          global.TacticalSFX.c4Beep(this.bomb.timer < 3.2);
+        }
         const tWatchingBomb = aliveTList.some((t) => Math.hypot(t.x - this.bomb.x, t.y - this.bomb.y) < 220 && hasLineOfSight(t.x, t.y, this.bomb.x, this.bomb.y, bldgs, this.smokes));
         const fireOnBomb = this.molotovs.some((m) => Math.hypot(m.x - this.bomb.x, m.y - this.bomb.y) < m.r + 8);
         const defuseEligibleCTs = aliveCTList.filter((c) => !c.saving);
@@ -3134,6 +3393,7 @@
             const defuseRate = closestCT.util ? 1 / 1.8 : 1 / 2.8;
             this.bomb.defuseProg += dt * defuseRate;
             if (this.bomb.defuseProg >= 1) {
+              if (global.TacticalSFX) global.TacticalSFX.c4Defuse();
               this._pushFeed(`${closestCT.handle} DEFUSES THE C4!`, closestCT.team);
               this.casterLine = `DEFUSED! ${closestCT.handle} saves the round with ${Math.max(0.2, this.bomb.timer).toFixed(1)}s left!`;
               this._finishRound("CT", "BOMB DEFUSED", true);
@@ -3151,6 +3411,7 @@
         }
 
         if (this.bomb.timer <= 0) {
+          if (global.TacticalSFX) global.TacticalSFX.c4Explode();
           // Real CS C4 Blast Radius: anyone caught inside 165px dies & loses gear; saving players outside keep their guns!
           this.explosions.push({ x: this.bomb.x, y: this.bomb.y, r: 20, maxR: 170, life: 0.72, maxLife: 0.72 });
           this.agents.forEach((ag) => {
@@ -3173,7 +3434,9 @@
       // 5. Late-Round Collapse onto Active Site (skip players who are saving or already holding the site!)
       if (this.roundClock > 8.5) {
         const focusSite = this.bomb.state === "planted" ? this.bomb.site : (this.spottedSite || "A");
-        const target = this.bomb.state === "planted" ? { x: this.bomb.x, y: this.bomb.y } : (focusSite === "A" ? nodes.aSite : nodes.bSite);
+        const target = this.bomb.state === "planted" ? { x: this.bomb.x, y: this.bomb.y }
+          : this.bomb.state === "dropped" ? { x: this.bomb.x, y: this.bomb.y }
+          : (focusSite === "A" ? nodes.aSite : nodes.bSite);
         this.agents.forEach((a) => {
           if (a.alive && a.pathIdx >= a.path.length && !a.isMe && !a.saving && this.bomb.defuserId !== a.id) {
             if (a.weapon === "awp" && this.bomb.state !== "planted" && this.roundClock < 13.5) return;
@@ -3202,16 +3465,42 @@
       if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
       const myWon = winningSide === this.mySide;
       if (myWon) this.myScore += 1; else this.oppScore += 1;
+      if (global.TacticalSFX) global.TacticalSFX.roundEnd(myWon);
       this._awardRoundEconomy(myWon, bombPlanted);
+
+      const shortCode = reason.includes("DEFUS") ? "DEF" : reason.includes("DETON") ? "C4" : reason.includes("TIME") ? "TIME" : "ELIM";
+      this.roundHistory.push({
+        round: this.round,
+        myWon,
+        side: this.mySide,
+        reason,
+        code: shortCode,
+        myScore: this.myScore,
+        oppScore: this.oppScore,
+      });
 
       this.roundBanner = `${myWon ? "ROUND WON" : "ROUND LOST"} · ${reason}`;
       if (this.highlights.length < 6 && (this.round === 1 || this.round === 12 || this.myScore === 12 || this.oppScore === 12)) {
         this.highlights.push(`R${this.round} (${this.myScore}-${this.oppScore}): ${reason}.`);
       }
 
-      const isOver =
-        ((this.myScore >= 13 || this.oppScore >= 13) && Math.abs(this.myScore - this.oppScore) >= 2) ||
-        this.myScore >= 16 || this.oppScore >= 16;
+      // Authentic CS2 MR12 + Real MR3 Overtime ($10,000 start money at 12-12, 15-15, etc.!)
+      let isOver = false;
+      if (!this.inOvertime) {
+        if ((this.myScore >= 13 || this.oppScore >= 13) && Math.abs(this.myScore - this.oppScore) >= 2) {
+          isOver = true;
+        } else if (this.myScore === 12 && this.oppScore === 12) {
+          this.inOvertime = true;
+          this.otTarget = 16;
+        }
+      } else {
+        if ((this.myScore >= this.otTarget || this.oppScore >= this.otTarget) && Math.abs(this.myScore - this.oppScore) >= 2) {
+          isOver = true;
+        } else if (this.myScore === this.otTarget - 1 && this.oppScore === this.otTarget - 1) {
+          this.otTarget += 3; // Next OT period!
+        }
+        if (this.round >= 36) isOver = true;
+      }
 
       if (isOver) {
         this.phase = "match_end";
@@ -3227,6 +3516,11 @@
         this.myLossStreak = 0; this.oppLossStreak = 0;
         Object.values(this.loadouts).forEach((ld) => { ld.money = 800; ld.weapon = "pistol"; ld.armor = false; ld.util = false; });
         this.roundBanner += ` · HALFTIME PISTOL ROUND (${this.mySide}-SIDE)`;
+      } else if (this.inOvertime && (this.round === 25 || (this.round > 25 && (this.round - 25) % 3 === 0))) {
+        this.mySide = this.mySide === "T" ? "CT" : "T";
+        this.myLossStreak = 0; this.oppLossStreak = 0;
+        Object.values(this.loadouts).forEach((ld) => { ld.money = 10000; ld.weapon = "pistol"; ld.armor = false; ld.util = false; });
+        this.roundBanner += ` · OVERTIME MR3 ($10K · ${this.mySide}-SIDE)`;
       }
       this.phase = "pre_round";
       this._aiBuyAll();
@@ -3296,7 +3590,26 @@
         c.drawImage(this.bakedMap, 0, 0, W, H);
       }
 
-      // 2. Pre-Round Tactical Route Previews
+      // 1b. Optional Combat Kill/Death Heatmap Overlay
+      if (this.showHeatmap && this.heatmapEvents.length > 0) {
+        this.heatmapEvents.forEach((ev) => {
+          const hg = c.createRadialGradient(ev.x, ev.y, 2, ev.x, ev.y, 32);
+          if (ev.isMe && ev.kind === "kill") {
+            hg.addColorStop(0, "rgba(197, 214, 92, 0.42)");
+            hg.addColorStop(1, "rgba(197, 214, 92, 0)");
+          } else if (ev.kind === "death") {
+            hg.addColorStop(0, ev.team === "my" ? "rgba(44, 112, 240, 0.34)" : "rgba(232, 56, 48, 0.38)");
+            hg.addColorStop(1, "rgba(0, 0, 0, 0)");
+          } else {
+            hg.addColorStop(0, "rgba(242, 182, 68, 0.22)");
+            hg.addColorStop(1, "rgba(0, 0, 0, 0)");
+          }
+          c.fillStyle = hg;
+          c.beginPath(); c.arc(ev.x, ev.y, 32, 0, Math.PI * 2); c.fill();
+        });
+      }
+
+      // 2. Pre-Round Tactical Route Previews + Live Queued Waypoint Line for Player
       if (this.phase === "pre_round") {
         this.agents.filter((a) => a.team === "my").forEach((a) => {
           if (!a.path.length) return;
@@ -3314,6 +3627,23 @@
           }
           c.restore();
         });
+      } else if (this.phase === "live") {
+        const me = this.agents.find((a) => a.isMe && a.alive);
+        if (me && me.pathIdx < me.path.length) {
+          c.save();
+          c.setLineDash([4, 4]);
+          c.strokeStyle = "rgba(197, 214, 92, 0.75)";
+          c.lineWidth = 2;
+          c.beginPath();
+          c.moveTo(me.x, me.y);
+          for (let i = me.pathIdx; i < me.path.length; i++) c.lineTo(me.path[i].x, me.path[i].y);
+          c.stroke();
+          c.setLineDash([]);
+          const end = me.path[me.path.length - 1];
+          c.fillStyle = "#C5D65C"; c.strokeStyle = "#12141A"; c.lineWidth = 1.5;
+          c.beginPath(); c.arc(end.x, end.y, 4.5, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.restore();
+        }
       }
 
       const bldgs = this.mapDef.buildings;
@@ -3352,7 +3682,7 @@
         c.restore();
       });
 
-      // 4. Floor Death Markers
+      // 4. Floor Death Markers & Dropped Primary Guns
       this.deaths.forEach((d) => {
         if (d.age < 0.6) {
           c.strokeStyle = d.team === "my" ? `rgba(28, 92, 224, ${1 - d.age / 0.6})` : `rgba(214, 48, 44, ${1 - d.age / 0.6})`;
@@ -3361,6 +3691,18 @@
         c.strokeStyle = d.team === "my" ? "#1E4EB8" : "#B82925";
         c.lineWidth = 2.4;
         c.beginPath(); c.moveTo(d.x - 5, d.y - 5); c.lineTo(d.x + 5, d.y + 5); c.moveTo(d.x + 5, d.y - 5); c.lineTo(d.x - 5, d.y + 5); c.stroke();
+      });
+      (this.droppedGuns || []).forEach((dg) => {
+        c.save();
+        const isAwp = dg.weapon === "awp";
+        const isRifle = dg.weapon === "rifle";
+        c.fillStyle = isAwp ? "#F2B644" : isRifle ? "#D8C89C" : "#9AA6B8";
+        c.strokeStyle = "#12141A";
+        c.lineWidth = 1.2;
+        const gw = isAwp ? 15 : isRifle ? 12 : 9;
+        c.fillRect(dg.x - gw / 2, dg.y - 2.2, gw, 4.4);
+        c.strokeRect(dg.x - gw / 2, dg.y - 2.2, gw, 4.4);
+        c.restore();
       });
 
       // 5. Thrown Grenades (Smoke, Flashbang, HE Frag, Molotov)
@@ -3420,8 +3762,18 @@
         c.fillStyle = sp.color; c.globalAlpha = Math.max(0, sp.life * 4); c.fillRect(sp.x - 1.5, sp.y - 1.5, 3, 3); c.globalAlpha = 1;
       });
 
-      // 8. Planted C4 Beacon, Blast Warning Ring & Defuse Progress Ring
-      if (this.bomb.state === "planted") {
+      // 8. Dropped or Planted C4 Beacon, Blast Warning Ring & Defuse Progress Ring
+      if (this.bomb.state === "dropped") {
+        const pulse = (this.roundClock * 24) % 24;
+        c.strokeStyle = `rgba(242, 182, 68, ${1 - pulse / 24})`; c.lineWidth = 2.4;
+        c.beginPath(); c.arc(this.bomb.x, this.bomb.y, 7 + pulse, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = "#F2B644"; c.fillRect(this.bomb.x - 5.5, this.bomb.y - 5.5, 11, 11);
+        c.strokeStyle = "#12141A"; c.lineWidth = 1.5; c.strokeRect(this.bomb.x - 5.5, this.bomb.y - 5.5, 11, 11);
+        c.fillStyle = "#12141A"; c.fillRect(this.bomb.x - 32, this.bomb.y - 23, 64, 13);
+        c.fillStyle = "#F2B644";
+        c.font = "800 8.5px 'JetBrains Mono', monospace"; c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillText("C4 DOWN", this.bomb.x, this.bomb.y - 16.5);
+      } else if (this.bomb.state === "planted") {
         const anyoneSaving = this.agents.some((ag) => ag.alive && ag.saving);
         if (anyoneSaving || this.bomb.timer < 3.0) {
           c.save();
@@ -3546,14 +3898,22 @@
         c.strokeText(pp.text, pp.x, pp.y); c.fillStyle = pp.color; c.fillText(pp.text, pp.x, pp.y); c.globalAlpha = 1;
       });
 
-      // 12. Top-Left Broadcast Pill + Armed Grenade / Fog-of-War Indicator
-      c.fillStyle = "rgba(12, 14, 18, 0.88)"; c.fillRect(10, 10, 275, 22);
-      c.fillStyle = "#C5D65C"; c.fillRect(10, 10, 4, 22);
+      // 12. Top-Left Broadcast Pill + Armed Grenade / Pause / Overtime Indicator
+      c.fillStyle = "rgba(12, 14, 18, 0.88)"; c.fillRect(10, 10, 290, 22);
+      c.fillStyle = this.inOvertime ? "#F2B644" : "#C5D65C"; c.fillRect(10, 10, 4, 22);
       c.fillStyle = "#E9E6DD"; c.font = "800 10px 'JetBrains Mono', monospace"; c.textAlign = "left"; c.textBaseline = "middle";
-      const fogTag = this.fogOfWar ? " · TEAM LOS" : "";
-      c.fillText(`${this.ctx.map.name.toUpperCase()} · R${this.round} · ${(this.ctx.rankLabel || "LOCAL").toUpperCase()}${fogTag}`, 20, 21);
+      const fogTag = this.fogOfWar ? " · LOS" : "";
+      const otTag = this.inOvertime ? " · OT" : "";
+      c.fillText(`${this.ctx.map.name.toUpperCase()} · R${this.round}${otTag} · ${(this.ctx.rankLabel || "LOCAL").toUpperCase()}${fogTag}`, 20, 21);
 
-      if (this.armedNade && this.phase === "live") {
+      if (this.paused && this.phase === "live") {
+        c.fillStyle = "rgba(242, 182, 68, 0.95)";
+        c.fillRect(W - 140, 10, 130, 22);
+        c.fillStyle = "#12141A";
+        c.font = "800 10px 'JetBrains Mono', monospace";
+        c.textAlign = "center";
+        c.fillText("II PAUSED", W - 75, 21);
+      } else if (this.armedNade && this.phase === "live") {
         c.fillStyle = "rgba(197, 214, 92, 0.94)";
         c.fillRect(W - 220, 10, 210, 22);
         c.fillStyle = "#12141A";

@@ -51,7 +51,7 @@
       stages: ["Gridshot Warmup", "Strafe Tracking", "Counter-Strafe Taps", "Spray Transfer Mastery"],
       desc: "Structured mechanical drills building Aim XP toward your next level.",
       perkName: "Crisp First Bullet",
-      perkDesc: "+4% headshot chance in live matches (unlock at 5 Aim sessions).",
+      perkDesc: "+4% headshot chance in live matches (unlock at 6 Aim sessions).",
     },
     demo_vod: {
       key: "demo_vod",
@@ -60,7 +60,7 @@
       stages: ["Economy & Buy Reads", "Mid-Round Timing", "Utility Lineups", "Anti-Strat Analysis"],
       desc: "Break down pro demos and timings to build Game Sense XP.",
       perkName: "Read the Rotate",
-      perkDesc: "+4% duel anticipation in live matches (unlock at 5 Demo sessions).",
+      perkDesc: "+4% duel anticipation in live matches (unlock at 6 Demo sessions).",
     },
     retake_comms: {
       key: "retake_comms",
@@ -69,14 +69,81 @@
       stages: ["Site Retake Basics", "Flash & Trade Timing", "Clutch Comms", "Crossfire Anchoring"],
       desc: "High-tempo retake servers building Teamwork XP and friend bond.",
       perkName: "Clutch Comms",
-      perkDesc: "+5% trade & clutch rating boost (unlock at 5 Comms sessions).",
+      perkDesc: "+5% trade & clutch rating boost (unlock at 6 Comms sessions).",
     },
   };
 
   const TRAINING_INTENSITIES = {
-    light:   { key: "light",   label: "LIGHT WARMUP",     sta: 10, xpMult: 0.85, morale: 1,  desc: "Low fatigue, steady fundamentals" },
-    focused: { key: "focused", label: "FOCUSED GRIND",    sta: 17, xpMult: 1.25, morale: -1, desc: "Serious structured drill session" },
-    intense: { key: "intense", label: "INTENSE BOOTCAMP", sta: 26, xpMult: 1.65, morale: -6, desc: "Heavy strain, max session XP" },
+    light:   { key: "light",   label: "LIGHT WARMUP",     sta: 10, hours: 1, xpMult: 0.85, morale: 1,  desc: "1h · Low fatigue, steady fundamentals" },
+    focused: { key: "focused", label: "FOCUSED GRIND",    sta: 17, hours: 2, xpMult: 1.25, morale: -1, desc: "2h · Serious structured drill session" },
+    intense: { key: "intense", label: "INTENSE BOOTCAMP", sta: 26, hours: 3, xpMult: 1.65, morale: -6, desc: "3h · Heavy strain, max session XP" },
+  };
+
+  const JOBS = {
+    konbini: {
+      key: "konbini", name: "Convenience Store Clerk", hours: 4, pay: 58, sta: 14, morale: -2, minHype: 0,
+      desc: "Flexible local shift to pay weekly bills & save for gear.",
+    },
+    cybercafe: {
+      key: "cybercafe", name: "Cybercafe Attendant", hours: 4, pay: 74, sta: 12, morale: 1, minHype: 6, senseXp: 10,
+      desc: "Work the front desk at the LAN cafe (+10 Sense XP per shift).",
+    },
+    delivery: {
+      key: "delivery", name: "Night Delivery Rider", hours: 5, pay: 108, sta: 22, morale: -4, minHype: 0,
+      desc: "High hourly cash for quick gear upgrades, heavy stamina drain.",
+    },
+    streamer: {
+      key: "streamer", name: "Stream & Frag Clips", hours: 3, pay: 42, sta: 10, morale: 3, minHype: 0, fanScale: 0.75,
+      desc: "Grind highlights & stream (pay scales with Fans + builds fanbase).",
+    },
+  };
+
+  const HOUSING = {
+    parents_room: {
+      key: "parents_room", name: "Parents' Spare Room", weeklyRent: 45, utilities: 20, sleepSta: 44, capBonus: 0, chemBonus: 0, xpBonus: 1.0,
+      minTier: 1, needsTeam: false, orgCoveredTier: 99,
+      desc: "Cheap family split ($65/wk total). Basic desk & cramped setup.",
+    },
+    shared_studio: {
+      key: "shared_studio", name: "Shared City Studio", weeklyRent: 115, utilities: 25, sleepSta: 52, capBonus: 3, chemBonus: 0, xpBonus: 1.04,
+      minTier: 1, needsTeam: false, orgCoveredTier: 99,
+      desc: "Quiet fiber internet & your own space (+3 Practice Cap, better sleep).",
+    },
+    team_loft: {
+      key: "team_loft", name: "Team Bootcamp Loft", weeklyRent: 185, utilities: 30, sleepSta: 60, capBonus: 5, chemBonus: 6, xpBonus: 1.12,
+      minTier: 1, needsTeam: true, orgCoveredTier: 2,
+      desc: "5-PC team bootcamp flat (+5 Cap, +6% Chem/wk, +12% XP). Free on Tier 2+ org!",
+    },
+    pro_villa: {
+      key: "pro_villa", name: "Pro Team Gaming Villa", weeklyRent: 340, utilities: 40, sleepSta: 72, capBonus: 8, chemBonus: 10, xpBonus: 1.22,
+      minTier: 2, needsTeam: true, orgCoveredTier: 3,
+      desc: "Full pro team house w/ chef & analyst (+8 Cap, +22% XP). Free on Tier 3+ org!",
+    },
+  };
+
+  const GEAR_SHOP = {
+    monitor: [
+      { name: "60Hz Office LCD", cost: 0, capBonus: 0, xpBonus: 0, desc: "Starter hand-me-down screen." },
+      { name: "144Hz Esports Monitor", cost: 240, capBonus: 2, xpBonus: 0.04, desc: "+2 Practice Cap · +4% Training XP" },
+      { name: "360Hz Pro Tournament BenQ", cost: 680, capBonus: 4, xpBonus: 0.09, desc: "+4 Practice Cap · +9% Training XP" },
+    ],
+    mouse: [
+      { name: "Heavy Office Mouse", cost: 0, capBonus: 0, xpBonus: 0, desc: "High latency & heavy cable." },
+      { name: "Lightweight Wireless", cost: 130, capBonus: 1, xpBonus: 0.05, desc: "+1 Practice Cap · +5% Aim XP" },
+      { name: "Pro Superlight + Artisan Pad", cost: 320, capBonus: 3, xpBonus: 0.11, desc: "+3 Practice Cap · +11% Aim XP" },
+    ],
+    coach: [
+      { name: "Solo Demo Self-Review", cost: 0, capBonus: 0, xpBonus: 0, desc: "Learning fundamentals alone." },
+      { name: "Local VOD Mentor", cost: 180, capBonus: 1, xpBonus: 0.08, desc: "+1 Practice Cap · +8% Sense/Team XP" },
+      { name: "Ex-Pro Tactical Coach", cost: 520, capBonus: 4, xpBonus: 0.16, desc: "+4 Practice Cap · +16% Sense/Team XP" },
+    ],
+  };
+
+  const CAREER_TIERS = {
+    1: { tier: 1, name: "Local Cybercafe Scene", cupName: "Local LAN Open", entry: 80, prize: 600, oppBaseOvr: 53, bo3Final: false, salary: 0 },
+    2: { tier: 2, name: "Regional Online Qualifiers", cupName: "Regional Open Cup", entry: 150, prize: 1600, oppBaseOvr: 62, bo3Final: true, salary: 190 },
+    3: { tier: 3, name: "Tier-2 Semi-Pro Circuit", cupName: "Pacific Challengers Cup", entry: 260, prize: 4200, oppBaseOvr: 72, bo3Final: true, salary: 440 },
+    4: { tier: 4, name: "Tier-1 Pro Circuit", cupName: "StrikeZone World Major", entry: 0, prize: 15000, oppBaseOvr: 82, bo3Final: true, salary: 1150 },
   };
 
   const TACTICS = {
@@ -155,6 +222,11 @@
     return Math.round(aim * 0.42 + sense * 0.33 + teamwork * 0.25);
   }
 
+  function formatClock(hour) {
+    const h = Math.floor(hour || 8) % 24;
+    return `${String(h).padStart(2, "0")}:00`;
+  }
+
   // Progressive XP curve: early local gains take ~4-6 drills, high-tier 70-90 stats require serious long-term grinding!
   function xpNeededForStat(statVal) {
     const v = Math.max(40, Math.round(statVal || 45));
@@ -164,14 +236,44 @@
     return 674 + (v - 78) * 34;
   }
 
-  // Solo practice soft-cap: you must play real matches & climb ranks to push stats past your competition ceiling!
+  function getGearBonuses(c) {
+    const g = (c && c.gear) || { monitor: 0, mouse: 0, coach: 0 };
+    const mon = GEAR_SHOP.monitor[g.monitor || 0] || GEAR_SHOP.monitor[0];
+    const mse = GEAR_SHOP.mouse[g.mouse || 0] || GEAR_SHOP.mouse[0];
+    const cch = GEAR_SHOP.coach[g.coach || 0] || GEAR_SHOP.coach[0];
+    return {
+      capBonus: (mon.capBonus || 0) + (mse.capBonus || 0) + (cch.capBonus || 0),
+      aimXpBonus: (mon.xpBonus || 0) + (mse.xpBonus || 0),
+      senseXpBonus: (mon.xpBonus || 0) + (cch.xpBonus || 0),
+      teamXpBonus: (mon.xpBonus || 0) + (cch.xpBonus || 0),
+    };
+  }
+
+  function getHousingObj(c) {
+    return HOUSING[(c && c.housing) || "parents_room"] || HOUSING.parents_room;
+  }
+
+  function getWeeklyBillInfo(c) {
+    const h = getHousingObj(c);
+    const teamTier = c && c.team ? (c.team.tier || 1) : 1;
+    const isOrgSponsored = c && c.stage === "team" && c.team && c.team.ownership === "joined" && teamTier >= h.orgCoveredTier;
+    const rent = isOrgSponsored ? 0 : h.weeklyRent;
+    const utilities = isOrgSponsored ? 0 : h.utilities;
+    const salary = (c && c.stage === "team" && c.team && c.team.salary) ? c.team.salary : 0;
+    const daysUntilBill = 7 - ((Math.max(1, c?.day || 1) - 1) % 7);
+    return { rent, utilities, totalBill: rent + utilities, salary, isOrgSponsored, daysUntilBill };
+  }
+
+  // Solo practice soft-cap: rises with matches, MMR, Team House, and Gear/Coaching upgrades!
   function getPracticeCap(c) {
     if (!c || !c.player) return 56;
     const p = c.player;
     const matchBonus = Math.floor((p.matches_played || 0) * 1.3);
     const rankBonus = Math.floor(Math.max(0, (p.mmr || 1100) - 1100) / 42);
     const teamBonus = c.stage === "team" ? 4 : 0;
-    return clamp(55 + matchBonus + rankBonus + teamBonus, 55, 92);
+    const gearBonus = getGearBonuses(c).capBonus;
+    const houseBonus = getHousingObj(c).capBonus || 0;
+    return clamp(55 + matchBonus + rankBonus + teamBonus + gearBonus + houseBonus, 55, 95);
   }
 
   function mmrToRank(mmr) {
@@ -312,6 +414,56 @@
     return out;
   }
 
+  function refreshProOffers(c) {
+    if (!c || !c.player) return;
+    const p = c.player;
+    const trophies = (c.trophies || []).length;
+    const tier = c.career_tier || 1;
+    // Unlock higher career tiers naturally as you win trophies or climb OVR/MMR!
+    let maxTier = 1;
+    if (trophies >= 1 || p.overall >= 58 || p.mmr >= 1450) maxTier = 2;
+    if (trophies >= 2 || p.overall >= 66 || p.mmr >= 1650) maxTier = 3;
+    if (trophies >= 3 || p.overall >= 75 || p.mmr >= 1850) maxTier = 4;
+    c.career_tier = Math.max(tier, maxTier);
+
+    // Generate authentic pro/semi-pro org offers once you break past Local!
+    if (!Array.isArray(c.pro_offers)) c.pro_offers = [];
+    if (c.career_tier >= 2 && c.pro_offers.length < 2) {
+      const used = new Set([p.handle.toLowerCase(), ...(c.pro_offers.map((o) => o.tag.toLowerCase()))]);
+      const templates = c.career_tier >= 4
+        ? [
+            { name: "Valkyrie Prime", tag: "VLK", tier: 4, baseOvr: 82, salary: 1200, house: "pro_villa", pitch: "Tier-1 Pro roster spot + sponsored Gaming Villa + World Major invite!" },
+            { name: "Shibuya Riot", tag: "SBR", tier: 4, baseOvr: 80, salary: 1050, house: "pro_villa", pitch: "Tier-1 Asian powerhouse looking for a breakout star — full Team House!" },
+          ]
+        : c.career_tier >= 3
+          ? [
+              { name: "Apex Academy", tag: "APX", tier: 3, baseOvr: 70, salary: 440, house: "pro_villa", pitch: "Pro Academy contract with $440/wk salary & Pro Gaming Villa access!" },
+              { name: "Neon Ronin T2", tag: "NRN", tier: 3, baseOvr: 68, salary: 380, house: "team_loft", pitch: "Tier-2 Challengers squad offering salary & paid Team Bootcamp Loft!" },
+            ]
+          : [
+              { name: "Kanto Esports", tag: "KNT", tier: 2, baseOvr: 60, salary: 190, house: "team_loft", pitch: "Regional org offering $190/wk stipend & free Team Bootcamp Loft!" },
+              { name: "Harbor Five", tag: "H5V", tier: 2, baseOvr: 59, salary: 165, house: "team_loft", pitch: "Rising Regional Qualifiers team with structured scrims & Loft." },
+            ];
+      templates.forEach((tpl) => {
+        if (!c.pro_offers.some((o) => o.tag === tpl.tag) && (!c.team || c.team.tag !== tpl.tag)) {
+          const roster = genNamedRoster(tpl.baseOvr, 5, used);
+          c.pro_offers.push({
+            id: uid(),
+            name: tpl.name,
+            tag: tpl.tag,
+            tier: tpl.tier,
+            ovr: tpl.baseOvr,
+            salary: tpl.salary,
+            house: tpl.house,
+            pitch: tpl.pitch,
+            igl_handle: (roster.find((r) => r.role === "IGL") || roster[0]).handle,
+            roster,
+          });
+        }
+      });
+    }
+  }
+
   function hydrateDerived(c) {
     if (!c) return null;
     const p = c.player;
@@ -320,11 +472,24 @@
     p.kd_ratio = p.total_deaths === 0 ? Number(p.total_kills.toFixed(2)) : Number((p.total_kills / p.total_deaths).toFixed(2));
     if (!p.xp) p.xp = { aim: 0, sense: 0, teamwork: 0 };
     if (!c.training) {
-      c.training = { streak: 0, total_sessions: 0, last_day: 0, mastery: { aim: 0, sense: 0, teamwork: 0 }, perks: [], last_report: null };
+      c.training = { streak: 0, total_sessions: 0, last_day: 0, consecutive_drills: 0, mastery: { aim: 0, sense: 0, teamwork: 0 }, perks: [], last_report: null };
     }
+    if (typeof c.hour !== "number" || !Number.isFinite(c.hour)) c.hour = 8;
+    if (!c.job) c.job = "konbini";
+    if (!c.housing) c.housing = "parents_room";
+    if (!c.gear) c.gear = { monitor: 0, mouse: 0, coach: 0 };
+    if (typeof c.debt !== "number") c.debt = 0;
+    if (typeof c.career_tier !== "number") c.career_tier = 1;
+    if (!Array.isArray(c.pro_offers)) c.pro_offers = [];
+    refreshProOffers(c);
+
     c.week = Math.floor((c.day - 1) / 7) + 1;
     c.day_of_week = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"][(c.day - 1) % 7];
-    c.local_status = localRepLabel(c.hype, c.trophies.length);
+    c.clock_str = formatClock(c.hour);
+    c.local_status = c.career_tier >= 4 ? "Tier-1 Pro Star"
+      : c.career_tier >= 3 ? "Semi-Pro Contender"
+      : c.career_tier >= 2 ? "Regional Prospect"
+      : localRepLabel(c.hype, c.trophies.length);
     c.friends.forEach((f) => (f.overall = calcOvr(f.aim, f.sense, f.teamwork)));
     c.recent_players.forEach((f) => (f.overall = calcOvr(f.aim, f.sense, f.teamwork)));
     if (c.team && c.team.teammates) {
@@ -336,22 +501,30 @@
     c.milestones = [
       { id: "first_match", label: "Play your first StrikeZone solo match", done: p.matches_played >= 1 },
       { id: "train_session", label: "Complete 3 Training Lab drills", done: c.training.total_sessions >= 3 },
-      { id: "watch_event", label: "Watch a live pro event as a fan", done: c.events_watched >= 1 },
-      { id: "grow_skill", label: "Reach 54 OVR or Gold Rank", done: p.overall >= 54 || p.mmr >= 1450 },
+      { id: "upgrade_gear", label: "Upgrade your PC Gear or Coaching setup", done: (c.gear.monitor + c.gear.mouse + c.gear.coach) >= 1 },
       { id: "team_path", label: hasTeam ? `Active on ${c.team.name}` : `Join a Local Team OR build a 5-Stack (${stackCount}/4)`, done: hasTeam },
-      { id: "win_lan", label: "Win the Local LAN Open to get noticed", done: wonLan },
+      { id: "win_lan", label: "Win the Local LAN Open to unlock Regional Qualifiers", done: wonLan },
+      { id: "team_house", label: "Move into a Team Bootcamp Loft or Pro Gaming Villa", done: c.housing === "team_loft" || c.housing === "pro_villa" },
+      { id: "pro_tier", label: "Reach Tier-1 Pro Circuit & World Major", done: c.career_tier >= 4 },
     ];
     return c;
   }
 
-  function advanceDay(c) {
+  function sleepToNextDay(c, collapsed = false) {
     const notes = [];
+    const h = getHousingObj(c);
     c.day += 1;
-    c.friends.forEach((f) => (f.stamina = clamp(f.stamina + 4, 0, 100)));
-    if (c.team && c.team.teammates) {
-      c.team.teammates.forEach((m) => (m.stamina = clamp(m.stamina + 4, 0, 100)));
+    c.hour = collapsed ? 10 : 8;
+    const sleepSta = Math.max(20, h.sleepSta - (collapsed ? 10 : 0));
+    c.player.stamina = clamp(c.player.stamina + sleepSta, 0, 100);
+    c.player.morale = clamp(c.player.morale + (collapsed ? -5 : 4) + (h.key === "shared_studio" ? 2 : 0), 10, 100);
+    if (c.training && c.training.last_day < c.day - 1) {
+      c.training.consecutive_drills = 0;
     }
-    // Reset training streak if player skipped training for 3+ days
+    c.friends.forEach((f) => (f.stamina = clamp(f.stamina + 26, 0, 100)));
+    if (c.team && c.team.teammates) {
+      c.team.teammates.forEach((m) => (m.stamina = clamp(m.stamina + 26, 0, 100)));
+    }
     if (c.training && c.training.last_day > 0 && c.day - c.training.last_day > 3) {
       c.training.streak = 0;
     }
@@ -362,16 +535,64 @@
       notes.push(msg);
       c.journal.push(`Day ${c.day}: ${msg}`);
     }
-    if ((c.day - 1) % 7 === 0) {
+
+    // Weekly Bills, Rent, Team House Chem & Org Salary every Monday morning!
+    if (c.day > 1 && (c.day - 1) % 7 === 0) {
       const fresh = genLiveEvents(3);
       c.live_events = c.live_events.map((ev, idx) => (ev.watched ? fresh[idx] : ev));
-      if (c.fans >= 50) {
-        const subs = Math.min(350, Math.floor(c.fans / 2));
-        c.cash += subs;
-        notes.push(`Weekly stream subs: +$${subs}.`);
+
+      const bill = getWeeklyBillInfo(c);
+      if (bill.salary > 0) {
+        c.cash += bill.salary;
+        notes.push(`Org Salary: +$${bill.salary}`);
       }
+      if (c.fans >= 40) {
+        const subs = Math.min(450, Math.floor(c.fans * 0.55));
+        c.cash += subs;
+        notes.push(`Stream Subs: +$${subs}`);
+      }
+      if (c.stage === "team" && c.team && h.chemBonus > 0) {
+        c.team.chemistry = clamp(c.team.chemistry + h.chemBonus, 0, 100);
+        notes.push(`Team House: +${h.chemBonus}% Chem`);
+      }
+      if (bill.totalBill > 0) {
+        if (c.cash >= bill.totalBill) {
+          c.cash -= bill.totalBill;
+          notes.push(`Weekly Bills (${h.name}): -$${bill.totalBill}`);
+        } else {
+          const shortfall = bill.totalBill - c.cash;
+          c.cash = 0;
+          c.debt = (c.debt || 0) + shortfall;
+          c.player.morale = clamp(c.player.morale - 12, 10, 100);
+          notes.push(`UNPAID BILLS! +$${shortfall} debt (Total: $${c.debt}). Work a shift!`);
+        }
+      } else if (bill.isOrgSponsored) {
+        notes.push(`${h.name} covered by org ($0 bill)!`);
+      }
+      c.journal.push(`Day ${c.day} (WEEKLY): ${notes.join(" · ")}`);
     }
-    return notes;
+
+    if (collapsed) {
+      notes.unshift(`Passed out past 02:00 — woke up groggy at 10:00 (+${sleepSta} STA).`);
+    } else {
+      notes.unshift(`Slept in ${h.name} → Day ${c.day} 08:00 (+${sleepSta} STA).`);
+    }
+    save(c);
+    return { ok: true, message: notes.join(" · "), notes };
+  }
+
+  function spendHours(c, hrs) {
+    c.hour = (typeof c.hour === "number" ? c.hour : 8) + hrs;
+    if (c.hour >= 26) {
+      // Collapsed past 02:00 AM!
+      const res = sleepToNextDay(c, true);
+      return ` [Late-night collapse! ${res.notes[0]}]`;
+    }
+    if (c.hour >= 23) {
+      c.player.stamina = clamp(c.player.stamina - 4, 0, 100);
+      return ` [${formatClock(c.hour)} — Late night! Sleep soon to recover.]`;
+    }
+    return "";
   }
 
   function save(c) {
@@ -437,8 +658,15 @@
     const c = hydrateDerived({
       player,
       stage: "solo", // "solo" | "team"
+      career_tier: 1,
       day: 1,
-      cash: 400,
+      hour: 8,
+      cash: 280,
+      debt: 0,
+      job: "konbini",
+      housing: "parents_room",
+      gear: { monitor: 0, mouse: 0, coach: 0 },
+      pro_offers: [],
       fans: 8,
       hype: 2, // Unknown 18yo local player!
       events_watched: 0,
@@ -446,6 +674,7 @@
         streak: 0,
         total_sessions: 0,
         last_day: 0,
+        consecutive_drills: 0,
         mastery: { aim: 0, sense: 0, teamwork: 0 },
         perks: [],
         last_report: null,
@@ -458,7 +687,7 @@
       last_match: null,
       last_watched_event: null,
       trophies: [],
-      journal: [`Day 1: Age 18. Unknown local player ${cleanHandle} (${cleanRole}) starts grinding StrikeZone.`],
+      journal: [`Day 1 08:00: Age 18. Unknown local player ${cleanHandle} (${cleanRole}) starts grinding StrikeZone from home.`],
     });
     save(c);
     return c;
@@ -506,14 +735,14 @@
     return rows;
   }
 
-  /* ---------- Real Training Lab Process ---------- */
-  function runTrainingDrill(c, drillKey, intensityKey = "focused") {
+  /* ---------- Real Training Lab Process (24h Clock + Gear/Housing + Interactive Drill Bonus) ---------- */
+  function runTrainingDrill(c, drillKey, intensityKey = "focused", bonusMult = 1.0) {
     const p = c.player;
     const drill = TRAINING_DRILLS[drillKey];
     const inten = TRAINING_INTENSITIES[intensityKey] || TRAINING_INTENSITIES.focused;
     if (!drill) return { ok: false, message: "Unknown drill." };
     if (p.stamina < inten.sta) {
-      return { ok: false, message: `Need ${inten.sta}% Stamina for ${inten.label}. Rest first or pick Light Warmup!` };
+      return { ok: false, message: `Need ${inten.sta}% Stamina for ${inten.label}. Nap or Sleep first!` };
     }
 
     const tr = c.training;
@@ -521,7 +750,6 @@
     const stageIdx = Math.min(drill.stages.length - 1, Math.floor(prevMastery / 3));
     const stageName = drill.stages[stageIdx];
 
-    // Maintain training streak & track consecutive non-match practice burnout
     tr.streak = tr.last_day === 0 || c.day - tr.last_day <= 2 ? tr.streak + 1 : 1;
     tr.last_day = c.day;
     tr.total_sessions += 1;
@@ -532,15 +760,18 @@
     const fatiguePenalty = p.stamina < 45 ? 0.70 : 1.0;
     const overtrained = tr.consecutive_drills >= 4;
     const burnoutMult = overtrained ? 0.62 : 1.0;
+    const gearB = getGearBonuses(c);
+    const gearXpMult = 1 + (drill.stat === "aim" ? gearB.aimXpBonus : drill.stat === "sense" ? gearB.senseXpBonus : gearB.teamXpBonus);
+    const houseXpMult = getHousingObj(c).xpBonus || 1.0;
 
-    // Match-gated practice plateau: can't become a 90 OVR pro solely clicking Aim Lab without real matches!
+    // Match-gated practice plateau: play real matches, upgrade gear, or move into a Team House to raise cap!
     const practiceCap = getPracticeCap(c);
     const hitPlateau = p[drill.stat] >= practiceCap;
     const plateauMult = hitPlateau ? 0.35 : 1.0;
 
-    const scorePct = clamp(Math.round(58 + (p[drill.stat] - 40) * 0.42 + randInt(-7, 10)), 45, 98);
+    const scorePct = clamp(Math.round(58 + (p[drill.stat] - 40) * 0.42 + randInt(-7, 10) + (bonusMult > 1 ? 10 : 0)), 45, 99);
     const baseXp = 15 + Math.floor(scorePct / 9);
-    const xpEarned = Math.max(5, Math.round(baseXp * inten.xpMult * streakMult * fatiguePenalty * burnoutMult * plateauMult));
+    const xpEarned = Math.max(5, Math.round(baseXp * inten.xpMult * streakMult * fatiguePenalty * burnoutMult * plateauMult * gearXpMult * houseXpMult * clamp(bonusMult, 0.85, 1.4)));
 
     p.stamina = clamp(p.stamina - inten.sta, 0, 100);
     p.morale = clamp(p.morale + inten.morale + (overtrained ? -4 : 0) + (scorePct >= 85 ? 2 : 0), 10, 100);
@@ -555,14 +786,12 @@
       leveledUp += 1;
     }
 
-    // Check perk unlock at 6 mastery sessions!
     let unlockedPerk = null;
     if (tr.mastery[drill.stat] >= 6 && !tr.perks.includes(drill.perkName)) {
       tr.perks.push(drill.perkName);
       unlockedPerk = drill.perkName;
     }
 
-    // Small stack bond if doing retake/comms with friends
     if (drillKey === "retake_comms") {
       getActiveTeammates(c).forEach((m) => {
         m.bond = clamp((m.bond || 40) + 2, 0, 100);
@@ -572,10 +801,12 @@
     const statLabel = drill.stat.toUpperCase();
     const xpNeedNext = xpNeededForStat(p[drill.stat]);
     const note = hitPlateau
-      ? `Practice plateau (${practiceCap} cap) — play matches to raise ceiling!`
+      ? `Practice plateau (${practiceCap} cap) — play matches, upgrade gear, or move to a Team House!`
       : overtrained
-        ? `Overtraining fatigue (0.62x XP) — play a match or Rest to reset!`
-        : "";
+        ? `Overtraining fatigue (0.62x XP) — play a match, Nap, or Sleep to reset!`
+        : bonusMult > 1.05
+          ? `Interactive drill bonus (+${Math.round((bonusMult - 1) * 100)}% XP)!`
+          : "";
     const report = {
       drillName: drill.name,
       stageName,
@@ -593,42 +824,205 @@
     };
     tr.last_report = report;
 
+    const clockNote = spendHours(c, inten.hours || 2);
     const lvlTxt = leveledUp > 0 ? ` LEVEL UP! ${statLabel} → ${p[drill.stat]}!` : ` (${p.xp[drill.stat]}/${xpNeedNext} XP)`;
     const perkTxt = unlockedPerk ? ` UNLOCKED PERK: ${unlockedPerk}!` : "";
     const warnTxt = note ? ` [${note}]` : "";
-    const msg = `${stageName} (${scorePct}%): +${xpEarned} ${statLabel} XP.${lvlTxt}${perkTxt}${warnTxt}`;
-    c.journal.push(`Day ${c.day}: Training [${inten.label}] — ${msg}`);
-    advanceDay(c);
+    const msg = `${stageName} (${inten.hours}h · ${scorePct}%): +${xpEarned} ${statLabel} XP.${lvlTxt}${perkTxt}${warnTxt}${clockNote}`;
+    c.journal.push(`Day ${c.day} ${formatClock(c.hour)}: Training [${inten.label}] — ${msg}`);
     save(c);
     return { ok: true, message: msg, report };
+  }
+
+  /* ---------- Jobs, Housing / Team Houses, Gear Shop & 24h Daily Activities ---------- */
+
+  function setJob(c, jobKey) {
+    const job = JOBS[jobKey];
+    if (!job) return { ok: false, message: "Unknown job." };
+    if (c.hype < (job.minHype || 0) && c.player.matches_played < 3) {
+      return { ok: false, message: `${job.name} requires ${job.minHype}+ Hype or 3+ matches played.` };
+    }
+    c.job = jobKey;
+    save(c);
+    return { ok: true, message: `Switched side job to ${job.name} (${job.hours}h shift, $${job.pay}+).` };
+  }
+
+  function workJobShift(c, jobKey = null) {
+    const p = c.player;
+    const job = JOBS[jobKey || c.job || "konbini"] || JOBS.konbini;
+    if (p.stamina < job.sta) {
+      return { ok: false, message: `Need ${job.sta}% Stamina for a ${job.name} shift. Nap or Sleep first!` };
+    }
+    let earned = job.pay + randInt(-4, 8);
+    let extra = "";
+    if (job.fanScale) {
+      earned += Math.min(180, Math.round(c.fans * job.fanScale));
+      const fGain = randInt(4, 10);
+      c.fans += fGain;
+      extra += `, +${fGain} fans`;
+    }
+    if (job.senseXp) {
+      p.xp.sense = (p.xp.sense || 0) + job.senseXp;
+      const need = xpNeededForStat(p.sense);
+      if (p.xp.sense >= need && p.sense < p.potential) { p.xp.sense -= need; p.sense += 1; extra += `, +1 SENSE!`; }
+      else extra += `, +${job.senseXp} SENSE XP`;
+    }
+    c.cash += earned;
+    // Automatically pay down overdue debt if any!
+    if (c.debt > 0 && c.cash > 0) {
+      const paid = Math.min(c.debt, c.cash);
+      c.debt -= paid;
+      c.cash -= paid;
+      extra += ` (-$${paid} toward overdue bills)`;
+    }
+    p.stamina = clamp(p.stamina - job.sta, 0, 100);
+    p.morale = clamp(p.morale + (job.morale || 0), 10, 100);
+    const clockNote = spendHours(c, job.hours);
+    const msg = `${job.name} (${job.hours}h): +$${earned}${extra}.${clockNote}`;
+    c.journal.push(`Day ${c.day} ${formatClock(c.hour)}: ${msg}`);
+    save(c);
+    return { ok: true, message: msg };
+  }
+
+  function rentHousing(c, houseKey) {
+    const h = HOUSING[houseKey];
+    if (!h) return { ok: false, message: "Unknown housing." };
+    if (c.housing === houseKey) return { ok: false, message: `Already living in ${h.name}.` };
+    if (h.needsTeam && (c.stage !== "team" || !c.team)) {
+      return { ok: false, message: `${h.name} requires being on a team! Join or start a team first.` };
+    }
+    if ((c.career_tier || 1) < h.minTier) {
+      return { ok: false, message: `${h.name} unlocks at Career Tier ${h.minTier} (win Local LAN Open or reach 58+ OVR).` };
+    }
+    const teamTier = c.team ? (c.team.tier || 1) : 1;
+    const isOrgFree = c.stage === "team" && c.team && c.team.ownership === "joined" && teamTier >= h.orgCoveredTier;
+    const deposit = isOrgFree ? 0 : Math.round(h.weeklyRent * 0.5);
+    if (deposit > 0 && c.cash < deposit) {
+      return { ok: false, message: `Need $${deposit} move-in deposit for ${h.name}.` };
+    }
+    c.cash -= deposit;
+    c.housing = houseKey;
+    c.player.morale = clamp(c.player.morale + 10, 10, 100);
+    const msg = isOrgFree
+      ? `Moved into ${h.name} — fully sponsored by ${c.team.name} ($0/wk)!`
+      : `Moved into ${h.name} (-$${deposit} deposit · $${h.weeklyRent + h.utilities}/wk bills).`;
+    c.journal.push(`Day ${c.day}: ${msg}`);
+    save(c);
+    return { ok: true, message: msg };
+  }
+
+  function buyGearUpgrade(c, slot, tierIdx) {
+    const list = GEAR_SHOP[slot];
+    if (!list || !list[tierIdx]) return { ok: false, message: "Unknown gear upgrade." };
+    const cur = (c.gear && c.gear[slot]) || 0;
+    if (tierIdx <= cur) return { ok: false, message: "Already own this tier or better." };
+    const item = list[tierIdx];
+    if (c.cash < item.cost) return { ok: false, message: `Need $${item.cost} for ${item.name}. Work shifts or win tournaments!` };
+    c.cash -= item.cost;
+    if (!c.gear) c.gear = { monitor: 0, mouse: 0, coach: 0 };
+    c.gear[slot] = tierIdx;
+    c.player.morale = clamp(c.player.morale + 6, 10, 100);
+    const msg = `Upgraded ${slot.toUpperCase()} → ${item.name} (-$${item.cost})!`;
+    c.journal.push(`Day ${c.day}: ${msg}`);
+    save(c);
+    return { ok: true, message: msg };
+  }
+
+  function payDebt(c) {
+    if (!c.debt || c.debt <= 0) return { ok: false, message: "No overdue bills!" };
+    if (c.cash <= 0) return { ok: false, message: "Earn cash from a job shift first!" };
+    const paid = Math.min(c.debt, c.cash);
+    c.cash -= paid;
+    c.debt -= paid;
+    c.player.morale = clamp(c.player.morale + 6, 10, 100);
+    save(c);
+    return { ok: true, message: c.debt === 0 ? `Paid off $${paid} in overdue bills — debt cleared!` : `Paid $${paid} toward bills ($${c.debt} remaining).` };
+  }
+
+  function acceptOrgOffer(c, offerId) {
+    const idx = (c.pro_offers || []).findIndex((o) => o.id === offerId);
+    if (idx < 0) return { ok: false, message: "Contract offer expired." };
+    const offer = c.pro_offers[idx];
+    const fourMates = offer.roster.filter((m) => m.role !== c.player.role).slice(0, 4);
+    while (fourMates.length < 4 && offer.roster[fourMates.length]) fourMates.push(offer.roster[fourMates.length]);
+    const used = new Set([c.player.handle.toLowerCase(), ...fourMates.map((m) => m.handle.toLowerCase())]);
+    const tierCfg = CAREER_TIERS[offer.tier] || CAREER_TIERS[2];
+    const rivalNames = offer.tier >= 4
+      ? PRO_TEAMS.filter((pt) => pt.tag !== offer.tag).slice(0, 6)
+      : [
+          { name: "Kanto Pulse", tag: "KTP" }, { name: "Osaka Vanguard", tag: "OSV" },
+          { name: "Yokohama Five", tag: "YKH" }, { name: "Sendai Storm", tag: "SDS" },
+          { name: "Sapporo Frost", tag: "SPF" }, { name: "Kyoto Crest", tag: "KYC" },
+        ];
+    const rivals = rivalNames.map((rn) => {
+      const ovr = clamp((rn.ovr || tierCfg.oppBaseOvr) + randInt(-3, 3), 55, 87);
+      const roster = genNamedRoster(ovr, 5, used);
+      return { id: uid(), name: rn.name, tag: rn.tag, ovr, roster, tactic_key: pick(Object.keys(TACTICS)), wins: 0, losses: 0, round_diff: 0, points: 0 };
+    });
+
+    c.stage = "team";
+    c.team = {
+      id: offer.id,
+      name: offer.name,
+      tag: offer.tag,
+      ownership: "joined",
+      igl_handle: offer.igl_handle,
+      tactic_key: "macro",
+      chemistry: 68,
+      tier: offer.tier,
+      salary: offer.salary,
+      highest_tier_won: offer.tier - 1,
+      wins: 0,
+      losses: 0,
+      league_wins: 0,
+      league_losses: 0,
+      round_diff: 0,
+      points: 0,
+      matchday: 0,
+      teammates: fourMates.map((m) => ({ ...m, in_stack: true })),
+      rivals,
+      active_cup: null,
+    };
+    c.pro_offers.splice(idx, 1);
+    // Automatically move into the org's sponsored Team House!
+    if (offer.house && HOUSING[offer.house]) {
+      c.housing = offer.house;
+    }
+    c.hype += 16;
+    c.fans += 65;
+    const hName = HOUSING[c.housing]?.name || "Team House";
+    const msg = `SIGNED WITH ${offer.name} [${offer.tag}] (Tier ${offer.tier})! $${offer.salary}/wk salary + FREE ${hName}!`;
+    c.journal.push(`Day ${c.day}: ${msg}`);
+    save(c);
+    return { ok: true, message: msg };
   }
 
   function runDailyActivity(c, kind) {
     const p = c.player;
     let msg = "";
-    if (kind === "rest") {
-      p.stamina = clamp(p.stamina + 30, 0, 100);
-      p.morale = clamp(p.morale + 12, 0, 100);
+    if (kind === "sleep") {
+      return sleepToNextDay(c, false);
+    } else if (kind === "rest") {
+      p.stamina = clamp(p.stamina + 24, 0, 100);
+      p.morale = clamp(p.morale + 10, 0, 100);
       if (c.training) c.training.consecutive_drills = 0;
-      c.friends.forEach((f) => { f.stamina = clamp(f.stamina + 24, 0, 100); });
-      if (c.team && c.team.teammates) c.team.teammates.forEach((m) => { m.stamina = clamp(m.stamina + 24, 0, 100); });
-      msg = "Rest & mental reset: +30 Stamina, +12 Morale (training fatigue cleared).";
+      c.friends.forEach((f) => { f.stamina = clamp(f.stamina + 16, 0, 100); });
+      if (c.team && c.team.teammates) c.team.teammates.forEach((m) => { m.stamina = clamp(m.stamina + 16, 0, 100); });
+      const clockNote = spendHours(c, 2);
+      msg = `Power Nap & Reset (2h): +24 Stamina, +10 Morale (training fatigue cleared).${clockNote}`;
     } else if (kind === "side_hustle") {
-      if (p.stamina < 12) return { ok: false, message: "Too exhausted for a shift/stream! Rest first." };
-      const earned = randInt(130, 210) + Math.min(120, c.fans);
-      const fanGain = randInt(3, 9);
-      c.cash += earned;
-      c.fans += fanGain;
-      p.stamina = clamp(p.stamina - 12, 0, 100);
-      p.morale = clamp(p.morale - 2, 0, 100);
-      msg = `Part-time shift & late-night stream: +$${earned}, +${fanGain} local fans.`;
+      return workJobShift(c);
     } else if (kind === "team_scrim") {
-      if (c.stage !== "team" || !c.team) return { ok: false, message: "Join or start a local team first to scrim!" };
-      if (p.stamina < 16) return { ok: false, message: "Squad is fatigued! Rest first." };
+      if (c.stage !== "team" || !c.team) return { ok: false, message: "Join or start a team first to scrim!" };
+      if (p.stamina < 16) return { ok: false, message: "Squad is fatigued! Nap or Sleep first." };
+      const h = getHousingObj(c);
+      const houseMult = h.key === "pro_villa" ? 1.25 : h.key === "team_loft" ? 1.15 : 1.0;
       p.stamina = clamp(p.stamina - 16, 0, 100);
       if (c.training) c.training.consecutive_drills = 0;
-      p.xp.teamwork = (p.xp.teamwork || 0) + 34;
-      p.xp.sense = (p.xp.sense || 0) + 24;
+      const tXp = Math.round(34 * houseMult);
+      const sXp = Math.round(24 * houseMult);
+      p.xp.teamwork = (p.xp.teamwork || 0) + tXp;
+      p.xp.sense = (p.xp.sense || 0) + sXp;
       ["teamwork", "sense"].forEach((k) => {
         const need = xpNeededForStat(p[k]);
         if (p.xp[k] >= need && p[k] < p.potential) { p.xp[k] -= need; p[k] += 1; }
@@ -639,12 +1033,12 @@
         if (m.overall < m.potential && Math.random() < 0.35) m.teamwork = clamp(m.teamwork + 1, 1, m.potential);
       });
       c.team.chemistry = clamp(c.team.chemistry + 5, 0, 100);
-      msg = `5v5 Local Scrim complete: +34 TEAM XP, +24 SENSE XP, +5% Team Chemistry.`;
+      const clockNote = spendHours(c, 2);
+      msg = `5v5 Team Scrim (2h): +${tXp} TEAM XP, +${sXp} SENSE XP, +5% Team Chemistry.${clockNote}`;
     } else {
       return { ok: false, message: "Unknown activity." };
     }
-    c.journal.push(`Day ${c.day}: ${msg}`);
-    advanceDay(c);
+    c.journal.push(`Day ${c.day} ${formatClock(c.hour)}: ${msg}`);
     save(c);
     return { ok: true, message: msg };
   }
@@ -1014,29 +1408,56 @@
       }
     }
 
-    // LOCAL LAN CUP ACCOUNTING
+    // TIER 1-4 TOURNAMENT CUP ACCOUNTING (Supports BO3 Grand Finals!)
     if (ctx.kind === "cup_match" && c.team && c.team.active_cup) {
       const t = c.team;
       const cup = t.active_cup;
       const cur = cup.rounds[cup.round_index];
-      cur.result = { won, my_score: res.myScore, opp_score: res.oppScore, map_name: ctx.map.name };
-      if (won) {
-        t.wins += 1;
-        cup.round_index += 1;
-        if (cup.round_index >= cup.rounds.length) {
-          cup.champion = true;
-          c.cash += cup.prize_pool;
-          c.hype += 20;
-          c.fans += 55;
-          t.highest_tier_won = 1;
-          c.trophies.push(`Local LAN Open (${t.tag})`);
-          cup.outcome_message = `LOCAL LAN CHAMPIONS! Won ${cup.name} (+$${cup.prize_pool.toLocaleString()}). Scouts are starting to hear your name!`;
-          extraNote = " " + cup.outcome_message;
+      if (cur.bo3) {
+        cur.my_maps = (cur.my_maps || 0) + (won ? 1 : 0);
+        cur.opp_maps = (cur.opp_maps || 0) + (won ? 0 : 1);
+        cur.map_results = cur.map_results || [];
+        cur.map_results.push({ won, my_score: res.myScore, opp_score: res.oppScore, map_name: ctx.map.name });
+        if (cur.my_maps >= 2 || cur.opp_maps >= 2) {
+          const seriesWon = cur.my_maps >= 2;
+          cur.result = { won: seriesWon, my_score: cur.my_maps, opp_score: cur.opp_maps, map_name: `BO3 (${cur.my_maps}-${cur.opp_maps})` };
+          if (seriesWon) {
+            t.wins += 1;
+            cup.round_index += 1;
+          } else {
+            t.losses += 1;
+            cup.eliminated = true;
+            cup.outcome_message = `Lost BO3 ${cur.round_name} (${cur.my_maps}-${cur.opp_maps}).`;
+            extraNote = " " + cup.outcome_message;
+          }
+        } else {
+          extraNote = ` BO3 Series Update: ${cur.round_name} is now ${cur.my_maps}-${cur.opp_maps}! Play the next map!`;
         }
       } else {
-        t.losses += 1;
-        cup.eliminated = true;
-        cup.outcome_message = `Eliminated in ${cur.round_name} (${res.myScore}-${res.oppScore}).`;
+        cur.result = { won, my_score: res.myScore, opp_score: res.oppScore, map_name: ctx.map.name };
+        if (won) {
+          t.wins += 1;
+          cup.round_index += 1;
+        } else {
+          t.losses += 1;
+          cup.eliminated = true;
+          cup.outcome_message = `Eliminated in ${cur.round_name} (${res.myScore}-${res.oppScore}).`;
+          extraNote = " " + cup.outcome_message;
+        }
+      }
+
+      if (!cup.eliminated && cup.round_index >= cup.rounds.length) {
+        cup.champion = true;
+        c.cash += cup.prize_pool;
+        c.hype += 20 + (cup.tier || 1) * 8;
+        c.fans += 55 + (cup.tier || 1) * 40;
+        t.highest_tier_won = Math.max(t.highest_tier_won || 0, cup.tier || 1);
+        if ((cup.tier || 1) < 4) {
+          c.career_tier = Math.max(c.career_tier || 1, (cup.tier || 1) + 1);
+          if (t.ownership === "founded") t.tier = Math.max(t.tier || 1, c.career_tier);
+        }
+        c.trophies.push(`${cup.name} (${t.tag})`);
+        cup.outcome_message = `CHAMPIONS! Won ${cup.name} (+$${cup.prize_pool.toLocaleString()})! Higher-tier orgs & sponsors are calling!`;
         extraNote = " " + cup.outcome_message;
       }
     }
@@ -1068,14 +1489,14 @@
       met_player: metPlayer,
     };
 
+    const clockNote = spendHours(c, 2);
     c.journal.push(
-      `Day ${c.day}: ${ctx.modeLabel} on ${ctx.map.name} — ${won ? "W" : "L"} ${res.myScore}-${res.oppScore} (${res.myKills}/${res.myDeaths}/${res.myAssists}, ${res.myRating} RTG).${rankPromo}${extraNote}`
+      `Day ${c.day} ${formatClock(c.hour)}: ${ctx.modeLabel} on ${ctx.map.name} — ${won ? "W" : "L"} ${res.myScore}-${res.oppScore} (${res.myKills}/${res.myDeaths}/${res.myAssists}, ${res.myRating} RTG).${rankPromo}${extraNote}${clockNote}`
     );
-    advanceDay(c);
     save(c);
     return {
       ok: true,
-      message: `${won ? "VICTORY" : "DEFEAT"} ${res.myScore}-${res.oppScore} on ${ctx.map.name} · ${res.myKills}/${res.myDeaths}/${res.myAssists} (${res.myRating} RTG).${rankPromo}${extraNote}`,
+      message: `${won ? "VICTORY" : "DEFEAT"} ${res.myScore}-${res.oppScore} on ${ctx.map.name} · ${res.myKills}/${res.myDeaths}/${res.myAssists} (${res.myRating} RTG).${rankPromo}${extraNote}${clockNote}`,
       metPlayer,
       growthNote,
       mmrDelta,
@@ -1157,7 +1578,8 @@
       igl_handle: c.player.handle,
       tactic_key: "balanced",
       chemistry: clamp(45 + Math.floor(avgBond / 2), 45, 95),
-      tier: 1,
+      tier: c.career_tier || 1,
+      salary: 0,
       highest_tier_won: 0,
       wins: 0,
       losses: 0,
@@ -1171,9 +1593,9 @@
     };
     c.hype += 10;
     c.fans += 20;
-    c.journal.push(`Day ${c.day}: Founded local team ${name} [${tag}] with your 5-stack!`);
+    c.journal.push(`Day ${c.day}: Founded team ${name} [${tag}] with your 5-stack!`);
     save(c);
-    return { ok: true, message: `Founded ${name} [${tag}]! Entered the Local Cybercafe League.` };
+    return { ok: true, message: `Founded ${name} [${tag}]! You can now rent a Team Bootcamp Loft too.` };
   }
 
   function leaveTeam(c) {
@@ -1181,42 +1603,55 @@
     const oldName = c.team.name;
     c.stage = "solo";
     c.team = null;
+    if (c.housing === "team_loft" || c.housing === "pro_villa") {
+      c.housing = "parents_room";
+    }
     c.journal.push(`Day ${c.day}: Left ${oldName} to return to free agency.`);
     save(c);
     return { ok: true, message: `Left ${oldName}. You're a free agent again!` };
   }
 
-  function startLocalCup(c) {
-    if (c.stage !== "team" || !c.team) return { ok: false, message: "Join or start a local team first." };
+  function startLocalCup(c, requestedTier = null) {
+    if (c.stage !== "team" || !c.team) return { ok: false, message: "Join or start a team first." };
     const t = c.team;
-    if (t.active_cup) return { ok: false, message: "Close your active Local LAN bracket first." };
-    const entry = 80;
-    const prize = 600;
-    if (c.cash < entry) return { ok: false, message: `Need $${entry} entry fee for the Local LAN Open.` };
-    c.cash -= entry;
+    if (t.active_cup) return { ok: false, message: "Close your active tournament bracket first." };
+    const maxTier = Math.max(c.career_tier || 1, t.tier || 1);
+    const tier = clamp(requestedTier || maxTier, 1, maxTier);
+    const cfg = CAREER_TIERS[tier] || CAREER_TIERS[1];
+    if (c.cash < cfg.entry) return { ok: false, message: `Need $${cfg.entry} entry fee for ${cfg.cupName}.` };
+    c.cash -= cfg.entry;
 
+    const used = new Set([c.player.handle.toLowerCase()]);
     const rivals = [...t.rivals].sort(() => Math.random() - 0.5);
     const rounds = ["Quarterfinal", "Semifinal", "Grand Final"].map((rname, idx) => {
       const br = rivals[idx % rivals.length];
+      const targetOvr = clamp(cfg.oppBaseOvr + idx * 3, 48, 88);
+      const roster = tier > 1 ? genNamedRoster(targetOvr, 5, used) : br.roster;
+      const oppName = tier >= 4 ? PRO_TEAMS[idx % PRO_TEAMS.length].name : br.name;
+      const oppTag = tier >= 4 ? PRO_TEAMS[idx % PRO_TEAMS.length].tag : br.tag;
       return {
         round_name: rname,
-        opponent: { name: br.name, tag: br.tag, ovr: br.ovr + idx * 2, roster: br.roster, tactic_key: br.tactic_key },
+        bo3: Boolean(cfg.bo3Final && idx === 2),
+        my_maps: 0,
+        opp_maps: 0,
+        map_results: [],
+        opponent: { name: oppName, tag: oppTag, ovr: targetOvr, roster, tactic_key: br.tactic_key },
         result: null,
       };
     });
     t.active_cup = {
-      tier: 1,
-      name: "Local LAN Open",
-      prize_pool: prize,
+      tier,
+      name: cfg.cupName,
+      prize_pool: cfg.prize,
       round_index: 0,
       rounds,
       eliminated: false,
       champion: false,
       outcome_message: "",
     };
-    c.journal.push(`Day ${c.day}: Entered the Local LAN Open ($${prize} prize pool).`);
+    c.journal.push(`Day ${c.day}: Entered ${cfg.cupName} ($${cfg.prize.toLocaleString()} prize pool${cfg.bo3Final ? ", BO3 Final" : ""}).`);
     save(c);
-    return { ok: true, message: "Registered for the Local LAN Open!" };
+    return { ok: true, message: `Registered for ${cfg.cupName}!` };
   }
 
   function closeCup(c) {
@@ -1266,13 +1701,14 @@
     const moraleGain = (attendLan ? 12 : 6) + (pickedCorrect ? 4 : 0);
     p.xp.sense = (p.xp.sense || 0) + senseXp;
     let lvlTxt = "";
-    if (p.xp.sense >= 100 && p.sense < p.potential) {
-      p.xp.sense -= 100;
+    const needS = xpNeededForStat(p.sense);
+    if (p.xp.sense >= needS && p.sense < p.potential) {
+      p.xp.sense -= needS;
       p.sense = clamp(p.sense + 1, 1, p.potential);
       lvlTxt = ` LEVEL UP! SENSE → ${p.sense}!`;
     }
     p.morale = clamp(p.morale + moraleGain, 0, 100);
-    p.stamina = clamp(p.stamina + 8, 0, 100);
+    p.stamina = clamp(p.stamina + 6, 0, 100);
     c.hype += attendLan ? 3 : 1;
     c.events_watched += 1;
 
@@ -1310,10 +1746,10 @@
     ev.watched = true;
     ev.result = result;
     c.last_watched_event = result;
-    c.journal.push(`Day ${c.day}: ${attendLan ? "Attended LAN" : "Watched stream"} — ${ev.event_name} (${ta.tag} ${sa}-${sb} ${tb.tag}).`);
-    advanceDay(c);
+    const clockNote = spendHours(c, 2);
+    c.journal.push(`Day ${c.day} ${formatClock(c.hour)}: ${attendLan ? "Attended LAN" : "Watched stream"} — ${ev.event_name} (${ta.tag} ${sa}-${sb} ${tb.tag}).${clockNote}`);
     save(c);
-    return { ok: true, message: `Tuned into ${ev.event_name}!`, live_event: result };
+    return { ok: true, message: `Tuned into ${ev.event_name} (2h)!${clockNote}`, live_event: result };
   }
 
   global.CareerEngine = {
@@ -1322,6 +1758,10 @@
       traits: PLAYER_TRAITS,
       drills: TRAINING_DRILLS,
       intensities: TRAINING_INTENSITIES,
+      jobs: JOBS,
+      housing: HOUSING,
+      gear: GEAR_SHOP,
+      tiers: CAREER_TIERS,
       tactics: TACTICS,
       maps: FPS_MAPS,
     },
@@ -1329,12 +1769,21 @@
     save,
     hasSave,
     createCareer,
+    formatClock,
+    getWeeklyBillInfo,
     getActiveTeammates,
     getStandings,
     xpNeededForStat,
     getPracticeCap,
     runTrainingDrill,
     runDailyActivity,
+    sleepToNextDay,
+    setJob,
+    workJobShift,
+    rentHousing,
+    buyGearUpgrade,
+    payDebt,
+    acceptOrgOffer,
     buildMatchContext,
     commitMatchResult,
     scoutLfg,
