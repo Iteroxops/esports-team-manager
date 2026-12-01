@@ -67,292 +67,511 @@
   const W = 760;
   const H = 620;
 
-  /* ---------- Authentic SimpleRadar Architectural Maps (Sunlit Sandstone/Concrete + Dark Ribbed Roofs + Cutout Void) ---------- */
+  /* ---------- Authentic Counter-Strike Overhead Maps: Dust II, Mirage & Inferno ---------- */
   const MAPS = {
-    // Classic Dust2-inspired SimpleRadar Layout (matches reference image!)
-    dust: {
-      theme: { ground: "#C8BDA9", indoor: "#9A9FA8", plaza: "#D2C8B6", roof: "#202227", shadow: "rgba(18, 25, 38, 0.34)" },
-      // Playable cutout silhouette rectangles (drawn with unified crisp white perimeter wall!)
+    /* ==================== DE_DUST2 ==================== */
+    dust2: {
+      style: "dust2",
+      theme: {
+        voidBg: "#111317",
+        outerWall: "#D7CBB6",
+        ground: "#CEBF9F",
+        plaza: "#D9CCA9",
+        dirt: "#BEA984",
+        indoor: "#8C919A",
+        elevated: "#DCD0B4",
+        roofMain: "#5E5448",
+        roofAlt: "#4D453C",
+        parapet: "#C8B899",
+        shadow: "rgba(22, 20, 18, 0.34)",
+      },
       rooms: [
-        { x: 64,  y: 20,  w: 44,  h: 92,  tone: "ground" }, // B Back Plat
-        { x: 52,  y: 66,  w: 158, h: 112, tone: "ground" }, // B Site + Car courtyard
-        { x: 196, y: 72,  w: 170, h: 92,  tone: "ground" }, // Window + B Doors + CT Mid
-        { x: 356, y: 112, w: 68,  h: 58,  tone: "ground" }, // Mid-CT Bridge
-        { x: 422, y: 90,  w: 94,  h: 72,  tone: "plaza"  }, // CT Spawn
-        { x: 470, y: 52,  w: 58,  h: 70,  tone: "ground" }, // Short A
-        { x: 516, y: 54,  w: 112, h: 112, tone: "ground" }, // A Site + CT Ramp
-        { x: 604, y: 20,  w: 84,  h: 146, tone: "ground" }, // Barrels + A Ramp
-        { x: 632, y: 162, w: 62,  h: 264, tone: "plaza"  }, // Long A + Pit
-        { x: 576, y: 344, w: 62,  h: 82,  tone: "ground" }, // Side of Pit
-        { x: 506, y: 266, w: 130, h: 82,  tone: "ground" }, // Blue courtyard
-        { x: 500, y: 336, w: 58,  h: 74,  tone: "indoor" }, // Long Doors house
-        { x: 444, y: 404, w: 120, h: 132, tone: "ground" }, // Outside Long
-        { x: 318, y: 160, w: 62,  h: 230, tone: "ground" }, // Mid corridor
-        { x: 374, y: 214, w: 124, h: 52,  tone: "ground" }, // Catwalk + Cat
-        { x: 458, y: 162, w: 46,  h: 64,  tone: "ground" }, // Stairs up to Short A
-        { x: 210, y: 222, w: 114, h: 48,  tone: "indoor" }, // Lower B Tunnels
-        { x: 48,  y: 222, w: 170, h: 68,  tone: "indoor" }, // Upper B Tunnels
-        { x: 88,  y: 174, w: 50,  h: 54,  tone: "indoor" }, // B Tunnels mouth
-        { x: 120, y: 288, w: 44,  h: 58,  tone: "indoor" }, // Upper-to-Outside Tunnels
-        { x: 72,  y: 342, w: 126, h: 142, tone: "ground" }, // Outside Tunnels
-        { x: 58,  y: 448, w: 174, h: 108, tone: "ground" }, // T Ramp / Left T Spawn
-        { x: 304, y: 382, w: 152, h: 64,  tone: "ground" }, // Top Mid
-        { x: 326, y: 442, w: 36,  h: 98,  tone: "ground" }, // Suicide
-        { x: 58,  y: 534, w: 450, h: 58,  tone: "plaza"  }, // T Spawn strip
+        { x: 58,  y: 26,  w: 62,  h: 100, tone: "elevated" }, // B Back Plat
+        { x: 58,  y: 66,  w: 184, h: 112, tone: "ground"   }, // B Site courtyard
+        { x: 234, y: 74,  w: 162, h: 98,  tone: "ground"   }, // CT Mid / B Doors / Window
+        { x: 386, y: 84,  w: 132, h: 82,  tone: "plaza"    }, // CT Spawn under arch
+        { x: 478, y: 46,  w: 62,  h: 116, tone: "elevated" }, // Short A / Catwalk deck
+        { x: 528, y: 48,  w: 114, h: 120, tone: "elevated" }, // A Site concrete platform
+        { x: 624, y: 26,  w: 76,  h: 146, tone: "ground"   }, // Goose / Barrels / A Ramp
+        { x: 628, y: 164, w: 72,  h: 274, tone: "plaza"    }, // Long A street + Pit
+        { x: 562, y: 344, w: 74,  h: 94,  tone: "dirt"     }, // Pit side & slope
+        { x: 510, y: 268, w: 126, h: 86,  tone: "ground"   }, // Blue container yard
+        { x: 506, y: 342, w: 66,  h: 72,  tone: "indoor"   }, // Long Doors house
+        { x: 446, y: 392, w: 124, h: 144, tone: "ground"   }, // Outside Long (fills notch cleanly)
+        { x: 320, y: 164, w: 74,  h: 244, tone: "ground"   }, // Mid corridor
+        { x: 384, y: 214, w: 128, h: 56,  tone: "elevated" }, // Catwalk / Cat
+        { x: 462, y: 158, w: 50,  h: 68,  tone: "elevated" }, // Short Stairs
+        { x: 268, y: 392, w: 190, h: 62,  tone: "plaza"    }, // Top Mid / Palm
+        { x: 334, y: 448, w: 40,  h: 98,  tone: "dirt"     }, // Suicide alley
+        { x: 214, y: 220, w: 116, h: 52,  tone: "indoor"   }, // Lower B Tunnels
+        { x: 58,  y: 216, w: 168, h: 74,  tone: "indoor"   }, // Upper B Tunnels
+        { x: 92,  y: 170, w: 54,  h: 54,  tone: "indoor"   }, // B Tunnels mouth
+        { x: 108, y: 284, w: 56,  h: 68,  tone: "indoor"   }, // Upper-to-Outside arch
+        { x: 66,  y: 344, w: 170, h: 196, tone: "dirt"     }, // Outside Tunnels & T Ramp
+        { x: 66,  y: 534, w: 470, h: 58,  tone: "elevated" }, // T Spawn terrace
+        { x: 224, y: 392, w: 66,  h: 148, tone: "dirt"     }, // Seamless base under T-Mid wall
       ],
-      // Solid Dark Corrugated Roof Buildings (block LOS & movement!)
       buildings: [
-        { x: 148, y: 164, w: 168, h: 58 }, // Between B/CT Mid & Lower B
-        { x: 96,  y: 204, w: 56,  h: 18 }, // B Car wall
-        { x: 174, y: 270, w: 144, h: 114 }, // Big B-Mid dark roof block
-        { x: 374, y: 166, w: 84,  h: 48 }, // CT Mid / Stairs roof block
-        { x: 398, y: 266, w: 106, h: 118 }, // Mid / Catwalk dark block
-        { x: 506, y: 166, w: 124, h: 98 }, // Long A / CT Ramp big roof block
-        { x: 362, y: 446, w: 82,  h: 88 }, // Suicide / Top Mid island building
-        { x: 232, y: 446, w: 94,  h: 88 }, // T Spawn left building
-        { x: 558, y: 348, w: 18,  h: 64 }, // Long doors outer wall
+        { x: 150, y: 166, w: 166, h: 52,  roof: "sandstone", ac: true, dome: true },   // B / Lower Tunnels Mosque block
+        { x: 58,  y: 178, w: 32,  h: 38,  roof: "tin" },                               // B Car corner shed
+        { x: 168, y: 274, w: 150, h: 118, roof: "sandstone", ac: true, rafters: true },// Big Mid / Tunnels compound
+        { x: 394, y: 168, w: 66,  h: 46,  roof: "tin", ac: true },                     // CT Mid / Cat arch roof
+        { x: 396, y: 268, w: 110, h: 124, roof: "sandstone", dome: true, ac: true },   // Mid / Catwalk block
+        { x: 510, y: 168, w: 116, h: 102, roof: "sandstone", rafters: true, ac: true },// Long A / CT Ramp compound
+        { x: 234, y: 452, w: 98,  h: 82,  roof: "sandstone", ac: true },               // T Spawn west building
+        { x: 376, y: 452, w: 72,  h: 82,  roof: "sandstone", dome: true },             // Suicide east building
+        { x: 572, y: 348, w: 16,  h: 64,  roof: "parapet" },                           // Long Doors outer stone wall
+        { x: 232, y: 392, w: 36,  h: 58,  roof: "sandstone" },                         // Outside Tuns/Top Mid connector wall
+      ],
+      backdropBuildings: [
+        { x: 12,  y: 12,  w: 42,  h: 220, roof: "sandstone" },
+        { x: 12,  y: 240, w: 42,  h: 356, roof: "sandstone", dome: true },
+        { x: 706, y: 16,  w: 44,  h: 280, roof: "sandstone", ac: true },
+        { x: 706, y: 304, w: 44,  h: 288, roof: "sandstone" },
+        { x: 126, y: 6,   w: 346, h: 58,  roof: "sandstone", dome: true },
+        { x: 544, y: 544, w: 156, h: 52,  roof: "sandstone", rafters: true },
       ],
       stairs: [
-        { x: 376, y: 232, w: 18, h: 56, dir: "v" }, // Catwalk stairs
-        { x: 462, y: 166, w: 34, h: 36, dir: "h" }, // Short A stairs
-        { x: 516, y: 122, w: 34, h: 36, dir: "v" }, // CT Ramp
-        { x: 636, y: 92,  w: 44, h: 34, dir: "h" }, // A Ramp
-        { x: 636, y: 356, w: 48, h: 32, dir: "h" }, // Pit slope
-        { x: 76,  y: 462, w: 30, h: 54, dir: "h" }, // T Ramp
+        { x: 382, y: 230, w: 16, h: 40, dir: "v" }, // Mid to Catwalk stairs
+        { x: 468, y: 166, w: 36, h: 32, dir: "h" }, // Short A stairs
+        { x: 522, y: 114, w: 28, h: 36, dir: "v" }, // CT Ramp slope
+        { x: 640, y: 98,  w: 48, h: 34, dir: "h" }, // A Ramp
+        { x: 636, y: 368, w: 50, h: 28, dir: "h" }, // Pit ramp
+        { x: 248, y: 224, w: 24, h: 42, dir: "v" }, // Lower B stairs
+        { x: 86,  y: 448, w: 34, h: 48, dir: "h" }, // T Ramp
       ],
       doors: [
-        { x: 324, y: 202, w: 22, h: 6 }, { x: 356, y: 202, w: 20, h: 6 }, // Mid Doors
-        { x: 204, y: 118, w: 6, h: 24 }, // B Doors
-        { x: 522, y: 342, w: 6, h: 24 }, // Long Doors
+        { x: 236, y: 124, w: 8,  h: 22, angle: -0.15 }, // B Double Doors (top)
+        { x: 236, y: 149, w: 8,  h: 18, angle: 0.12  }, // B Double Doors (bottom)
+        { x: 324, y: 172, w: 28, h: 8,  angle: 0.14  }, // Mid Double Doors (left)
+        { x: 360, y: 172, w: 28, h: 8,  angle: -0.14 }, // Mid Double Doors (right)
+        { x: 510, y: 398, w: 22, h: 7,  angle: 0.2   }, // Long Doors entry
+        { x: 552, y: 344, w: 7,  h: 22, angle: -0.18 }, // Long Doors exit
       ],
       props: [
-        { x: 146, y: 148, w: 28, h: 14, type: "car", angle: -0.45 }, // B Car
-        { x: 676, y: 224, w: 14, h: 28, type: "car", angle: 0.1 },   // Long A Car
-        { x: 534, y: 462, w: 14, h: 26, type: "car", color: "#D6B84C", angle: -0.15 }, // Outside Long Taxi
-        { x: 352, y: 238, w: 18, h: 18, type: "crate" },             // Xbox
-        { x: 144, y: 66,  w: 24, h: 24, type: "crate" },             // B Site Box
-        { x: 590, y: 84,  w: 24, h: 24, type: "crate" },             // A Site Box
-        { x: 514, y: 286, w: 18, h: 18, type: "blue_bin" },          // Blue Dumpster
+        { type: "milcrate",  x: 146, y: 92,  w: 22, h: 18 }, // B Site Default crate
+        { type: "crate",     x: 120, y: 112, w: 18, h: 16 }, // B Double Stack
+        { type: "car",       x: 158, y: 146, w: 34, h: 18, angle: -0.42, color: "#7B8A9C" }, // B Car
+        { type: "milcrate",  x: 586, y: 82,  w: 22, h: 18 }, // A Site Default
+        { type: "crate",     x: 562, y: 102, w: 16, h: 16 }, // A Ninja box
+        { type: "barrels",   x: 664, y: 40 },                // Goose / Barrels
+        { type: "car",       x: 668, y: 228, w: 20, h: 38, angle: 0.06, color: "#8C95A2" },  // Long A Car
+        { type: "container", x: 540, y: 288, w: 28, h: 42, color: "#3B6594" },               // Blue Shipping Container
+        { type: "crate",     x: 364, y: 232, w: 18, h: 18 },                                 // Xbox
+        { type: "car",       x: 534, y: 444, w: 20, h: 34, angle: -0.18, color: "#C69B3A" }, // Outside Long yellow taxi
+        { type: "palm",      x: 306, y: 406, r: 15 },                                        // Top Mid Palm
+        { type: "palm",      x: 492, y: 552, r: 14 },                                        // T Spawn Palm
+        { type: "palm",      x: 682, y: 332, r: 14 },                                        // Long A Palm
+        { type: "pillar",    x: 132, y: 248, r: 6 },                                         // Upper B Vault Pillar
+        { type: "pillar",    x: 178, y: 248, r: 6 },
       ],
       sites: {
-        B: { x: 122, y: 46, w: 64, h: 58, cx: 154, cy: 75 },
-        A: { x: 574, y: 68, w: 58, h: 56, cx: 603, cy: 96 },
+        B: { x: 116, y: 66, w: 72, h: 66, cx: 152, cy: 99 },
+        A: { x: 554, y: 62, w: 74, h: 66, cx: 591, cy: 95 },
       },
       spawns: {
-        CT: { x: 426, y: 94,  w: 80,  h: 64, cx: 466, cy: 126 },
-        T:  { x: 226, y: 538, w: 138, h: 50, cx: 295, cy: 563 },
+        CT: { x: 416, y: 92,  w: 88,  h: 64, cx: 460, cy: 124 },
+        T:  { x: 254, y: 542, w: 184, h: 44, cx: 346, cy: 564 },
       },
-      callouts: [
-        { text: "B PLAT", x: 96, y: 82 },
-        { text: "B DOORS", x: 204, y: 152 },
-        { text: "CT MID", x: 282, y: 122 },
-        { text: "SHORT A", x: 496, y: 78, rot: Math.PI / 2 },
-        { text: "CT RAMP", x: 552, y: 142 },
-        { text: "BARRELS", x: 646, y: 44 },
-        { text: "RAMP", x: 660, y: 124, rot: Math.PI / 2 },
-        { text: "LONG A", x: 662, y: 266, rot: Math.PI / 2, big: true },
-        { text: "PIT", x: 660, y: 396 },
-        { text: "BLUE", x: 564, y: 298 },
-        { text: "LONG DOORS", x: 530, y: 374, rot: Math.PI / 2 },
-        { text: "OUTSIDE LONG", x: 496, y: 466 },
-        { text: "STAIRS", x: 478, y: 204, rot: Math.PI / 2 },
-        { text: "CAT", x: 442, y: 242 },
-        { text: "CATWALK", x: 390, y: 292, rot: Math.PI / 2 },
-        { text: "XBOX", x: 358, y: 226 },
-        { text: "MID", x: 344, y: 300, rot: Math.PI / 2, big: true },
-        { text: "TOP MID", x: 378, y: 416 },
-        { text: "SUICIDE", x: 344, y: 492, rot: Math.PI / 2 },
-        { text: "LOWER B", x: 266, y: 248 },
-        { text: "UPPER B", x: 132, y: 256 },
-        { text: "OUTSIDE TUNNELS", x: 134, y: 400 },
-      ],
+      spawnPads: {
+        T:  [
+          { x: 274, y: 564 }, { x: 310, y: 556 }, { x: 346, y: 566 },
+          { x: 382, y: 556 }, { x: 418, y: 564 },
+        ],
+        CT: [
+          { x: 430, y: 108 }, { x: 460, y: 104 }, { x: 490, y: 110 },
+          { x: 442, y: 138 }, { x: 478, y: 138 },
+        ],
+      },
       nodes: {
-        tSpawn:    { x: 295, y: 562 },
-        ctSpawn:   { x: 462, y: 128 },
-        aMain:     { x: 494, y: 462 }, // Outside Long
-        aApproach: { x: 656, y: 262 }, // Long A
-        aSite:     { x: 596, y: 100 }, // A Site
-        midTop:    { x: 376, y: 410 }, // Top Mid
-        mid:       { x: 346, y: 282 }, // Mid
-        connA:     { x: 476, y: 192 }, // Stairs / Short A
-        connB:     { x: 262, y: 124 }, // CT Mid / B Doors
-        bMain:     { x: 134, y: 398 }, // Outside Tunnels
-        bApproach: { x: 124, y: 256 }, // Upper B
-        bSite:     { x: 150, y: 98  }, // B Site
+        tSpawn:    { x: 346, y: 562 },
+        tLeft:     { x: 172, y: 554 },
+        tRight:    { x: 468, y: 552 },
+        outTuns:   { x: 142, y: 408 },
+        bMain:     { x: 138, y: 256 },
+        bApproach: { x: 122, y: 186 },
+        bSite:     { x: 152, y: 99  },
+        lowerB:    { x: 266, y: 246 },
+        suicide:   { x: 354, y: 494 },
+        midTop:    { x: 354, y: 418 },
+        mid:       { x: 354, y: 246 },
+        midDoors:  { x: 354, y: 164 },
+        ctMid:     { x: 318, y: 126 },
+        connB:     { x: 248, y: 132 },
+        catwalk:   { x: 444, y: 240 },
+        shortStr:  { x: 484, y: 182 },
+        shortA:    { x: 506, y: 106 },
+        ctSpawn:   { x: 460, y: 124 },
+        connA:     { x: 526, y: 124 },
+        aSite:     { x: 591, y: 95  },
+        aRamp:     { x: 660, y: 134 },
+        aApproach: { x: 660, y: 248 },
+        blue:      { x: 594, y: 312 },
+        longDoors: { x: 534, y: 374 },
+        aMain:     { x: 484, y: 464 },
+      },
+      routes: {
+        T_A:     ["tRight", "aMain", "longDoors", "blue", "aApproach", "aRamp", "aSite"],
+        T_B:     ["tLeft", "outTuns", "bMain", "bApproach", "bSite"],
+        T_MID_A: ["suicide", "midTop", "mid", "catwalk", "shortStr", "shortA", "aSite"],
+        T_MID_B: ["suicide", "midTop", "mid", "lowerB", "bMain", "bApproach", "bSite"],
+        T_LURK:  ["tRight", "aMain", "midTop", "mid", "catwalk"],
+        CT_A:    ["connA", "aSite"],
+        CT_LONG: ["connA", "aRamp", "aApproach"],
+        CT_MID:  ["ctMid", "midDoors"],
+        CT_B:    ["ctMid", "connB", "bSite"],
+        CT_CAT:  ["shortA", "shortStr", "catwalk"],
       },
       awpPerches: {
-        T:  [{ x: 344, y: 454 }, { x: 654, y: 358 }, { x: 126, y: 254 }], // Suicide, Pit, Upper B
-        CT: [{ x: 344, y: 152 }, { x: 648, y: 104 }, { x: 148, y: 126 }], // Mid Doors, A Ramp, B Plat
+        T:  [{ x: 354, y: 502 }, { x: 656, y: 356 }, { x: 354, y: 386 }],
+        CT: [{ x: 348, y: 136 }, { x: 596, y: 88  }, { x: 142, y: 88  }],
       },
       smokes: {
-        A:   { x: 560, y: 138 }, // CT Cross / Long A
-        MID: { x: 352, y: 244 }, // Xbox smoke!
-        B:   { x: 204, y: 126 }, // B Doors smoke!
+        A:   { x: 544, y: 128 },
+        MID: { x: 354, y: 240 },
+        B:   { x: 242, y: 136 },
       },
+      callouts: [
+        { x: 88,  y: 52,  text: "B PLAT" },
+        { x: 266, y: 112, text: "B DOORS" },
+        { x: 332, y: 100, text: "CT MID" },
+        { x: 504, y: 66,  text: "SHORT A", rot: Math.PI / 2 },
+        { x: 664, y: 42,  text: "GOOSE" },
+        { x: 544, y: 148, text: "CT RAMP" },
+        { x: 664, y: 122, text: "A RAMP", rot: Math.PI / 2 },
+        { x: 664, y: 280, text: "LONG A", rot: Math.PI / 2 },
+        { x: 658, y: 416, text: "PIT" },
+        { x: 592, y: 306, text: "BLUE" },
+        { x: 534, y: 376, text: "LONG DOORS", rot: Math.PI / 2 },
+        { x: 492, y: 454, text: "OUTSIDE LONG" },
+        { x: 484, y: 190, text: "STAIRS", rot: Math.PI / 2 },
+        { x: 438, y: 240, text: "CATWALK" },
+        { x: 354, y: 204, text: "XBOX" },
+        { x: 354, y: 312, text: "MID", rot: Math.PI / 2, big: true },
+        { x: 354, y: 418, text: "TOP MID" },
+        { x: 354, y: 498, text: "SUICIDE", rot: Math.PI / 2 },
+        { x: 266, y: 246, text: "LOWER B" },
+        { x: 132, y: 250, text: "UPPER B" },
+        { x: 146, y: 406, text: "OUTSIDE TUNNELS" },
+      ],
     },
 
-    // Mirage / Shibuya Foundry SimpleRadar Layout
+    /* ==================== DE_MIRAGE ==================== */
     mirage: {
-      theme: { ground: "#C2B9A8", indoor: "#8E94A0", plaza: "#CCC4B4", roof: "#1D2026", shadow: "rgba(16, 22, 34, 0.34)" },
+      style: "mirage",
+      theme: {
+        voidBg: "#121114",
+        outerWall: "#DFCEB4",
+        ground: "#D6C19D",
+        plaza: "#E0CCA8",
+        dirt: "#C4AB84",
+        indoor: "#988D82",
+        elevated: "#E3D2B3",
+        roofMain: "#735A46",
+        roofAlt: "#5F493A",
+        parapet: "#D5BE9C",
+        shadow: "rgba(28, 19, 14, 0.34)",
+      },
       rooms: [
-        { x: 54,  y: 36,  w: 162, h: 138, tone: "ground" }, // B Site + Van
-        { x: 212, y: 74,  w: 138, h: 92,  tone: "indoor" }, // Market / Short
-        { x: 344, y: 96,  w: 126, h: 80,  tone: "plaza"  }, // CT Spawn / Window
-        { x: 466, y: 46,  w: 196, h: 136, tone: "ground" }, // A Site + Stairs + Jungle
-        { x: 586, y: 178, w: 94,  h: 216, tone: "indoor" }, // Palace + A Ramp
-        { x: 466, y: 332, w: 184, h: 122, tone: "ground" }, // T Ramp / Outside A
-        { x: 310, y: 172, w: 120, h: 218, tone: "ground" }, // Mid + Connector
-        { x: 214, y: 216, w: 104, h: 52,  tone: "indoor" }, // Underpass / Short B
-        { x: 54,  y: 170, w: 98,  h: 256, tone: "indoor" }, // B Apartments
-        { x: 146, y: 368, w: 288, h: 90,  tone: "ground" }, // Top Mid / T Apts
-        { x: 112, y: 454, w: 510, h: 116, tone: "plaza"  }, // T Spawn courtyard
+        { x: 64,  y: 44,  w: 196, h: 148, tone: "ground"   }, // B Site + Van yard
+        { x: 64,  y: 188, w: 68,  h: 298, tone: "indoor"   }, // B Apartments hallway
+        { x: 126, y: 172, w: 98,  h: 64,  tone: "elevated" }, // B Balcony & Short connector (no black gap!)
+        { x: 254, y: 48,  w: 116, h: 120, tone: "indoor"   }, // Market / Kitchen
+        { x: 210, y: 164, w: 126, h: 58,  tone: "plaza"    }, // B Short / Catwalk Arches
+        { x: 366, y: 38,  w: 128, h: 92,  tone: "plaza"    }, // CT Spawn
+        { x: 286, y: 194, w: 164, h: 256, tone: "plaza"    }, // Mid wide sunlit plaza
+        { x: 218, y: 216, w: 72,  h: 168, tone: "indoor"   }, // Underpass tunnel
+        { x: 342, y: 128, w: 76,  h: 72,  tone: "indoor"   }, // Mid Window (Sniper's Nest)
+        { x: 426, y: 174, w: 66,  h: 104, tone: "indoor"   }, // Connector
+        { x: 416, y: 118, w: 86,  h: 64,  tone: "indoor"   }, // Jungle & Stairs
+        { x: 486, y: 74,  w: 204, h: 206, tone: "ground"   }, // A Site courtyard (closes conn-ramp gap!)
+        { x: 526, y: 256, w: 84,  h: 194, tone: "plaza"    }, // A Ramp + Tetris
+        { x: 626, y: 184, w: 66,  h: 296, tone: "indoor"   }, // Palace ornate interior
+        { x: 120, y: 440, w: 516, h: 98,  tone: "ground"   }, // T Mid / T Ramp approaches
+        { x: 210, y: 530, w: 344, h: 60,  tone: "elevated" }, // T Spawn plaza
       ],
       buildings: [
-        { x: 152, y: 174, w: 62,  h: 194 }, // B Apts inner block
-        { x: 214, y: 166, w: 96,  h: 50  }, // Market roof
-        { x: 214, y: 268, w: 96,  h: 100 }, // Mid left block
-        { x: 430, y: 182, w: 156, h: 150 }, // A-Mid Jungle/Palace roof
+        { x: 136, y: 234, w: 80,  h: 204, roof: "stucco", awning: "#3E6B9C", ac: true }, // B Apts / Underpass block
+        { x: 172, y: 190, w: 44,  h: 44,  roof: "stucco" },                              // B Balcony / Short corner roof
+        { x: 220, y: 386, w: 64,  h: 54,  roof: "stucco" },                              // T-Mid West corner
+        { x: 452, y: 278, w: 72,  h: 158, roof: "stucco", awning: "#B8553E", ac: true }, // Connector / A Ramp block
+        { x: 612, y: 262, w: 14,  h: 166, roof: "parapet" },                             // Palace / Ramp divider wall
+        { x: 492, y: 38,  w: 198, h: 36,  roof: "stucco", rafters: true },               // A Site north wall compound
+        { x: 66,  y: 488, w: 142, h: 98,  roof: "stucco", ac: true },                    // Southwest houses
+        { x: 556, y: 488, w: 136, h: 98,  roof: "stucco", awning: "#C98D3B" },           // Southeast Palace facade
+      ],
+      backdropBuildings: [
+        { x: 12,  y: 14,  w: 46,  h: 580, roof: "stucco", awning: "#B8553E" },
+        { x: 698, y: 14,  w: 50,  h: 580, roof: "stucco", ac: true },
+        { x: 64,  y: 6,   w: 296, h: 34,  roof: "stucco" },
       ],
       stairs: [
-        { x: 468, y: 136, w: 36, h: 36, dir: "h" }, // A Stairs
-        { x: 592, y: 266, w: 34, h: 42, dir: "h" }, // A Ramp
-        { x: 274, y: 222, w: 32, h: 36, dir: "v" }, // Underpass
+        { x: 454, y: 152, w: 32, h: 28, dir: "v" }, // A Stairs
+        { x: 438, y: 230, w: 36, h: 26, dir: "h" }, // Connector stairs
+        { x: 544, y: 266, w: 46, h: 28, dir: "h" }, // A Ramp slope
+        { x: 230, y: 230, w: 34, h: 24, dir: "h" }, // Underpass stairs
+        { x: 128, y: 192, w: 28, h: 24, dir: "v" }, // B Balcony steps
       ],
       doors: [
-        { x: 356, y: 172, w: 24, h: 6 }, // Window
-        { x: 212, y: 110, w: 6,  h: 22 }, // Market Door
+        { x: 254, y: 112, w: 8, h: 26, angle: 0.1 }, // Market door
+        { x: 356, y: 126, w: 24, h: 7, angle: 0 },   // Window vent
       ],
       props: [
-        { x: 74,  y: 146, w: 32, h: 16, type: "car", color: "#5F7896", angle: 0 }, // B Van
-        { x: 126, y: 74,  w: 24, h: 24, type: "crate" }, // B Site Box
-        { x: 544, y: 92,  w: 24, h: 24, type: "crate" }, // A Triple Box
-        { x: 358, y: 254, w: 20, h: 20, type: "crate" }, // Mid Boxes
-        { x: 588, y: 140, w: 18, h: 18, type: "crate" }, // Tetris
+        { type: "van",      x: 112, y: 136, w: 26, h: 42, angle: 0.08, color: "#D4D2C8" }, // B Van
+        { type: "crate",    x: 180, y: 92,  w: 22, h: 20 },                                // B Site Pillar box
+        { type: "milcrate", x: 144, y: 66,  w: 26, h: 16 },                                // B Bench cover
+        { type: "crate",    x: 344, y: 344, w: 22, h: 22 },                                // Top Mid Boxes
+        { type: "crate",    x: 370, y: 348, w: 16, h: 16 },
+        { type: "milcrate", x: 556, y: 138, w: 24, h: 24 },                                // A Triple Box
+        { type: "crate",    x: 594, y: 174, w: 20, h: 18 },                                // A Default / Firebox
+        { type: "crate",    x: 534, y: 226, w: 22, h: 18 },                                // Tetris boxes
+        { type: "booth",    x: 494, y: 82,  w: 30, h: 26 },                                // Ticket Booth
+        { type: "carpet",   x: 644, y: 204, w: 28, h: 210 },                               // Palace red carpet
+        { type: "pillar",   x: 638, y: 252, r: 5 },
+        { type: "pillar",   x: 678, y: 252, r: 5 },
+        { type: "pillar",   x: 638, y: 324, r: 5 },
+        { type: "pillar",   x: 678, y: 324, r: 5 },
+        { type: "palm",     x: 318, y: 416, r: 14 },                                       // Mid Palm
+        { type: "palm",     x: 414, y: 548, r: 14 },                                       // T Spawn Palm
+        { type: "awning",   x: 266, y: 62,  w: 42, h: 24, color: "#3B6594" },              // Market canopy
       ],
       sites: {
-        B: { x: 104, y: 52, w: 68, h: 64, cx: 138, cy: 84 },
-        A: { x: 526, y: 70, w: 68, h: 64, cx: 560, cy: 102 },
+        B: { x: 142, y: 74,  w: 78, h: 72, cx: 181, cy: 110 },
+        A: { x: 546, y: 122, w: 86, h: 76, cx: 589, cy: 160 },
       },
       spawns: {
-        CT: { x: 356, y: 102, w: 96,  h: 58, cx: 404, cy: 131 },
-        T:  { x: 288, y: 500, w: 148, h: 56, cx: 362, cy: 528 },
+        CT: { x: 378, y: 48,  w: 104, h: 64, cx: 430, cy: 80  },
+        T:  { x: 274, y: 540, w: 212, h: 42, cx: 380, cy: 561 },
       },
-      callouts: [
-        { text: "B SITE", x: 138, y: 42 },
-        { text: "VAN", x: 90, y: 136 },
-        { text: "MARKET", x: 266, y: 118 },
-        { text: "WINDOW", x: 368, y: 192 },
-        { text: "CONNECTOR", x: 422, y: 162 },
-        { text: "STAIRS", x: 486, y: 122 },
-        { text: "PALACE", x: 634, y: 224, rot: Math.PI / 2 },
-        { text: "A RAMP", x: 608, y: 318 },
-        { text: "MID", x: 368, y: 296, big: true },
-        { text: "TOP MID", x: 368, y: 416 },
-        { text: "B APTS", x: 100, y: 294, rot: Math.PI / 2 },
-      ],
+      spawnPads: {
+        T:  [
+          { x: 296, y: 560 }, { x: 338, y: 554 }, { x: 380, y: 564 },
+          { x: 422, y: 554 }, { x: 464, y: 560 },
+        ],
+        CT: [
+          { x: 394, y: 64 }, { x: 430, y: 60 }, { x: 466, y: 64 },
+          { x: 410, y: 94 }, { x: 450, y: 94 },
+        ],
+      },
       nodes: {
-        tSpawn:    { x: 362, y: 526 },
-        ctSpawn:   { x: 404, y: 132 },
-        aMain:     { x: 598, y: 382 },
-        aApproach: { x: 616, y: 242 },
-        aSite:     { x: 558, y: 104 },
-        midTop:    { x: 366, y: 412 },
-        mid:       { x: 368, y: 286 },
-        connA:     { x: 482, y: 136 },
-        connB:     { x: 268, y: 118 },
-        bMain:     { x: 102, y: 382 },
-        bApproach: { x: 102, y: 246 },
-        bSite:     { x: 136, y: 90  },
+        tSpawn:    { x: 380, y: 560 },
+        tMidAlley: { x: 246, y: 472 },
+        tLeft:     { x: 102, y: 460 },
+        bMain:     { x: 96,  y: 324 },
+        bApproach: { x: 100, y: 188 },
+        bSite:     { x: 181, y: 110 },
+        market:    { x: 312, y: 108 },
+        connB:     { x: 262, y: 188 },
+        midTop:    { x: 368, y: 426 },
+        mid:       { x: 368, y: 294 },
+        window:    { x: 378, y: 164 },
+        connector: { x: 456, y: 224 },
+        jungle:    { x: 458, y: 146 },
+        ctSpawn:   { x: 430, y: 80  },
+        connA:     { x: 514, y: 132 },
+        aSite:     { x: 589, y: 160 },
+        aApproach: { x: 568, y: 318 },
+        aMain:     { x: 568, y: 458 },
+        tPalace:   { x: 658, y: 456 },
+        palace:    { x: 658, y: 316 },
+      },
+      routes: {
+        T_A:     ["aMain", "aApproach", "aSite"],
+        T_B:     ["tMidAlley", "tLeft", "bMain", "bApproach", "bSite"],
+        T_MID_A: ["midTop", "mid", "connector", "jungle", "aSite"],
+        T_MID_B: ["midTop", "mid", "connB", "bSite"],
+        T_LURK:  ["aMain", "tPalace", "palace", "aSite"],
+        CT_A:    ["connA", "aSite"],
+        CT_LONG: ["connA", "aSite", "aApproach"],
+        CT_MID:  ["window"],
+        CT_B:    ["market", "bSite"],
+        CT_CAT:  ["market", "connB"],
       },
       awpPerches: {
-        T:  [{ x: 366, y: 424 }, { x: 612, y: 356 }, { x: 102, y: 266 }],
-        CT: [{ x: 368, y: 178 }, { x: 492, y: 120 }, { x: 238, y: 118 }],
+        T:  [{ x: 368, y: 424 }, { x: 658, y: 214 }, { x: 568, y: 360 }],
+        CT: [{ x: 378, y: 166 }, { x: 514, y: 102 }, { x: 306, y: 102 }],
       },
       smokes: {
-        A:   { x: 488, y: 126 }, // Stairs smoke
-        MID: { x: 368, y: 196 }, // Window smoke
-        B:   { x: 214, y: 116 }, // Market smoke
+        A:   { x: 472, y: 150 },
+        MID: { x: 378, y: 194 },
+        B:   { x: 256, y: 122 },
       },
+      callouts: [
+        { x: 96,  y: 334, text: "B APTS", rot: -Math.PI / 2 },
+        { x: 112, y: 126, text: "VAN" },
+        { x: 182, y: 60,  text: "BENCH" },
+        { x: 314, y: 98,  text: "MARKET" },
+        { x: 266, y: 192, text: "SHORT" },
+        { x: 252, y: 310, text: "UNDERPASS", rot: -Math.PI / 2 },
+        { x: 380, y: 164, text: "WINDOW" },
+        { x: 368, y: 292, text: "MID", big: true },
+        { x: 368, y: 410, text: "TOP MID" },
+        { x: 456, y: 232, text: "CONN", rot: Math.PI / 2 },
+        { x: 454, y: 140, text: "JUNGLE" },
+        { x: 514, y: 96,  text: "TICKET" },
+        { x: 566, y: 244, text: "TETRIS" },
+        { x: 568, y: 344, text: "A RAMP", rot: Math.PI / 2 },
+        { x: 658, y: 314, text: "PALACE", rot: Math.PI / 2 },
+      ],
     },
 
-    // Overpass SimpleRadar Layout
-    overpass: {
-      theme: { ground: "#B9C0B5", indoor: "#89919E", plaza: "#C8CEC4", roof: "#1E2228", shadow: "rgba(15, 22, 34, 0.34)" },
+    /* ==================== DE_INFERNO ==================== */
+    inferno: {
+      style: "inferno",
+      theme: {
+        voidBg: "#111312",
+        outerWall: "#DDD2BE",
+        ground: "#CEC4B0",
+        plaza: "#D9D0BE",
+        dirt: "#B9AE99",
+        indoor: "#8B8A88",
+        elevated: "#DFD7C6",
+        roofMain: "#864635",
+        roofAlt: "#723A2C",
+        parapet: "#D8CEBC",
+        shadow: "rgba(22, 20, 18, 0.35)",
+      },
       rooms: [
-        { x: 62,  y: 44,  w: 170, h: 134, tone: "ground" }, // B Site + Heaven
-        { x: 228, y: 76,  w: 152, h: 86,  tone: "plaza"  }, // CT Bank / Mid
-        { x: 376, y: 44,  w: 220, h: 134, tone: "ground" }, // A Site + Truck
-        { x: 564, y: 174, w: 94,  h: 230, tone: "ground" }, // A Long + Fountain
-        { x: 430, y: 174, w: 138, h: 122, tone: "indoor" }, // Bathrooms
-        { x: 294, y: 162, w: 100, h: 216, tone: "indoor" }, // Connector
-        { x: 62,  y: 174, w: 120, h: 230, tone: "indoor" }, // Monster + Water
-        { x: 178, y: 256, w: 120, h: 90,  tone: "ground" }, // B Short / Canal
-        { x: 110, y: 396, w: 540, h: 164, tone: "plaza"  }, // T Alley / Playground
+        { x: 74,  y: 42,  w: 196, h: 168, tone: "plaza"    }, // B Site cobblestone square
+        { x: 254, y: 42,  w: 84,  h: 84,  tone: "indoor"   }, // Church / Ruins
+        { x: 254, y: 118, w: 122, h: 72,  tone: "ground"   }, // CT Banana choke
+        { x: 84,  y: 204, w: 126, h: 258, tone: "dirt"     }, // Banana cobblestone street
+        { x: 332, y: 40,  w: 142, h: 86,  tone: "plaza"    }, // CT Spawn
+        { x: 470, y: 48,  w: 94,  h: 76,  tone: "indoor"   }, // Library
+        { x: 548, y: 48,  w: 72,  h: 64,  tone: "ground"   }, // Moto
+        { x: 420, y: 120, w: 108, h: 174, tone: "ground"   }, // Arch / Long A
+        { x: 332, y: 274, w: 96,  h: 186, tone: "ground"   }, // Mid
+        { x: 482, y: 220, w: 112, h: 104, tone: "ground"   }, // Short / Lane (closes slit to A Apts!)
+        { x: 500, y: 314, w: 74,  h: 68,  tone: "indoor"   }, // Boiler
+        { x: 422, y: 374, w: 206, h: 88,  tone: "plaza"    }, // Second Mid courtyard
+        { x: 590, y: 240, w: 98,  h: 214, tone: "indoor"   }, // A Apartments
+        { x: 526, y: 106, w: 164, h: 142, tone: "plaza"    }, // A Site + Pit
+        { x: 634, y: 60,  w: 58,  h: 92,  tone: "elevated" }, // Graveyard
+        { x: 84,  y: 454, w: 344, h: 78,  tone: "ground"   }, // T Ramp & Alley
+        { x: 112, y: 526, w: 240, h: 64,  tone: "elevated" }, // T Spawn archway
+        { x: 330, y: 186, w: 46,  h: 90,  tone: "ground"   }, // Seamless floor under villa annex
       ],
       buildings: [
-        { x: 182, y: 174, w: 112, h: 82  }, // Heaven / Short block
-        { x: 182, y: 346, w: 112, h: 50  }, // Canal wall
-        { x: 394, y: 296, w: 170, h: 100 }, // Fountain roof block
-        { x: 394, y: 174, w: 36,  h: 122 }, // Bathrooms divider
+        { x: 210, y: 188, w: 120, h: 264, roof: "terracotta", chimney: true, ridge: "v" }, // Big Banana / Mid Italian villa
+        { x: 330, y: 186, w: 44,  h: 88,  roof: "terracotta", ridge: "h" },                // Villa annex closing CT-Mid gap
+        { x: 374, y: 128, w: 46,  h: 146, roof: "terracotta", ridge: "v" },                // CT / Arch block
+        { x: 428, y: 296, w: 70,  h: 76,  roof: "terracotta", chimney: true, ridge: "h" }, // Top Mid / Boiler house
+        { x: 572, y: 280, w: 18,  h: 94,  roof: "parapet" },                               // Boiler / Apts dividing wall
+        { x: 428, y: 464, w: 202, h: 64,  roof: "terracotta", chimney: true, ridge: "h" }, // South-central Italian villa (closes hole!)
+        { x: 356, y: 530, w: 332, h: 60,  roof: "terracotta", ridge: "h" },                // South village terrace
+        { x: 632, y: 456, w: 56,  h: 72,  roof: "terracotta", ridge: "h" },                // Alt Mid corner villa
+      ],
+      backdropBuildings: [
+        { x: 12,  y: 14,  w: 56,  h: 576, roof: "terracotta", ridge: "v", chimney: true },
+        { x: 696, y: 14,  w: 52,  h: 576, roof: "terracotta", ridge: "v" },
+        { x: 74,  y: 6,   w: 614, h: 32,  roof: "terracotta", ridge: "h" },
       ],
       stairs: [
-        { x: 306, y: 242, w: 32, h: 42, dir: "h" }, // Connector stairs
-        { x: 468, y: 184, w: 36, h: 30, dir: "h" }, // Bathrooms steps
-        { x: 184, y: 274, w: 36, h: 32, dir: "v" }, // Water steps
+        { x: 118, y: 446, w: 48, h: 28, dir: "h" }, // T Ramp to Banana
+        { x: 512, y: 332, w: 36, h: 26, dir: "h" }, // Boiler stairs
+        { x: 606, y: 244, w: 34, h: 22, dir: "h" }, // Balcony steps
+        { x: 274, y: 74,  w: 24, h: 36, dir: "v" }, // Ruins steps
       ],
       doors: [
-        { x: 334, y: 220, w: 22, h: 6 },
+        { x: 500, y: 322, w: 8, h: 20, angle: 0.15 }, // Boiler door
       ],
       props: [
-        { x: 428, y: 82,  w: 36, h: 18, type: "car", color: "#5D6B7D", angle: 0.1 }, // A Truck
-        { x: 138, y: 92,  w: 24, h: 24, type: "crate" }, // B Pillar
-        { x: 514, y: 98,  w: 22, h: 22, type: "crate" }, // A Dice
+        { type: "fountain",  x: 164, y: 134, r: 22 },                                        // Iconic B Site Stone Water Fountain (clearly visible!)
+        { type: "crate",     x: 108, y: 74,  w: 22, h: 18 },                                 // First / Second Oranges
+        { type: "crate",     x: 112, y: 158, w: 20, h: 18 },                                 // Newbox
+        { type: "milcrate",  x: 196, y: 56,  w: 36, h: 16 },                                 // Coffins
+        { type: "sandbags",  x: 98,  y: 268, w: 28, h: 14 },                                 // Banana Sandbags
+        { type: "car",       x: 154, y: 298, w: 22, h: 38, angle: -0.15, color: "#B8553E" }, // Classic Banana Car
+        { type: "crate",     x: 562, y: 152, w: 22, h: 22 },                                 // A Site Default crates
+        { type: "crate",     x: 588, y: 162, w: 16, h: 16 },
+        { type: "awning",    x: 644, y: 174, w: 38, h: 48, color: "#7B6148" },               // Pit wooden roof cover
+        { type: "tree",      x: 374, y: 346, r: 15 },                                        // Mid Olive Tree
+        { type: "tree",      x: 470, y: 416, r: 16 },                                        // Second Mid Cypress
+        { type: "tree",      x: 662, y: 86,  r: 14 },                                        // Graveyard Tree
+        { type: "tree",      x: 146, y: 542, r: 14 },                                        // T Spawn Tree
+        { type: "barrels",   x: 178, y: 376 },                                               // Banana Logs / Barrels
+        { type: "pillar",    x: 274, y: 60,  r: 5 },                                         // Church columns
+        { type: "pillar",    x: 310, y: 60,  r: 5 },
       ],
       sites: {
-        B: { x: 114, y: 66, w: 66, h: 64, cx: 147, cy: 98 },
-        A: { x: 486, y: 68, w: 68, h: 64, cx: 520, cy: 100 },
+        B: { x: 112, y: 76,  w: 100, h: 86, cx: 162, cy: 96  }, // B badge above Fountain so both shine!
+        A: { x: 540, y: 124, w: 80,  h: 72, cx: 580, cy: 160 },
       },
       spawns: {
-        CT: { x: 254, y: 84,  w: 98,  h: 58, cx: 303, cy: 113 },
-        T:  { x: 286, y: 492, w: 148, h: 54, cx: 360, cy: 519 },
+        CT: { x: 348, y: 48,  w: 112, h: 66, cx: 404, cy: 81  },
+        T:  { x: 146, y: 536, w: 184, h: 44, cx: 238, cy: 558 },
       },
-      callouts: [
-        { text: "B SITE", x: 146, y: 54 },
-        { text: "HEAVEN", x: 212, y: 152 },
-        { text: "BANK", x: 304, y: 74 },
-        { text: "A SITE", x: 520, y: 54 },
-        { text: "BATHROOMS", x: 498, y: 236 },
-        { text: "A LONG", x: 612, y: 284, rot: Math.PI / 2, big: true },
-        { text: "CONNECTOR", x: 344, y: 274, rot: Math.PI / 2 },
-        { text: "WATER", x: 238, y: 302 },
-        { text: "MONSTER", x: 120, y: 284, rot: Math.PI / 2, big: true },
-        { text: "FOUNTAIN", x: 520, y: 438 },
-      ],
+      spawnPads: {
+        T:  [
+          { x: 166, y: 558 }, { x: 202, y: 550 }, { x: 238, y: 562 },
+          { x: 274, y: 550 }, { x: 310, y: 558 },
+        ],
+        CT: [
+          { x: 364, y: 66 }, { x: 404, y: 60 }, { x: 444, y: 66 },
+          { x: 382, y: 96 }, { x: 426, y: 96 },
+        ],
+      },
       nodes: {
-        tSpawn:    { x: 360, y: 518 },
-        ctSpawn:   { x: 304, y: 114 },
-        aMain:     { x: 604, y: 386 },
-        aApproach: { x: 608, y: 244 },
-        aSite:     { x: 518, y: 102 },
-        midTop:    { x: 344, y: 416 },
-        mid:       { x: 344, y: 266 },
-        connA:     { x: 488, y: 212 },
-        connB:     { x: 234, y: 120 },
-        bMain:     { x: 122, y: 382 },
-        bApproach: { x: 122, y: 244 },
-        bSite:     { x: 146, y: 102 },
+        tSpawn:    { x: 238, y: 558 },
+        tLeft:     { x: 144, y: 486 },
+        bMain:     { x: 142, y: 362 },
+        bApproach: { x: 142, y: 236 },
+        bSite:     { x: 162, y: 106 },
+        connB:     { x: 296, y: 144 },
+        ruins:     { x: 296, y: 84  },
+        ctSpawn:   { x: 404, y: 81  },
+        midTop:    { x: 378, y: 444 },
+        mid:       { x: 378, y: 318 },
+        midElbow:  { x: 424, y: 282 },
+        arch:      { x: 468, y: 196 },
+        connA:     { x: 510, y: 90  },
+        aSite:     { x: 580, y: 160 },
+        aApproach: { x: 526, y: 266 },
+        secMid:    { x: 518, y: 416 },
+        aMain:     { x: 636, y: 356 },
+        balcony:   { x: 626, y: 234 },
+      },
+      routes: {
+        T_A:     ["midTop", "secMid", "aMain", "balcony", "aSite"],
+        T_B:     ["tLeft", "bMain", "bApproach", "bSite"],
+        T_MID_A: ["midTop", "mid", "midElbow", "arch", "aSite"],
+        T_MID_B: ["midTop", "mid", "midElbow", "arch", "ctSpawn", "ruins", "bSite"],
+        T_LURK:  ["midTop", "secMid", "aApproach", "aSite"],
+        CT_A:    ["connA", "aSite"],
+        CT_LONG: ["ctSpawn", "arch"],
+        CT_MID:  ["ctSpawn", "arch", "midElbow", "mid"],
+        CT_B:    ["ruins", "connB", "bSite"],
+        CT_CAT:  ["connA", "aSite", "aApproach"],
       },
       awpPerches: {
-        T:  [{ x: 606, y: 348 }, { x: 344, y: 356 }, { x: 122, y: 332 }],
-        CT: [{ x: 548, y: 120 }, { x: 340, y: 168 }, { x: 186, y: 122 }],
+        T:  [{ x: 378, y: 438 }, { x: 142, y: 344 }, { x: 518, y: 416 }],
+        CT: [{ x: 458, y: 164 }, { x: 298, y: 146 }, { x: 646, y: 192 }],
       },
       smokes: {
-        A:   { x: 448, y: 120 },
-        MID: { x: 344, y: 224 },
-        B:   { x: 204, y: 120 },
+        A:   { x: 530, y: 112 },
+        MID: { x: 448, y: 224 },
+        B:   { x: 274, y: 146 },
       },
+      callouts: [
+        { x: 142, y: 344, text: "BANANA", rot: -Math.PI / 2, big: true },
+        { x: 198, y: 56,  text: "COFFINS" },
+        { x: 294, y: 74,  text: "RUINS" },
+        { x: 312, y: 152, text: "CT" },
+        { x: 378, y: 356, text: "MID", rot: Math.PI / 2, big: true },
+        { x: 468, y: 194, text: "ARCH", rot: Math.PI / 2 },
+        { x: 510, y: 74,  text: "LIBRARY" },
+        { x: 582, y: 74,  text: "MOTO" },
+        { x: 662, y: 112, text: "GRAVEYARD", rot: Math.PI / 2 },
+        { x: 662, y: 204, text: "PIT" },
+        { x: 524, y: 266, text: "SHORT" },
+        { x: 534, y: 346, text: "BOILER" },
+        { x: 516, y: 418, text: "2ND MID" },
+        { x: 638, y: 356, text: "A APTS", rot: Math.PI / 2 },
+      ],
     },
   };
+  MAPS.dust = MAPS.dust2;
+  MAPS.overpass = MAPS.inferno;
 
   /* ---------- Geometry & Collision Helpers ---------- */
 
@@ -423,84 +642,234 @@
     return a + diff * t;
   }
 
-  function routeForSinglePlayer(side, lane, nodes) {
-    const P = (n, r = 10) => jitter(nodes[n], r);
+  function resolveRouteKeys(mapDef, routeKey, jitterEnd = 10) {
+    const keys = (mapDef.routes && mapDef.routes[routeKey]) || [];
+    return keys.map((k, idx) => {
+      const pt = mapDef.nodes[k];
+      if (!pt) return null;
+      return jitter(pt, idx === keys.length - 1 ? jitterEnd : 5);
+    }).filter(Boolean);
+  }
+
+  function routeForSinglePlayer(side, lane, mapDef) {
     if (side === "T") {
-      if (lane === "A") return [P("aMain"), P("aApproach"), P("aSite", 14)];
-      if (lane === "B") return [P("bMain"), P("bApproach"), P("bSite", 14)];
-      if (lane === "MID") return [P("midTop"), P("mid"), P("connA"), P("aSite", 14)];
-      return [P("bMain"), P("bApproach"), P("bSite", 16)];
+      if (lane === "A") return resolveRouteKeys(mapDef, "T_A", 14);
+      if (lane === "B") return resolveRouteKeys(mapDef, "T_B", 14);
+      if (lane === "MID") return resolveRouteKeys(mapDef, "T_MID_A", 14);
+      return resolveRouteKeys(mapDef, "T_LURK", 12);
     } else {
-      if (lane === "A") return [P("connA", 8), P("aSite", 16)];
-      if (lane === "B") return [P("connB", 8), P("bSite", 16)];
-      if (lane === "MID") return [P("connB", 8), P("mid", 14)];
-      return [P("connA", 8), P("aApproach", 14)];
+      if (lane === "A") return resolveRouteKeys(mapDef, "CT_A", 14);
+      if (lane === "B") return resolveRouteKeys(mapDef, "CT_B", 14);
+      if (lane === "MID") return resolveRouteKeys(mapDef, "CT_MID", 10);
+      return resolveRouteKeys(mapDef, "CT_LONG", 12);
     }
   }
 
-  function routeForTeamAttacker(tactic, idx, nodes) {
-    const P = (n, r = 10) => jitter(nodes[n], r);
-    if (tactic === "fast_a") return [P("aMain"), P("aApproach"), P("aSite", 16)];
-    if (tactic === "b_split") {
-      if (idx < 3) return [P("bMain"), P("bApproach"), P("bSite", 16)];
-      return [P("midTop"), P("mid"), P("connB"), P("bSite", 16)];
-    }
+  function routeForTeamAttacker(tactic, idx, mapDef) {
+    if (tactic === "fast_a") return resolveRouteKeys(mapDef, idx < 3 ? "T_A" : "T_MID_A", 14);
+    if (tactic === "b_split") return resolveRouteKeys(mapDef, idx < 3 ? "T_B" : "T_MID_B", 14);
     if (tactic === "mid_default") {
-      if (idx < 2) return [P("aMain"), P("aApproach"), P("aSite", 16)];
-      if (idx < 4) return [P("midTop"), P("mid"), P("connA"), P("aSite", 16)];
-      return [P("bMain"), P("bApproach"), P("bSite", 16)];
+      if (idx < 2) return resolveRouteKeys(mapDef, "T_A", 14);
+      if (idx < 4) return resolveRouteKeys(mapDef, "T_MID_A", 14);
+      return resolveRouteKeys(mapDef, "T_B", 14);
     }
     if (tactic === "fake_a_b") {
-      if (idx === 4) return [P("aMain"), P("aApproach"), P("mid"), P("connB"), P("bSite", 16)];
-      return [P("bMain"), P("bApproach"), P("bSite", 16)];
+      if (idx === 4) return resolveRouteKeys(mapDef, "T_LURK", 12);
+      return resolveRouteKeys(mapDef, "T_B", 14);
     }
-    return [P("bMain", 8), P("bApproach", 8), P("bSite", 16)];
+    return resolveRouteKeys(mapDef, "T_B", 12);
   }
 
-  function routeForTeamDefender(tactic, idx, nodes) {
-    const P = (n, r = 12) => jitter(nodes[n], r);
+  function routeForTeamDefender(tactic, idx, mapDef) {
     if (tactic === "stack_a") {
-      if (idx < 3) return [P("connA", 8), P("aSite", 16)];
-      if (idx === 3) return [P("connB", 8), P("mid", 14)];
-      return [P("connB", 8), P("bSite", 16)];
+      if (idx < 2) return resolveRouteKeys(mapDef, "CT_A", 14);
+      if (idx === 2) return resolveRouteKeys(mapDef, "CT_LONG", 12);
+      if (idx === 3) return resolveRouteKeys(mapDef, "CT_MID", 10);
+      return resolveRouteKeys(mapDef, "CT_B", 14);
     }
     if (tactic === "stack_b") {
-      if (idx < 3) return [P("connB", 8), P("bSite", 16)];
-      if (idx === 3) return [P("connB", 8), P("mid", 14)];
-      return [P("connA", 8), P("aSite", 16)];
+      if (idx < 3) return resolveRouteKeys(mapDef, "CT_B", 14);
+      if (idx === 3) return resolveRouteKeys(mapDef, "CT_MID", 10);
+      return resolveRouteKeys(mapDef, "CT_A", 14);
     }
     if (tactic === "agg_mid") {
-      if (idx === 0) return [P("connA", 8), P("aSite", 14)];
-      if (idx === 1 || idx === 2) return [P("connB", 8), P("mid", 14), P("midTop", 14)];
-      if (idx === 3) return [P("connA", 8), P("aApproach", 14)];
-      return [P("connB", 8), P("bSite", 14)];
+      if (idx === 0) return resolveRouteKeys(mapDef, "CT_A", 14);
+      if (idx === 1 || idx === 2) return resolveRouteKeys(mapDef, "CT_MID", 12);
+      if (idx === 3) return resolveRouteKeys(mapDef, "CT_CAT", 12);
+      return resolveRouteKeys(mapDef, "CT_B", 14);
     }
     if (tactic === "retake") {
-      if (idx < 2) return [P("connA", 10), P("aSite", 18)];
-      if (idx === 2) return [P("ctSpawn", 14)];
-      return [P("connB", 10), P("bSite", 18)];
+      if (idx < 2) return resolveRouteKeys(mapDef, "CT_A", 16);
+      if (idx === 2) return [jitter(mapDef.nodes.ctSpawn, 12)];
+      return resolveRouteKeys(mapDef, "CT_B", 16);
     }
-    if (idx < 2) return [P("connA", 8), P("aSite", 16)];
-    if (idx === 2) return [P("connB", 8), P("mid", 14)];
-    return [P("connB", 8), P("bSite", 16)];
+    if (idx < 2) return resolveRouteKeys(mapDef, "CT_A", 14);
+    if (idx === 2) return resolveRouteKeys(mapDef, "CT_MID", 10);
+    return resolveRouteKeys(mapDef, "CT_B", 14);
   }
 
   function corridorRouteToPoint(agent, targetPt, siteKey, nodes) {
     const conn = siteKey === "A" ? nodes.connA : nodes.connB;
     const approach = siteKey === "A" ? nodes.aApproach : nodes.bApproach;
     if (Math.abs(agent.x - targetPt.x) > 190 && agent.y < 240) {
-      return [jitter(nodes.ctSpawn, 10), jitter(conn, 8), { x: targetPt.x, y: targetPt.y }];
+      return [jitter(nodes.ctSpawn, 8), jitter(conn, 6), { x: targetPt.x, y: targetPt.y }];
     }
     if (agent.y > 320) {
-      return [jitter(approach, 10), { x: targetPt.x, y: targetPt.y }];
+      return [jitter(approach, 8), { x: targetPt.x, y: targetPt.y }];
     }
     if (Math.abs(agent.x - targetPt.x) > 140) {
-      return [jitter(conn, 8), { x: targetPt.x, y: targetPt.y }];
+      return [jitter(conn, 6), { x: targetPt.x, y: targetPt.y }];
     }
     return [{ x: targetPt.x, y: targetPt.y }];
   }
 
-  /* ---------- Pre-Baked SimpleRadar Offscreen Renderer ---------- */
+  /* ---------- Pre-Baked Realistic Orthographic CS2 Map Renderer ---------- */
+
+  function drawDetailedRoof(c, b, th, isBackdrop) {
+    c.save();
+    c.globalAlpha = isBackdrop ? 0.56 : 1;
+
+    if (b.roof === "terracotta") {
+      // Classic Italian pitched clay-tile roof (Inferno)
+      const grad = c.createLinearGradient(b.x, b.y, b.x + b.w, b.y + b.h);
+      grad.addColorStop(0, "#9A523E");
+      grad.addColorStop(0.5, "#824232");
+      grad.addColorStop(1, "#633024");
+      c.fillStyle = grad;
+      c.fillRect(b.x, b.y, b.w, b.h);
+
+      const verticalRidge = b.ridge === "v" || (b.ridge !== "h" && b.h > b.w);
+      c.fillStyle = "rgba(0, 0, 0, 0.22)";
+      if (verticalRidge) c.fillRect(b.x + b.w * 0.5, b.y, b.w * 0.5, b.h);
+      else c.fillRect(b.x, b.y + b.h * 0.5, b.w, b.h * 0.5);
+
+      c.strokeStyle = "rgba(38, 16, 10, 0.24)";
+      c.lineWidth = 1;
+      if (verticalRidge) {
+        for (let ty = b.y + 5; ty < b.y + b.h - 2; ty += 5.5) {
+          c.beginPath(); c.moveTo(b.x + 2, ty); c.lineTo(b.x + b.w - 2, ty); c.stroke();
+        }
+      } else {
+        for (let tx = b.x + 5; tx < b.x + b.w - 2; tx += 5.5) {
+          c.beginPath(); c.moveTo(tx, b.y + 2); c.lineTo(tx, b.y + b.h - 2); c.stroke();
+        }
+      }
+
+      c.strokeStyle = "#B66B53";
+      c.lineWidth = 3;
+      c.beginPath();
+      if (verticalRidge) {
+        c.moveTo(b.x + b.w * 0.5, b.y + 2);
+        c.lineTo(b.x + b.w * 0.5, b.y + b.h - 2);
+      } else {
+        c.moveTo(b.x + 2, b.y + b.h * 0.5);
+        c.lineTo(b.x + b.w - 2, b.y + b.h * 0.5);
+      }
+      c.stroke();
+
+      if (b.chimney && b.w > 48 && b.h > 48) {
+        const cx = b.x + b.w * 0.3;
+        const cy = b.y + b.h * 0.28;
+        c.fillStyle = "rgba(0,0,0,0.3)"; c.fillRect(cx + 3, cy + 3, 12, 12);
+        c.fillStyle = "#C9BEA9"; c.fillRect(cx, cy, 12, 12);
+        c.fillStyle = "#241E1C"; c.fillRect(cx + 3, cy + 3, 6, 6);
+      }
+    } else if (b.roof === "tin") {
+      c.fillStyle = "#4E555E";
+      c.fillRect(b.x, b.y, b.w, b.h);
+      c.strokeStyle = "rgba(255,255,255,0.09)";
+      c.lineWidth = 1.4;
+      for (let ry = b.y + 4; ry < b.y + b.h - 2; ry += 5) {
+        c.beginPath(); c.moveTo(b.x + 2, ry); c.lineTo(b.x + b.w - 2, ry); c.stroke();
+      }
+      c.fillStyle = "rgba(130, 74, 42, 0.22)";
+      c.fillRect(b.x + 4, b.y + 4, b.w * 0.4, b.h * 0.5);
+    } else if (b.roof === "parapet") {
+      c.fillStyle = th.parapet;
+      c.fillRect(b.x, b.y, b.w, b.h);
+      c.strokeStyle = "rgba(42, 34, 24, 0.45)";
+      c.lineWidth = 1.5;
+      c.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
+    } else {
+      // North African Sandstone (Dust II) or Moroccan Stucco (Mirage) roof with thick stone parapet + recessed terrace
+      const grad = c.createLinearGradient(b.x, b.y, b.x + b.w, b.y + b.h);
+      grad.addColorStop(0, b.roof === "stucco" ? "#846A54" : "#706556");
+      grad.addColorStop(1, b.roof === "stucco" ? "#604C3C" : "#4E463C");
+      c.fillStyle = grad;
+      c.fillRect(b.x, b.y, b.w, b.h);
+
+      if (b.w >= 34 && b.h >= 34) {
+        c.fillStyle = th.parapet;
+        c.fillRect(b.x, b.y, b.w, 5);
+        c.fillRect(b.x, b.y, 5, b.h);
+        c.fillStyle = "rgba(38, 30, 22, 0.55)";
+        c.fillRect(b.x, b.y + b.h - 5, b.w, 5);
+        c.fillRect(b.x + b.w - 5, b.y, 5, b.h);
+
+        c.fillStyle = "rgba(18, 15, 12, 0.24)";
+        c.fillRect(b.x + 5, b.y + 5, b.w - 10, 7);
+        c.fillRect(b.x + 5, b.y + 5, 7, b.h - 10);
+      }
+
+      if (b.w > 96) {
+        c.fillStyle = th.parapet;
+        c.fillRect(b.x + b.w * 0.52, b.y + 4, 4, b.h - 8);
+      }
+
+      if (b.rafters && b.w > 60 && b.h > 40) {
+        c.strokeStyle = "rgba(56, 38, 22, 0.65)";
+        c.lineWidth = 2.2;
+        const rx = b.x + 12, ry = b.y + 12, rw = Math.min(46, b.w - 24), rh = Math.min(34, b.h - 24);
+        for (let sx = rx; sx <= rx + rw; sx += 7) {
+          c.beginPath(); c.moveTo(sx, ry); c.lineTo(sx, ry + rh); c.stroke();
+        }
+      }
+
+      if (b.dome && b.w >= 64 && b.h >= 46) {
+        const dx = b.x + b.w * 0.72;
+        const dy = b.y + b.h * 0.52;
+        const dr = Math.min(20, b.w * 0.2, b.h * 0.34);
+        c.fillStyle = "rgba(15, 12, 10, 0.35)";
+        c.beginPath(); c.arc(dx + 4, dy + 4, dr, 0, Math.PI * 2); c.fill();
+        const dg = c.createRadialGradient(dx - dr * 0.35, dy - dr * 0.35, 2, dx, dy, dr);
+        dg.addColorStop(0, "#DFD3BE");
+        dg.addColorStop(0.55, "#B5A58B");
+        dg.addColorStop(1, "#6C604E");
+        c.fillStyle = dg;
+        c.beginPath(); c.arc(dx, dy, dr, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = "rgba(42, 34, 24, 0.45)";
+        c.lineWidth = 1.2;
+        c.stroke();
+      }
+
+      if (b.awning && b.w >= 60) {
+        const ax = b.x + 10, ay = b.y + b.h - 30, aw = Math.min(42, b.w - 20), ah = 18;
+        c.fillStyle = "rgba(0,0,0,0.3)"; c.fillRect(ax + 3, ay + 3, aw, ah);
+        c.fillStyle = b.awning; c.fillRect(ax, ay, aw, ah);
+        c.strokeStyle = "rgba(255,255,255,0.28)";
+        c.lineWidth = 2;
+        for (let sx = ax + 5; sx < ax + aw - 2; sx += 8) {
+          c.beginPath(); c.moveTo(sx, ay); c.lineTo(sx, ay + ah); c.stroke();
+        }
+      }
+    }
+
+    if (b.ac && b.w >= 54 && b.h >= 42) {
+      const ux = b.x + 14;
+      const uy = b.y + 14;
+      c.fillStyle = "rgba(0,0,0,0.35)"; c.fillRect(ux + 3, uy + 3, 18, 14);
+      c.fillStyle = "#B7B3AA"; c.fillRect(ux, uy, 18, 14);
+      c.strokeStyle = "#484540"; c.lineWidth = 1; c.strokeRect(ux, uy, 18, 14);
+      c.fillStyle = "#2E3034";
+      c.beginPath(); c.arc(ux + 9, uy + 7, 4.5, 0, Math.PI * 2); c.fill();
+    }
+
+    c.strokeStyle = isBackdrop ? "rgba(218, 206, 186, 0.25)" : "rgba(244, 236, 222, 0.72)";
+    c.lineWidth = isBackdrop ? 1 : 1.6;
+    c.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+
+    c.restore();
+  }
 
   function bakeSimpleRadarCanvas(mapDef, dpr) {
     if (typeof document === "undefined") return null;
@@ -512,195 +881,366 @@
 
     const th = mapDef.theme;
 
-    // 1. Pitch-black textured void outside the map silhouette (matches Dust2 SimpleRadar!)
-    c.fillStyle = "#08090C";
+    // 1. Atmospheric Outer Terrain Backdrop + Surrounding Cityscape Roofs
+    const bgGrad = c.createRadialGradient(W * 0.5, H * 0.5, 160, W * 0.5, H * 0.5, 480);
+    bgGrad.addColorStop(0, "#1E2024");
+    bgGrad.addColorStop(1, th.voidBg);
+    c.fillStyle = bgGrad;
     c.fillRect(0, 0, W, H);
-    c.strokeStyle = "rgba(255, 255, 255, 0.025)";
-    c.lineWidth = 1;
-    for (let y = 0; y < H; y += 4) {
-      c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
-    }
 
-    // 2. Unified Crisp White Outer Perimeter Wall around the entire irregular map silhouette
-    c.fillStyle = "#ECE9E0";
-    mapDef.rooms.forEach((r) => c.fillRect(r.x - 2.5, r.y - 2.5, r.w + 5, r.h + 5));
+    (mapDef.backdropBuildings || []).forEach((bb) => {
+      drawDetailedRoof(c, bb, th, true);
+    });
 
-    // 3. Textured Playable Ground / Streets / Indoor Tunnels
+    // 2. Thick Exterior Stone/Stucco Compound Perimeter Wall + Exterior Drop Shadow
+    c.fillStyle = "rgba(0, 0, 0, 0.55)";
+    mapDef.rooms.forEach((r) => c.fillRect(r.x + 4, r.y + 5, r.w + 4, r.h + 4));
+    c.fillStyle = th.outerWall;
+    mapDef.rooms.forEach((r) => c.fillRect(r.x - 4, r.y - 4, r.w + 8, r.h + 8));
+
+    // 3. Textured Playable Ground, Cobblestones, Sand, Elevated Decks & Indoor Cutaways
     mapDef.rooms.forEach((r) => {
-      c.fillStyle = r.tone === "indoor" ? th.indoor : r.tone === "plaza" ? th.plaza : th.ground;
+      if (r.tone === "indoor") c.fillStyle = th.indoor;
+      else if (r.tone === "plaza") c.fillStyle = th.plaza;
+      else if (r.tone === "dirt") c.fillStyle = th.dirt;
+      else if (r.tone === "elevated") c.fillStyle = th.elevated;
+      else c.fillStyle = th.ground;
       c.fillRect(r.x, r.y, r.w, r.h);
     });
 
-    // Subtle procedural concrete/sandstone micro-grain across playable rooms
     c.save();
     c.beginPath();
     mapDef.rooms.forEach((r) => c.rect(r.x, r.y, r.w, r.h));
     c.clip();
-    let seed = 1337;
-    const nextR = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-    for (let i = 0; i < 1600; i++) {
-      const gx = nextR() * W;
-      const gy = nextR() * H;
-      const sz = 1 + nextR() * 2.5;
-      c.fillStyle = nextR() > 0.5 ? "rgba(255, 252, 244, 0.14)" : "rgba(42, 38, 32, 0.10)";
-      c.fillRect(gx, gy, sz, sz);
+
+    // Flagstone / Cobblestone paving grid
+    c.strokeStyle = mapDef.style === "inferno" ? "rgba(62, 54, 44, 0.14)" : "rgba(92, 78, 56, 0.10)";
+    c.lineWidth = 1;
+    const tileStep = mapDef.style === "inferno" ? 16 : 22;
+    for (let x = 0; x < W; x += tileStep) {
+      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke();
+    }
+    for (let y = 0; y < H; y += tileStep) {
+      c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
     }
 
-    // 4. Realistic Diagonal Sun Shadows cast by buildings onto the sunlit streets!
-    c.fillStyle = th.shadow;
+    // Seeded multi-tone sandstone / pebble / dust drift texture
+    let seed = mapDef.style === "dust2" ? 1337 : mapDef.style === "mirage" ? 4242 : 7777;
+    const nextR = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    for (let i = 0; i < 2400; i++) {
+      const gx = nextR() * W;
+      const gy = nextR() * H;
+      const sz = 1 + nextR() * 2.8;
+      c.fillStyle = nextR() > 0.52 ? "rgba(255, 249, 234, 0.16)" : "rgba(54, 44, 32, 0.11)";
+      c.fillRect(gx, gy, sz, sz);
+    }
+    for (let i = 0; i < 55; i++) {
+      const px = 60 + nextR() * (W - 120);
+      const py = 40 + nextR() * (H - 80);
+      const pr = 14 + nextR() * 26;
+      const pg = c.createRadialGradient(px, py, 2, px, py, pr);
+      pg.addColorStop(0, nextR() > 0.5 ? "rgba(138, 114, 82, 0.14)" : "rgba(246, 236, 212, 0.12)");
+      pg.addColorStop(1, "rgba(0, 0, 0, 0)");
+      c.fillStyle = pg;
+      c.beginPath(); c.arc(px, py, pr, 0, Math.PI * 2); c.fill();
+    }
+
+    // Unified seamless indoor cutaway shading (zero overlapping internal seam boxes!)
+    const indoorRooms = mapDef.rooms.filter((r) => r.tone === "indoor");
+    c.fillStyle = "rgba(24, 28, 36, 0.50)";
+    indoorRooms.forEach((r) => c.fillRect(r.x - 2, r.y - 2, r.w + 4, r.h + 4));
+    c.fillStyle = th.indoor;
+    indoorRooms.forEach((r) => c.fillRect(r.x, r.y, r.w, r.h));
+    c.save();
+    c.beginPath();
+    indoorRooms.forEach((r) => c.rect(r.x, r.y, r.w, r.h));
+    c.clip();
+    c.fillStyle = "rgba(18, 22, 30, 0.16)";
+    c.fillRect(0, 0, W, H);
+    c.strokeStyle = "rgba(255, 255, 255, 0.06)";
+    c.lineWidth = 1;
+    for (let ix = 0; ix < W; ix += 18) { c.beginPath(); c.moveTo(ix, 0); c.lineTo(ix, H); c.stroke(); }
+    for (let iy = 0; iy < H; iy += 18) { c.beginPath(); c.moveTo(0, iy); c.lineTo(W, iy); c.stroke(); }
+    c.restore();
+
+    // Elevated deck curb bevels (unified sunlit ledge)
+    mapDef.rooms.filter((r) => r.tone === "elevated").forEach((r) => {
+      c.strokeStyle = "rgba(255, 250, 238, 0.45)";
+      c.lineWidth = 1.5;
+      c.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+      c.fillStyle = "rgba(24, 20, 16, 0.14)";
+      c.fillRect(r.x + 2, r.y + r.h - 2, r.w, 3);
+      c.fillRect(r.x + r.w - 2, r.y + 2, 3, r.h);
+    });
+
+    // 4. Directional Southeast Sunlight Cast Shadows + Wall-Base Ambient Occlusion
     mapDef.buildings.forEach((b) => {
+      c.fillStyle = th.shadow;
       c.beginPath();
       c.moveTo(b.x + b.w, b.y);
-      c.lineTo(b.x + b.w + 18, b.y + 18);
-      c.lineTo(b.x + b.w + 18, b.y + b.h + 18);
-      c.lineTo(b.x + 18, b.y + b.h + 18);
+      c.lineTo(b.x + b.w + 16, b.y + 15);
+      c.lineTo(b.x + b.w + 16, b.y + b.h + 15);
+      c.lineTo(b.x + 16, b.y + b.h + 15);
       c.lineTo(b.x, b.y + b.h);
       c.closePath();
       c.fill();
+      c.fillStyle = "rgba(16, 14, 12, 0.24)";
+      c.fillRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6);
     });
 
-    // 5. Stairs & Ramps (parallel step treads)
+    // 5. Realistic Shaded Stairs & Concrete Ramps
     (mapDef.stairs || []).forEach((st) => {
-      c.fillStyle = "rgba(35, 38, 46, 0.22)";
+      c.fillStyle = "rgba(44, 38, 32, 0.22)";
       c.fillRect(st.x, st.y, st.w, st.h);
-      c.strokeStyle = "rgba(28, 30, 36, 0.55)";
-      c.lineWidth = 1.5;
       if (st.dir === "h") {
-        for (let sy = st.y + 4; sy < st.y + st.h; sy += 5) {
+        const count = Math.max(3, Math.floor(st.h / 5.5));
+        const step = st.h / count;
+        for (let i = 0; i < count; i++) {
+          const sy = st.y + i * step;
+          c.fillStyle = i % 2 === 0 ? "rgba(242, 236, 224, 0.35)" : "rgba(56, 48, 40, 0.22)";
+          c.fillRect(st.x + 1, sy, st.w - 2, step);
+          c.strokeStyle = "rgba(32, 28, 24, 0.55)";
+          c.lineWidth = 1.2;
           c.beginPath(); c.moveTo(st.x, sy); c.lineTo(st.x + st.w, sy); c.stroke();
         }
       } else {
-        for (let sx = st.x + 4; sx < st.x + st.w; sx += 5) {
+        const count = Math.max(3, Math.floor(st.w / 5.5));
+        const step = st.w / count;
+        for (let i = 0; i < count; i++) {
+          const sx = st.x + i * step;
+          c.fillStyle = i % 2 === 0 ? "rgba(242, 236, 224, 0.35)" : "rgba(56, 48, 40, 0.22)";
+          c.fillRect(sx, st.y + 1, step, st.h - 2);
+          c.strokeStyle = "rgba(32, 28, 24, 0.55)";
+          c.lineWidth = 1.2;
           c.beginPath(); c.moveTo(sx, st.y); c.lineTo(sx, st.y + st.h); c.stroke();
         }
       }
-      c.strokeStyle = "rgba(235, 232, 224, 0.5)";
+      c.strokeStyle = "rgba(44, 38, 32, 0.55)";
+      c.lineWidth = 1.4;
       c.strokeRect(st.x, st.y, st.w, st.h);
     });
 
-    // 6. Green CT & T Spawn Buy Zones with Iconic Circular Emblems!
+    // 6. Subtle Buy-Zone Chalk Outlines & Embedded CT/T Ground Crests
     Object.entries(mapDef.spawns).forEach(([side, sp]) => {
-      c.fillStyle = "rgba(102, 189, 86, 0.42)";
+      c.save();
+      c.fillStyle = side === "CT" ? "rgba(62, 138, 214, 0.12)" : "rgba(214, 168, 56, 0.14)";
       c.fillRect(sp.x, sp.y, sp.w, sp.h);
-      c.strokeStyle = "#8BE378";
-      c.lineWidth = 2;
+      c.setLineDash([6, 5]);
+      c.strokeStyle = side === "CT" ? "rgba(96, 174, 248, 0.65)" : "rgba(232, 192, 76, 0.68)";
+      c.lineWidth = 1.6;
       c.strokeRect(sp.x, sp.y, sp.w, sp.h);
+      c.setLineDash([]);
 
-      // Emblem medallion
-      c.beginPath();
-      c.arc(sp.cx, sp.cy, 18, 0, Math.PI * 2);
-      c.fillStyle = "#14171D";
-      c.fill();
-      c.lineWidth = 2.5;
-      c.strokeStyle = side === "CT" ? "#4EA1F5" : "#E6C149";
-      c.stroke();
-
-      c.fillStyle = side === "CT" ? "#7AC0FF" : "#F2D46B";
-      c.font = "800 11px 'Chakra Petch', sans-serif";
-      c.textAlign = "center";
-      c.textBaseline = "middle";
+      c.beginPath(); c.arc(sp.cx, sp.cy, 14, 0, Math.PI * 2);
+      c.fillStyle = "rgba(20, 22, 28, 0.45)"; c.fill();
+      c.lineWidth = 1.8; c.strokeStyle = side === "CT" ? "rgba(104, 184, 255, 0.8)" : "rgba(242, 208, 92, 0.8)"; c.stroke();
+      c.fillStyle = side === "CT" ? "#8FD0FF" : "#F5D774";
+      c.font = "800 9.5px 'Chakra Petch', sans-serif";
+      c.textAlign = "center"; c.textBaseline = "middle";
       c.fillText(side, sp.cx, sp.cy + 0.5);
+      c.restore();
     });
 
-    // 7. Red Outlined Bombsites (A & B) with Site Crate Silhouettes & Crimson Badges!
+    // 7. Authentic Spray-Painted Bomb Site Floor Boundaries (A & B)
     Object.entries(mapDef.sites).forEach(([key, box]) => {
-      c.fillStyle = "rgba(186, 44, 40, 0.28)";
+      c.save();
+      c.fillStyle = "rgba(182, 42, 38, 0.13)";
       c.fillRect(box.x, box.y, box.w, box.h);
-      c.strokeStyle = "#D43B37";
-      c.lineWidth = 2.5;
+      c.setLineDash([8, 4]);
+      c.strokeStyle = "rgba(204, 52, 46, 0.82)";
+      c.lineWidth = 2.2;
       c.strokeRect(box.x, box.y, box.w, box.h);
+      c.setLineDash([]);
+      const br = 10;
+      c.strokeStyle = "#DC3D38"; c.lineWidth = 3;
+      [[box.x, box.y, 1, 1], [box.x + box.w, box.y, -1, 1], [box.x, box.y + box.h, 1, -1], [box.x + box.w, box.y + box.h, -1, -1]].forEach(([cx, cy, sx, sy]) => {
+        c.beginPath(); c.moveTo(cx, cy + sy * br); c.lineTo(cx, cy); c.lineTo(cx + sx * br, cy); c.stroke();
+      });
+      c.restore();
     });
 
-    // 8. Doors, Cars, Crates & Landmarks
+    // 8. Angled Wooden Double Doors
     (mapDef.doors || []).forEach((dr) => {
-      c.fillStyle = "#6B4E34";
-      c.fillRect(dr.x, dr.y, dr.w, dr.h);
-      c.strokeStyle = "#1E1610";
-      c.lineWidth = 1.2;
-      c.strokeRect(dr.x, dr.y, dr.w, dr.h);
+      c.save();
+      c.translate(dr.x + dr.w / 2, dr.y + dr.h / 2);
+      if (dr.angle) c.rotate(dr.angle);
+      c.fillStyle = "rgba(0,0,0,0.35)"; c.fillRect(-dr.w / 2 + 2, -dr.h / 2 + 2, dr.w, dr.h);
+      c.fillStyle = "#7D5838"; c.fillRect(-dr.w / 2, -dr.h / 2, dr.w, dr.h);
+      c.strokeStyle = "#2E1E12"; c.lineWidth = 1.2; c.strokeRect(-dr.w / 2, -dr.h / 2, dr.w, dr.h);
+      c.restore();
     });
 
+    // 9. Realistic Top-Down Landmarks & Tactical Props
     (mapDef.props || []).forEach((pr) => {
       c.save();
-      if (pr.type === "car") {
+      if (pr.type === "carpet") {
+        c.fillStyle = "#8C2C2A";
+        c.fillRect(pr.x, pr.y, pr.w, pr.h);
+        c.strokeStyle = "#D6A856";
+        c.lineWidth = 1.5;
+        c.strokeRect(pr.x + 3, pr.y + 3, pr.w - 6, pr.h - 6);
+      } else if (pr.type === "fountain") {
+        c.fillStyle = "rgba(18, 16, 14, 0.34)";
+        c.beginPath(); c.arc(pr.x + 4, pr.y + 4, pr.r + 2, 0, Math.PI * 2); c.fill();
+        c.fillStyle = "#D8CFC0";
+        c.beginPath(); c.arc(pr.x, pr.y, pr.r, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = "#6E6558"; c.lineWidth = 1.5; c.stroke();
+        const wg = c.createRadialGradient(pr.x - 4, pr.y - 4, 2, pr.x, pr.y, pr.r - 4);
+        wg.addColorStop(0, "#7EC7D6");
+        wg.addColorStop(0.65, "#3E8FA4");
+        wg.addColorStop(1, "#255B6E");
+        c.fillStyle = wg;
+        c.beginPath(); c.arc(pr.x, pr.y, pr.r - 4.5, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = "rgba(218, 248, 255, 0.45)";
+        c.lineWidth = 1;
+        c.beginPath(); c.arc(pr.x, pr.y, pr.r - 9, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = "#E4DCCD";
+        c.beginPath(); c.arc(pr.x, pr.y, 6, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = "#6C6458"; c.stroke();
+      } else if (pr.type === "car" || pr.type === "van") {
         c.translate(pr.x + pr.w / 2, pr.y + pr.h / 2);
         c.rotate(pr.angle || 0);
-        c.fillStyle = "rgba(0,0,0,0.4)";
-        c.fillRect(-pr.w / 2 + 3, -pr.h / 2 + 3, pr.w, pr.h);
-        c.fillStyle = pr.color || "#A6B0BD";
-        c.fillRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
-        c.fillStyle = "#2A3442";
-        c.fillRect(-pr.w / 2 + 3, -pr.h / 2 + 4, pr.w - 6, pr.h * 0.28);
-        c.strokeStyle = "#1C2026";
-        c.lineWidth = 1.4;
-        c.strokeRect(-pr.w / 2, -pr.h / 2, pr.w, pr.h);
-      } else if (pr.type === "blue_bin") {
-        c.fillStyle = "rgba(0,0,0,0.35)"; c.fillRect(pr.x + 3, pr.y + 3, pr.w, pr.h);
-        c.fillStyle = "#3E6B9C"; c.fillRect(pr.x, pr.y, pr.w, pr.h);
-        c.strokeStyle = "#16293D"; c.lineWidth = 1.5; c.strokeRect(pr.x, pr.y, pr.w, pr.h);
+        const hw = pr.w / 2, hh = pr.h / 2;
+        c.fillStyle = "rgba(14, 14, 16, 0.42)";
+        if (c.roundRect) { c.beginPath(); c.roundRect(-hw + 3, -hh + 4, pr.w, pr.h, 5); c.fill(); }
+        else c.fillRect(-hw + 3, -hh + 4, pr.w, pr.h);
+        const cg = c.createLinearGradient(-hw, -hh, hw, hh);
+        cg.addColorStop(0, pr.color || "#8E99A6");
+        cg.addColorStop(1, "#495059");
+        c.fillStyle = cg;
+        if (c.roundRect) { c.beginPath(); c.roundRect(-hw, -hh, pr.w, pr.h, 4.5); c.fill(); c.strokeStyle = "#1E2228"; c.lineWidth = 1.3; c.stroke(); }
+        else { c.fillRect(-hw, -hh, pr.w, pr.h); c.strokeStyle = "#1E2228"; c.lineWidth = 1.3; c.strokeRect(-hw, -hh, pr.w, pr.h); }
+        const vertical = pr.h >= pr.w;
+        c.fillStyle = "#222C38";
+        if (vertical) {
+          c.fillRect(-hw + 3, -hh + 6, pr.w - 6, pr.h * 0.22);
+          c.fillRect(-hw + 3, hh - 9, pr.w - 6, pr.h * 0.15);
+          c.fillStyle = "rgba(255, 255, 255, 0.22)";
+          c.fillRect(-hw + 3.5, -hh + pr.h * 0.32, pr.w - 7, pr.h * 0.36);
+        } else {
+          c.fillRect(-hw + 6, -hh + 3, pr.w * 0.22, pr.h - 6);
+          c.fillRect(hw - 9, -hh + 3, pr.w * 0.15, pr.h - 6);
+          c.fillStyle = "rgba(255, 255, 255, 0.22)";
+          c.fillRect(-hw + pr.w * 0.32, -hh + 3.5, pr.w * 0.36, pr.h - 7);
+        }
+      } else if (pr.type === "container") {
+        c.fillStyle = "rgba(0,0,0,0.42)"; c.fillRect(pr.x + 4, pr.y + 4, pr.w, pr.h);
+        const cg = c.createLinearGradient(pr.x, pr.y, pr.x + pr.w, pr.y + pr.h);
+        cg.addColorStop(0, "#4B7CB0");
+        cg.addColorStop(1, "#2A4D73");
+        c.fillStyle = cg; c.fillRect(pr.x, pr.y, pr.w, pr.h);
+        c.strokeStyle = "rgba(255,255,255,0.18)"; c.lineWidth = 1.4;
+        for (let cy = pr.y + 4; cy < pr.y + pr.h - 2; cy += 4.5) {
+          c.beginPath(); c.moveTo(pr.x + 2, cy); c.lineTo(pr.x + pr.w - 2, cy); c.stroke();
+        }
+        c.strokeStyle = "#162A40"; c.lineWidth = 1.6; c.strokeRect(pr.x, pr.y, pr.w, pr.h);
+      } else if (pr.type === "milcrate") {
+        c.fillStyle = "rgba(0,0,0,0.38)"; c.fillRect(pr.x + 3, pr.y + 3, pr.w, pr.h);
+        c.fillStyle = "#5A6547"; c.fillRect(pr.x, pr.y, pr.w, pr.h);
+        c.fillStyle = "rgba(255,255,255,0.12)"; c.fillRect(pr.x + 2, pr.y + 2, pr.w - 4, pr.h * 0.4);
+        c.strokeStyle = "#2A3020"; c.lineWidth = 1.4; c.strokeRect(pr.x, pr.y, pr.w, pr.h);
+        c.strokeStyle = "#3E4730"; c.lineWidth = 1.5;
+        c.beginPath(); c.moveTo(pr.x + 4, pr.y); c.lineTo(pr.x + 4, pr.y + pr.h); c.moveTo(pr.x + pr.w - 4, pr.y); c.lineTo(pr.x + pr.w - 4, pr.y + pr.h); c.stroke();
+      } else if (pr.type === "booth") {
+        c.fillStyle = "rgba(0,0,0,0.38)"; c.fillRect(pr.x + 4, pr.y + 4, pr.w, pr.h);
+        c.fillStyle = "#5F6C75"; c.fillRect(pr.x, pr.y, pr.w, pr.h);
+        c.strokeStyle = "#CBD2D6"; c.lineWidth = 2; c.strokeRect(pr.x + 2, pr.y + 2, pr.w - 4, pr.h - 4);
+      } else if (pr.type === "awning") {
+        c.fillStyle = "rgba(0,0,0,0.3)"; c.fillRect(pr.x + 3, pr.y + 3, pr.w, pr.h);
+        c.fillStyle = pr.color || "#7B6148"; c.fillRect(pr.x, pr.y, pr.w, pr.h);
+        c.strokeStyle = "rgba(255,255,255,0.22)"; c.lineWidth = 2;
+        for (let sx = pr.x + 5; sx < pr.x + pr.w - 2; sx += 7) {
+          c.beginPath(); c.moveTo(sx, pr.y); c.lineTo(sx, pr.y + pr.h); c.stroke();
+        }
+        c.strokeStyle = "rgba(30,22,16,0.5)"; c.lineWidth = 1.2; c.strokeRect(pr.x, pr.y, pr.w, pr.h);
+      } else if (pr.type === "barrels") {
+        [[0, 0, "#506478"], [11, 4, "#8A4C3E"], [4, 12, "#626E58"]].forEach(([ox, oy, col]) => {
+          c.fillStyle = "rgba(0,0,0,0.35)"; c.beginPath(); c.arc(pr.x + ox + 2, pr.y + oy + 2, 5.5, 0, Math.PI * 2); c.fill();
+          c.fillStyle = col; c.beginPath(); c.arc(pr.x + ox, pr.y + oy, 5.5, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = "#1E2226"; c.lineWidth = 1; c.stroke();
+        });
+      } else if (pr.type === "sandbags") {
+        c.fillStyle = "rgba(0,0,0,0.32)"; c.fillRect(pr.x + 2, pr.y + 2, pr.w, pr.h);
+        for (let bx = pr.x; bx < pr.x + pr.w - 4; bx += 7) {
+          c.fillStyle = "#B8A582"; c.fillRect(bx, pr.y, 6.5, 6.5);
+          c.strokeStyle = "#63563F"; c.lineWidth = 0.8; c.strokeRect(bx, pr.y, 6.5, 6.5);
+          c.fillStyle = "#A99572"; c.fillRect(bx + 2, pr.y + 6, 6.5, 6.5);
+          c.strokeRect(bx + 2, pr.y + 6, 6.5, 6.5);
+        }
+      } else if (pr.type === "pillar") {
+        c.fillStyle = "rgba(0,0,0,0.35)"; c.beginPath(); c.arc(pr.x + 2, pr.y + 2, pr.r, 0, Math.PI * 2); c.fill();
+        c.fillStyle = "#B9AE9A"; c.beginPath(); c.arc(pr.x, pr.y, pr.r, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = "#4A4238"; c.lineWidth = 1.2; c.stroke();
+      } else if (pr.type === "palm") {
+        c.fillStyle = "rgba(18, 22, 16, 0.30)";
+        c.beginPath(); c.arc(pr.x + 5, pr.y + 5, pr.r * 0.9, 0, Math.PI * 2); c.fill();
+        for (let k = 0; k < 7; k++) {
+          const ang = (k / 7) * Math.PI * 2 + 0.3;
+          c.save(); c.translate(pr.x, pr.y); c.rotate(ang);
+          c.fillStyle = k % 2 === 0 ? "#4D733D" : "#628B4E";
+          c.beginPath(); c.ellipse(pr.r * 0.52, 0, pr.r * 0.56, pr.r * 0.19, 0, 0, Math.PI * 2); c.fill();
+          c.restore();
+        }
+        c.fillStyle = "#7EA665"; c.beginPath(); c.arc(pr.x, pr.y, 3.5, 0, Math.PI * 2); c.fill();
+      } else if (pr.type === "tree") {
+        c.fillStyle = "rgba(18, 22, 16, 0.34)";
+        c.beginPath(); c.arc(pr.x + 5, pr.y + 5, pr.r, 0, Math.PI * 2); c.fill();
+        const tg = c.createRadialGradient(pr.x - pr.r * 0.3, pr.y - pr.r * 0.3, 2, pr.x, pr.y, pr.r);
+        tg.addColorStop(0, "#75945A");
+        tg.addColorStop(0.65, "#4E6B3C");
+        tg.addColorStop(1, "#324726");
+        c.fillStyle = tg;
+        c.beginPath(); c.arc(pr.x, pr.y, pr.r, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = "rgba(28, 42, 22, 0.55)"; c.lineWidth = 1; c.stroke();
       } else {
         c.fillStyle = "rgba(0,0,0,0.38)"; c.fillRect(pr.x + 3, pr.y + 3, pr.w, pr.h);
-        c.fillStyle = "#916B43"; c.fillRect(pr.x, pr.y, pr.w, pr.h);
-        c.strokeStyle = "#3C2A18"; c.lineWidth = 1.5; c.strokeRect(pr.x, pr.y, pr.w, pr.h);
-        c.beginPath(); c.moveTo(pr.x, pr.y); c.lineTo(pr.x + pr.w, pr.y + pr.h); c.moveTo(pr.x + pr.w, pr.y); c.lineTo(pr.x, pr.y + pr.h); c.stroke();
+        const wg = c.createLinearGradient(pr.x, pr.y, pr.x + pr.w, pr.y + pr.h);
+        wg.addColorStop(0, "#A98052");
+        wg.addColorStop(1, "#7B5934");
+        c.fillStyle = wg; c.fillRect(pr.x, pr.y, pr.w, pr.h);
+        c.strokeStyle = "#3E2B16"; c.lineWidth = 1.4; c.strokeRect(pr.x, pr.y, pr.w, pr.h);
+        c.beginPath();
+        c.moveTo(pr.x + 2, pr.y + 2); c.lineTo(pr.x + pr.w - 2, pr.y + pr.h - 2);
+        c.moveTo(pr.x + pr.w - 2, pr.y + 2); c.lineTo(pr.x + 2, pr.y + pr.h - 2);
+        c.stroke();
       }
       c.restore();
     });
 
-    // Site A / B Bold Red Stencil Badges (drawn crisp above crates like the reference!)
+    // Site A / B Crisp Crimson Stencil Medallions
     Object.entries(mapDef.sites).forEach(([key, box]) => {
       c.save();
-      c.beginPath();
-      c.arc(box.cx, box.cy, 15, 0, Math.PI * 2);
-      c.fillStyle = "rgba(26, 16, 16, 0.72)";
-      c.fill();
-      c.lineWidth = 2.5;
-      c.strokeStyle = "#E03B36";
-      c.stroke();
-      c.fillStyle = "#E84843";
-      c.font = "800 20px 'Anton', Impact, sans-serif";
-      c.textAlign = "center";
-      c.textBaseline = "middle";
+      c.beginPath(); c.arc(box.cx, box.cy, 15, 0, Math.PI * 2);
+      c.fillStyle = "rgba(24, 14, 14, 0.68)"; c.fill();
+      c.lineWidth = 2.4; c.strokeStyle = "#E03B36"; c.stroke();
+      c.fillStyle = "#F25651";
+      c.font = "800 19px 'Anton', Impact, sans-serif";
+      c.textAlign = "center"; c.textBaseline = "middle";
       c.fillText(key, box.cx, box.cy + 1);
       c.restore();
     });
 
-    c.restore(); // End room clip
+    c.restore(); // End playable ground clip
 
-    // 9. Dark Corrugated Charcoal Rooftop Buildings with Crisp White Wall Outlines!
+    // 10. Solid Detailed Architectural Rooftops
     mapDef.buildings.forEach((b) => {
-      c.fillStyle = th.roof;
-      c.fillRect(b.x, b.y, b.w, b.h);
-      // Corrugated roof ribs
-      c.strokeStyle = "rgba(255, 255, 255, 0.055)";
-      c.lineWidth = 1.5;
-      for (let ry = b.y + 5; ry < b.y + b.h - 2; ry += 6) {
-        c.beginPath(); c.moveTo(b.x + 2, ry); c.lineTo(b.x + b.w - 2, ry); c.stroke();
-      }
-      // Roof section divider seam
-      if (b.w > 90) {
-        c.strokeStyle = "rgba(0, 0, 0, 0.55)";
-        c.lineWidth = 2;
-        c.beginPath(); c.moveTo(b.x + b.w * 0.52, b.y); c.lineTo(b.x + b.w * 0.52, b.y + b.h); c.stroke();
-      }
-      // Crisp bright SimpleRadar white architectural wall outline
-      c.strokeStyle = "#E6E3DA";
-      c.lineWidth = 2;
-      c.strokeRect(b.x, b.y, b.w, b.h);
+      drawDetailedRoof(c, b, th, false);
     });
 
-    // 10. Crisp Outlined SimpleRadar Callout Labels
+    // 11. Subtle Crisp CS2 Broadcast Callout Typography
     mapDef.callouts.forEach((co) => {
       c.save();
       c.translate(co.x, co.y);
       if (co.rot) c.rotate(co.rot);
-      c.font = co.big ? "800 13px 'Space Grotesk', sans-serif" : "800 10.5px 'Space Grotesk', sans-serif";
+      c.font = co.big ? "800 11.5px 'Space Grotesk', sans-serif" : "700 9.5px 'Space Grotesk', sans-serif";
       c.textAlign = "center";
       c.textBaseline = "middle";
-      c.lineWidth = 3.2;
-      c.strokeStyle = "rgba(248, 246, 240, 0.9)";
+      c.lineJoin = "round";
+      c.miterLimit = 2;
+      c.lineWidth = 3;
+      c.strokeStyle = "rgba(18, 16, 14, 0.80)";
       c.strokeText(co.text, 0, 0);
-      c.fillStyle = "#16181E";
+      c.fillStyle = "rgba(248, 244, 234, 0.92)";
       c.fillText(co.text, 0, 0);
       c.restore();
     });
@@ -971,32 +1511,33 @@
         return { route: [jitter(peekPt, 10), jitter(perch, 8)], awpStyle: "aggro_peek" };
       }
       if (ld && (ld.weapon === "smg" || ld.weapon === "pistol") && !p.isMe && side === "T") {
-        return { route: Math.random() < 0.5 ? [jitter(nodes.aMain, 8), jitter(nodes.aApproach, 8), jitter(nodes.aSite, 14)] : [jitter(nodes.bMain, 8), jitter(nodes.bApproach, 8), jitter(nodes.bSite, 14)], awpStyle: null };
+        return { route: resolveRouteKeys(this.mapDef, Math.random() < 0.5 ? "T_A" : "T_B", 14), awpStyle: null };
       }
       return { route: baseRoute, awpStyle: null };
     }
 
     _buildFriendlyRoute(p, idx) {
-      const nodes = this.mapDef.nodes;
       const myT = this.mySide === "T";
       let base;
       if (this.controlMode === "captain") {
         const tac = this.getCurrentTactic();
-        base = myT ? routeForTeamAttacker(tac, idx, nodes) : routeForTeamDefender(tac, idx, nodes);
+        base = myT ? routeForTeamAttacker(tac, idx, this.mapDef) : routeForTeamDefender(tac, idx, this.mapDef);
       } else if (this.controlMode === "joined_team") {
         base = p.isMe
-          ? routeForSinglePlayer(this.mySide, this.myLane, nodes)
-          : myT ? routeForTeamAttacker(this.iglCalledTactic, idx, nodes) : routeForTeamDefender(this.iglCalledTactic, idx, nodes);
+          ? routeForSinglePlayer(this.mySide, this.myLane, this.mapDef)
+          : myT ? routeForTeamAttacker(this.iglCalledTactic, idx, this.mapDef) : routeForTeamDefender(this.iglCalledTactic, idx, this.mapDef);
       } else {
         const lane = p.isMe ? this.myLane : !p.isPug ? this.myLane : (this.pugPlans[idx] || "MID");
-        base = routeForSinglePlayer(this.mySide, lane, nodes);
+        base = routeForSinglePlayer(this.mySide, lane, this.mapDef);
       }
       return this._weaponAwareRoute(p, idx, this.mySide, base);
     }
 
     _makeAgent(p, idx, team, side, spawnNode, routeInfo) {
       const ld = this.loadouts[p.id] || { money: 800, weapon: "pistol", armor: false, util: false };
-      const pos = jitter(spawnNode, 14);
+      const pads = this.mapDef.spawnPads && this.mapDef.spawnPads[side];
+      const pad = (pads && pads[idx % pads.length]) || spawnNode;
+      const pos = jitter(pad, 3);
       const first = routeInfo.route[0] || pos;
       const ag = {
         ...p,
@@ -1062,7 +1603,7 @@
       this.agents = [
         ...this.ctx.friendlyRoster.map((p, idx) => this._makeAgent(p, idx, "my", this.mySide, fSpawn, this._buildFriendlyRoute(p, idx))),
         ...this.ctx.enemyRoster.map((p, idx) => {
-          const base = myT ? routeForTeamDefender(oppTac, idx, nodes) : routeForTeamAttacker(oppTac, idx, nodes);
+          const base = myT ? routeForTeamDefender(oppTac, idx, this.mapDef) : routeForTeamAttacker(oppTac, idx, this.mapDef);
           return this._makeAgent(p, idx, "opp", myT ? "CT" : "T", eSpawn, this._weaponAwareRoute(p, idx, myT ? "CT" : "T", base));
         }),
       ];
