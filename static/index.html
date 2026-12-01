@@ -3,107 +3,183 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Esports Team Manager — Org Command Center</title>
-  <link rel="stylesheet" href="/style.css" />
+  <title>StrikeZone — Road to Pro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css?v=fps4" />
 </head>
 <body>
   <!-- Toast notification -->
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <!-- Onboarding / New Organization Modal -->
-  <div id="new-game-modal" class="modal hidden">
-    <div class="modal-card">
+  <!-- Title / Player Creation Modal -->
+  <div id="start-modal" class="modal hidden">
+    <div class="modal-card chamfer-lg halftone-corner">
+      <div class="modal-kicker">
+        <span class="sticker sticker-acid">STRIKEZONE // 5v5 FPS</span>
+        <span class="mono-meta">ROAD TO PRO · AGE 18</span>
+      </div>
+
+      <!-- Step 1: Clean Title Menu (if save exists) -->
+      <div id="start-menu-step" class="hidden">
+        <div class="modal-header">
+          <h1>ROAD TO PRO</h1>
+          <p class="modal-sub">You're 18 with a dream to go pro in StrikeZone. Call tactics on a live top-down map, grind solo matches, find friends to stack with, watch live pro events, and build your team.</p>
+        </div>
+        <div class="start-menu-actions">
+          <button id="btn-continue-career" class="btn btn-acid btn-lg">CONTINUE CAREER &#9658;</button>
+          <button id="btn-show-new-form" class="btn btn-ink btn-lg">START NEW JOURNEY</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Create Your 18-Year-Old Player -->
+      <div id="new-player-step">
+        <div class="modal-header">
+          <h1>CREATE YOUR PLAYER</h1>
+          <p class="modal-sub">Age 18 · Silver II · $400 savings. Pick your handle, role, and edge.</p>
+        </div>
+
+        <div class="form-single">
+          <label class="field-label">
+            <span>IN-GAME HANDLE</span>
+            <input id="input-handle" type="text" placeholder="e.g. Kairo" value="Kairo" maxlength="18" />
+          </label>
+        </div>
+
+        <div class="section-label">PREFERRED ROLE</div>
+        <div id="role-picker" class="role-picker"></div>
+
+        <div class="section-label">STARTING EDGE</div>
+        <div id="trait-picker" class="trait-picker"></div>
+
+        <div class="modal-actions">
+          <button id="btn-back-to-menu" class="btn btn-ghost hidden">&#9668; BACK</button>
+          <button id="btn-cancel-start" class="btn btn-ghost hidden">CANCEL</button>
+          <button id="btn-create-player" class="btn btn-acid">ENTER STRIKEZONE &#9658;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Found Your Team Modal -->
+  <div id="team-modal" class="modal hidden">
+    <div class="modal-card modal-card-sm chamfer-lg halftone-corner">
+      <div class="modal-kicker">
+        <span class="sticker sticker-acid">5-MAN ROSTER READY</span>
+        <span class="mono-meta">TIER 1 AMATEUR CIRCUIT</span>
+      </div>
       <div class="modal-header">
-        <h1>Esports Team Manager</h1>
-        <p class="muted">Build a multi-title esports organization from Local LANs to International Masters.</p>
+        <h1>START YOUR TEAM</h1>
+        <p class="modal-sub">Your 5-stack is locked in. Name your StrikeZone squad and enter the local circuit.</p>
       </div>
       <div class="form-grid">
-        <label>
-          <span>Organization Name</span>
-          <input id="input-org-name" type="text" placeholder="e.g. Nova Syndicate" value="Nova Syndicate" maxlength="32" />
+        <label class="field-label">
+          <span>TEAM NAME</span>
+          <input id="input-team-name" type="text" placeholder="e.g. Shibuya Five" value="Shibuya Five" maxlength="28" />
         </label>
-        <label>
-          <span>Org Tag (2-4 letters)</span>
-          <input id="input-org-tag" type="text" placeholder="e.g. NVS" value="NVS" maxlength="4" />
+        <label class="field-label">
+          <span>TAG (2–4)</span>
+          <input id="input-team-tag" type="text" placeholder="e.g. SH5" value="SH5" maxlength="4" />
         </label>
       </div>
-      <div class="section-label">Choose Starting Esport Division</div>
-      <div id="title-picker" class="title-picker"></div>
       <div class="modal-actions">
-        <button id="btn-create-org" class="btn btn-primary">Launch Organization</button>
-        <button id="btn-load-existing" class="btn btn-ghost hidden">Continue Saved Career</button>
-        <button id="btn-cancel-modal" class="btn btn-ghost hidden">Cancel</button>
+        <button id="btn-cancel-team" class="btn btn-ghost">CANCEL</button>
+        <button id="btn-confirm-team" class="btn btn-acid">REGISTER TEAM &#9658;</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Secondary Info Drawer Modal -->
+  <div id="drawer-modal" class="modal hidden">
+    <div class="modal-card modal-card-sm">
+      <div class="card-head" style="margin-bottom:14px">
+        <div id="drawer-title" class="card-title">CAREER LOG</div>
+        <button id="btn-close-drawer" class="btn btn-sm btn-ghost">CLOSE &#10005;</button>
+      </div>
+      <div id="drawer-body"></div>
     </div>
   </div>
 
   <!-- App Shell -->
   <div id="app" class="app-shell hidden">
-    <!-- Top Header -->
-    <header class="topbar">
-      <div class="org-identity">
-        <div id="org-tag-badge" class="org-badge">NVS</div>
-        <div>
-          <div id="org-name-display" class="org-name">Nova Syndicate</div>
-          <div id="org-time-display" class="org-sub">Season 1 · Week 1</div>
+    <!-- Minimal Marquee Top Bar -->
+    <header class="arcade-header">
+      <div class="marquee-main">
+        <div class="marquee-left">
+          <span id="hdr-badge" class="org-tag-stamp">18</span>
+          <div class="marquee-titles">
+            <h1 id="hdr-title" class="org-name">KAIRO</h1>
+            <div class="marquee-meta">
+              <span id="hdr-time" class="meta-chip">WK 01 · MON</span>
+              <span id="hdr-rank" class="meta-chip meta-chip-dark">SILVER II · 1160 MMR</span>
+            </div>
+          </div>
         </div>
-      </div>
 
-      <div id="division-switcher" class="division-switcher"></div>
+        <div class="marquee-right">
+          <div class="telemetry-strip">
+            <div class="tele-box">
+              <span class="tele-label">SAVINGS</span>
+              <span id="hdr-cash" class="tele-val">$400</span>
+            </div>
+            <div class="tele-box">
+              <span class="tele-label">FANS</span>
+              <span id="hdr-fans" class="tele-val tele-cobalt">12</span>
+            </div>
+          </div>
 
-      <div class="topbar-stats">
-        <div class="stat-pill">
-          <span class="pill-label">Budget</span>
-          <span id="stat-budget" class="pill-value text-emerald">$8,000</span>
+          <!-- Compact Utility Menu -->
+          <div class="dropdown-wrap">
+            <button type="button" class="btn btn-ink btn-sm" id="btn-main-menu" aria-expanded="false">
+              MENU &#9662;
+            </button>
+            <div class="dropdown-menu dropdown-menu-right hidden" id="main-menu-panel">
+              <div class="dropdown-head">PLAYER MENU</div>
+              <div class="dropdown-summary">
+                <span>Age / Potential</span>
+                <strong id="menu-age-pot" class="mono">18 · POT 92</strong>
+              </div>
+              <div class="dropdown-summary">
+                <span>Career K/D</span>
+                <strong id="menu-kd" class="mono">0.00</strong>
+              </div>
+              <div class="dropdown-summary">
+                <span>Pro Scene Hype</span>
+                <strong id="menu-hype" class="mono">5</strong>
+              </div>
+              <div class="dropdown-sep"></div>
+              <button type="button" class="dropdown-item" id="menu-open-match">Latest Match Recap</button>
+              <button type="button" class="dropdown-item" id="menu-open-journal">Career Journal &amp; Trophies</button>
+              <button type="button" class="dropdown-item" id="menu-save-career">Save Progress</button>
+              <div class="dropdown-sep"></div>
+              <button type="button" class="dropdown-item dropdown-item-danger" id="menu-new-journey">New Journey...</button>
+            </div>
+          </div>
         </div>
-        <div class="stat-pill">
-          <span class="pill-label">Payroll</span>
-          <span id="stat-payroll" class="pill-value text-amber">$1,200/wk</span>
-        </div>
-        <div class="stat-pill">
-          <span class="pill-label">Reputation</span>
-          <span id="stat-rep" class="pill-value text-cyan">12</span>
-        </div>
-        <button id="btn-open-new" class="btn btn-sm btn-ghost">New Career</button>
       </div>
     </header>
 
-    <div class="workspace">
-      <!-- Sidebar Navigation -->
-      <aside class="sidebar">
-        <nav class="nav-list">
-          <button class="nav-btn active" data-tab="overview">Overview</button>
-          <button class="nav-btn" data-tab="squad">Squad &amp; Tactics</button>
-          <button class="nav-btn" data-tab="league">League &amp; Playoffs</button>
-          <button class="nav-btn" data-tab="transfers">Transfers &amp; Rivals</button>
-          <button class="nav-btn" data-tab="academy">Academy &amp; Staff</button>
-          <button class="nav-btn" data-tab="training">Training &amp; Finances</button>
-        </nav>
+    <!-- Live Top-Down Tactical Match Arena (replaces tabs while in a live match) -->
+    <section id="match-arena" class="hidden"></section>
 
-        <div class="sidebar-card">
-          <div class="card-kicker">Active Division</div>
-          <div id="side-div-name" class="side-title">StrikeZone</div>
-          <div id="side-div-tier" class="muted small">Tier 1 · Local LAN Cup</div>
-          <div class="mini-metrics">
-            <div><span>OVR</span><strong id="side-div-ovr">52</strong></div>
-            <div><span>Chem</span><strong id="side-div-chem">58%</strong></div>
-            <div><span>W-L</span><strong id="side-div-wl">0-0</strong></div>
-          </div>
-        </div>
-      </aside>
+    <!-- Streamlined 3-Tab Navigation Rail -->
+    <nav id="main-nav" class="nav-strip" aria-label="Main Navigation">
+      <button class="nav-btn active" data-tab="home"><span class="nav-idx">01</span> HOME</button>
+      <button class="nav-btn" data-tab="friends" id="nav-friends-btn"><span class="nav-idx">02</span> FRIENDS &amp; STACK</button>
+      <button class="nav-btn" data-tab="events" id="nav-events-btn"><span class="nav-idx">03</span> LIVE EVENTS</button>
+    </nav>
 
-      <!-- Main Content Views -->
-      <main class="main-content">
-        <section id="tab-overview" class="tab-panel active"></section>
-        <section id="tab-squad" class="tab-panel"></section>
-        <section id="tab-league" class="tab-panel"></section>
-        <section id="tab-transfers" class="tab-panel"></section>
-        <section id="tab-academy" class="tab-panel"></section>
-        <section id="tab-training" class="tab-panel"></section>
-      </main>
-    </div>
+    <!-- Main Content Views -->
+    <main id="main-views" class="main-content">
+      <section id="tab-home" class="tab-panel active"></section>
+      <section id="tab-friends" class="tab-panel"></section>
+      <section id="tab-events" class="tab-panel"></section>
+    </main>
   </div>
 
-  <script src="/app.js"></script>
+  <script src="./career_local.js?v=fps4"></script>
+  <script src="./match_engine.js?v=fps4"></script>
+  <script src="./app.js?v=fps4"></script>
 </body>
 </html>

@@ -33,6 +33,29 @@ from .engine import (
     toggle_starter,
 )
 from .models import GameState
+from .pro_career import (
+    DEFAULT_CAREER_SAVE_PATH,
+    FPS_ROLES,
+    PLAYER_TRAITS,
+    ProCareerState,
+    add_friend,
+    close_career_cup,
+    create_pro_career,
+    get_career_standings,
+    load_pro_career,
+    play_career_cup_match,
+    play_practice_match,
+    play_team_matchday,
+    practice_grow,
+    remove_friend,
+    save_pro_career,
+    scout_lfg_players,
+    set_career_tactic,
+    start_career_cup,
+    start_team_from_stack,
+    toggle_friend_stack,
+    watch_live_event,
+)
 from .storage import DEFAULT_SAVE_PATH, load_game, save_game
 
 
@@ -40,13 +63,31 @@ STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
 
 class GameSession:
-    def __init__(self, save_path: Path = DEFAULT_SAVE_PATH) -> None:
+    def __init__(
+        self,
+        save_path: Path = DEFAULT_SAVE_PATH,
+        career_save_path: Path | None = None,
+    ) -> None:
         self.save_path = save_path
+        self.career_save_path = career_save_path or (
+            save_path.parent / "career_save.json"
+            if save_path != DEFAULT_SAVE_PATH
+            else DEFAULT_CAREER_SAVE_PATH
+        )
         self.state: GameState | None = load_game(save_path)
+        self.career: ProCareerState | None = load_pro_career(self.career_save_path)
 
     def metadata(self) -> dict[str, Any]:
         return {
             "titles": {k: asdict(v) for k, v in GAME_TITLES.items()},
+            "tactics": {k: asdict(v) for k, v in TACTICS.items()},
+            "tiers": {str(k): asdict(v) for k, v in TOURNAMENT_TIERS.items()},
+        }
+
+    def career_metadata(self) -> dict[str, Any]:
+        return {
+            "roles": list(FPS_ROLES),
+            "traits": PLAYER_TRAITS,
             "tactics": {k: asdict(v) for k, v in TACTICS.items()},
             "tiers": {str(k): asdict(v) for k, v in TOURNAMENT_TIERS.items()},
         }
@@ -64,6 +105,24 @@ class GameSession:
             "standings": standings,
             "meta": self.metadata(),
             "match": match,
+        }
+
+    def career_payload(
+        self,
+        message: str = "",
+        ok: bool = True,
+        match: dict[str, Any] | None = None,
+        live_event: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        return {
+            "ok": ok,
+            "message": message,
+            "has_save": self.career_save_path.exists(),
+            "career": self.career.to_dict() if self.career else None,
+            "standings": get_career_standings(self.career) if self.career else [],
+            "meta": self.career_metadata(),
+            "match": match,
+            "live_event": live_event,
         }
 
     def handle_action(self, body: dict[str, Any]) -> dict[str, Any]:
@@ -128,11 +187,62 @@ class GameSession:
             save_game(self.state, self.save_path)
         return self.payload(msg, ok=ok, match=match_dict)
 
+    def handle_career_action(self, body: dict[str, Any]) -> dict[str, Any]:
+        if not self.career:
+            return self.career_payload("No active player career. Create your player first.", ok=False)
+
+        action = body.get("action", "")
+        ok = False
+        msg = "Unknown action."
+        match_dict: dict[str, Any] | None = None
+        event_dict: dict[str, Any] | None = None
+
+        if action == "play_practice":
+            ok, msg, match_dict = play_practice_match(
+                self.career, use_stack=bool(body.get("use_stack", False))
+            )
+        elif action == "practice":
+            ok, msg = practice_grow(self.career, str(body.get("kind", "")))
+        elif action == "scout_lfg":
+            ok, msg = scout_lfg_players(self.career)
+        elif action == "add_friend":
+            ok, msg = add_friend(self.career, str(body.get("player_id", "")))
+        elif action == "toggle_stack":
+            ok, msg = toggle_friend_stack(self.career, str(body.get("friend_id", "")))
+        elif action == "remove_friend":
+            ok, msg = remove_friend(self.career, str(body.get("friend_id", "")))
+        elif action == "start_team":
+            ok, msg = start_team_from_stack(
+                self.career,
+                str(body.get("team_name", "")),
+                str(body.get("team_tag", "")),
+            )
+        elif action == "set_tactic":
+            ok, msg = set_career_tactic(self.career, str(body.get("tactic_key", "")))
+        elif action == "play_team_matchday":
+            ok, msg, match_dict = play_team_matchday(self.career)
+        elif action == "start_cup":
+            ok, msg = start_career_cup(self.career, int(body.get("tier", 1)))
+        elif action == "play_cup_match":
+            ok, msg, match_dict = play_career_cup_match(self.career)
+        elif action == "close_cup":
+            ok, msg = close_career_cup(self.career)
+        elif action == "watch_event":
+            ok, msg, event_dict = watch_live_event(
+                self.career,
+                str(body.get("event_id", "")),
+                attend_lan=bool(body.get("attend_lan", False)),
+                pick_side=str(body.get("pick_side", "a")),
+            )
+
+        if ok:
+            save_pro_career(self.career, self.career_save_path)
+        return self.career_payload(msg, ok=ok, match=match_dict, live_event=event_dict)
+
 
 def make_handler(session: GameSession):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
-            # Keep terminal quiet unless needed
             return
 
         def _send_json(self, data: dict[str, Any], status: int = HTTPStatus.OK) -> None:
@@ -164,6 +274,7 @@ def make_handler(session: GameSession):
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", f"{mime or 'application/octet-stream'}; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-cache")
             self.end_headers()
             self.wfile.write(data)
 
@@ -171,6 +282,8 @@ def make_handler(session: GameSession):
             path = self.path.split("?", 1)[0]
             if path == "/api/state":
                 self._send_json(session.payload())
+            elif path == "/api/career/state":
+                self._send_json(session.career_payload())
             elif path == "/" or path == "/index.html":
                 self._serve_static("index.html")
             else:
@@ -179,6 +292,37 @@ def make_handler(session: GameSession):
         def do_POST(self) -> None:
             path = self.path.split("?", 1)[0]
             body = self._read_json()
+
+            # New FPS Road-to-Pro Career Endpoints
+            if path == "/api/career/new":
+                session.career = create_pro_career(
+                    handle=str(body.get("handle", "Kairo")),
+                    role=str(body.get("role", "Entry")),
+                    trait=str(body.get("trait", "aim_demon")),
+                )
+                save_pro_career(session.career, session.career_save_path)
+                self._send_json(session.career_payload(f"Welcome to StrikeZone, {session.career.player.handle}!"))
+                return
+            if path == "/api/career/load":
+                loaded = load_pro_career(session.career_save_path)
+                if not loaded:
+                    self._send_json(session.career_payload("No saved career found.", ok=False))
+                else:
+                    session.career = loaded
+                    self._send_json(session.career_payload(f"Loaded {loaded.player.handle} (Day {loaded.day})."))
+                return
+            if path == "/api/career/save":
+                if not session.career:
+                    self._send_json(session.career_payload("No active career to save.", ok=False))
+                else:
+                    save_pro_career(session.career, session.career_save_path)
+                    self._send_json(session.career_payload("Career saved."))
+                return
+            if path == "/api/career/action":
+                self._send_json(session.handle_career_action(body))
+                return
+
+            # Legacy Org Manager Endpoints (preserved)
             if path == "/api/new_game":
                 org_name = str(body.get("org_name", "Neon Esports"))
                 org_tag = str(body.get("org_tag", "NEO"))
