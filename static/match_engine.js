@@ -1,20 +1,50 @@
 /* StrikeZone — SimpleRadar-Style Overhead Broadcast Map, Economy, Smart Rank-Scaled AI, AWPer Tactics & Bomb Defuses */
 (function (global) {
   const WEAPONS = {
-    pistol: { key: "pistol", name: "Sidearm", tag: "ECO",   cost: 0,    range: 175, fireCd: 0.62, dmg: [22, 32],   hsDmg: [54, 76],   killBonus: 300, power: 0  },
-    deagle: { key: "deagle", name: "Deagle",  tag: "DGL",   cost: 700,  range: 225, fireCd: 0.80, dmg: [38, 52],   hsDmg: [96, 118],  killBonus: 300, power: 6  },
-    smg:    { key: "smg",    name: "SMG",     tag: "SMG",   cost: 1200, range: 162, fireCd: 0.36, dmg: [21, 31],   hsDmg: [46, 64],   killBonus: 600, power: 8  },
-    rifle:  { key: "rifle",  name: "Rifle",   tag: "RIFLE", cost: 2700, range: 260, fireCd: 0.48, dmg: [35, 48],   hsDmg: [88, 112],  killBonus: 300, power: 15 },
-    awp:    { key: "awp",    name: "AWP",     tag: "AWP",   cost: 4750, range: 390, fireCd: 1.30, dmg: [104, 122], hsDmg: [145, 170], killBonus: 100, power: 21 },
+    pistol: {
+      key: "pistol", name: "Sidearm", tag: "ECO", cost: 0, range: 215,
+      fireCd: 0.28, mag: 12, reloadTime: 1.35,
+      dmg: 25, hsMult: 3.1, armorPen: 0.54,
+      baseSpread: 0.032, moveSpread: 0.068, recoilStep: 0.025, maxRecoil: 0.14,
+      stopToShoot: false, burstLen: [2, 4], killBonus: 300, power: 0,
+    },
+    deagle: {
+      key: "deagle", name: "Deagle", tag: "DGL", cost: 700, range: 270,
+      fireCd: 0.44, mag: 7, reloadTime: 1.55,
+      dmg: 52, hsMult: 3.4, armorPen: 0.93,
+      baseSpread: 0.015, moveSpread: 0.25, recoilStep: 0.095, maxRecoil: 0.28,
+      stopToShoot: true, burstLen: [1, 2], killBonus: 300, power: 6,
+    },
+    smg: {
+      key: "smg", name: "SMG", tag: "SMG", cost: 1200, range: 195,
+      fireCd: 0.105, mag: 30, reloadTime: 1.50,
+      dmg: 21, hsMult: 2.35, armorPen: 0.58,
+      baseSpread: 0.048, moveSpread: 0.055, recoilStep: 0.024, maxRecoil: 0.21,
+      stopToShoot: false, burstLen: [5, 9], killBonus: 600, power: 8,
+    },
+    rifle: {
+      key: "rifle", name: "Rifle", tag: "RIFLE", cost: 2700, range: 310,
+      fireCd: 0.115, mag: 30, reloadTime: 1.70,
+      dmg: 34, hsMult: 3.45, armorPen: 0.82,
+      baseSpread: 0.016, moveSpread: 0.24, recoilStep: 0.031, maxRecoil: 0.23,
+      stopToShoot: true, burstLen: [3, 6], killBonus: 300, power: 15,
+    },
+    awp: {
+      key: "awp", name: "AWP", tag: "AWP", cost: 4750, range: 430,
+      fireCd: 1.38, mag: 5, reloadTime: 2.05, scopeTime: 0.22,
+      dmg: 112, hsMult: 3.6, armorPen: 0.98,
+      baseSpread: 0.005, moveSpread: 0.36, recoilStep: 0.08, maxRecoil: 0.16,
+      stopToShoot: true, burstLen: [1, 1], killBonus: 100, power: 21,
+    },
   };
   const ARMOR_COST = 1000;
   const UTIL_COST = 600;
 
   const RANK_PROFILES = {
-    0: { label: "Bronze / Silver", reactMult: 1.48, hsBase: 0.13, aimNoise: 9,   tradeChance: 0.38, rotateDelay: 1.9,  ecoDiscipline: 0.38 },
-    1: { label: "Gold / Amateur",  reactMult: 1.18, hsBase: 0.21, aimNoise: 5,   tradeChance: 0.65, rotateDelay: 1.1,  ecoDiscipline: 0.72 },
-    2: { label: "Plat / Diamond",  reactMult: 0.96, hsBase: 0.30, aimNoise: 2.5, tradeChance: 0.85, rotateDelay: 0.55, ecoDiscipline: 0.90 },
-    3: { label: "Master+",         reactMult: 0.82, hsBase: 0.38, aimNoise: 1.2, tradeChance: 0.94, rotateDelay: 0.25, ecoDiscipline: 0.96 },
+    0: { label: "Bronze / Silver", reactMult: 1.48, hsBase: 0.13, aimNoise: 9,   tradeChance: 0.38, rotateDelay: 1.9,  ecoDiscipline: 0.38, counterStrafe: 0.40, sprayControl: 0.26, flashDodge: 0.12, utilIQ: 0.38 },
+    1: { label: "Gold / Amateur",  reactMult: 1.18, hsBase: 0.21, aimNoise: 5,   tradeChance: 0.65, rotateDelay: 1.1,  ecoDiscipline: 0.72, counterStrafe: 0.68, sprayControl: 0.52, flashDodge: 0.35, utilIQ: 0.64 },
+    2: { label: "Plat / Diamond",  reactMult: 0.96, hsBase: 0.30, aimNoise: 2.5, tradeChance: 0.85, rotateDelay: 0.55, ecoDiscipline: 0.90, counterStrafe: 0.87, sprayControl: 0.75, flashDodge: 0.58, utilIQ: 0.85 },
+    3: { label: "Master+",         reactMult: 0.82, hsBase: 0.38, aimNoise: 1.2, tradeChance: 0.94, rotateDelay: 0.25, ecoDiscipline: 0.96, counterStrafe: 0.96, sprayControl: 0.90, flashDodge: 0.78, utilIQ: 0.95 },
   };
 
   const TEAM_T_TACTICS = [
@@ -599,15 +629,107 @@
     const t = Math.max(0, Math.min(1, ((cx - x1) * dx + (cy - y1) * dy) / lenSq));
     return Math.hypot(cx - (x1 + t * dx), cy - (y1 + t * dy)) < rad;
   }
-  function hasLineOfSight(ax, ay, bx, by, buildings, smokes) {
+  function hasLineOfSight(ax, ay, bx, by, buildings, smokes, ignoreSmoke = false) {
     for (let i = 0; i < buildings.length; i++) {
       if (segmentIntersectsRect(ax, ay, bx, by, buildings[i])) return false;
     }
-    for (let i = 0; i < smokes.length; i++) {
-      const s = smokes[i];
-      if (s.scale > 0.65 && segmentHitsCircle(ax, ay, bx, by, s.x, s.y, 20 * s.scale)) return false;
+    if (!ignoreSmoke && smokes) {
+      for (let i = 0; i < smokes.length; i++) {
+        const s = smokes[i];
+        if (s.scale > 0.55 && segmentHitsCircle(ax, ay, bx, by, s.x, s.y, (s.radius || 32) * s.scale)) return false;
+      }
     }
     return true;
+  }
+
+  function rayRectDist(ox, oy, dx, dy, maxDist, r) {
+    let tmin = 0, tmax = maxDist;
+    if (Math.abs(dx) < 1e-8) {
+      if (ox < r.x || ox > r.x + r.w) return maxDist;
+    } else {
+      let t1 = (r.x - ox) / dx, t2 = (r.x + r.w - ox) / dx;
+      if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+      tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2);
+      if (tmin > tmax) return maxDist;
+    }
+    if (Math.abs(dy) < 1e-8) {
+      if (oy < r.y || oy > r.y + r.h) return maxDist;
+    } else {
+      let t1 = (r.y - oy) / dy, t2 = (r.y + r.h - oy) / dy;
+      if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+      tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2);
+      if (tmin > tmax) return maxDist;
+    }
+    return tmin >= 0 ? tmin : maxDist;
+  }
+
+  function rayCircleDist(ox, oy, dx, dy, maxDist, cx, cy, rad) {
+    const fx = ox - cx, fy = oy - cy;
+    const b = 2 * (fx * dx + fy * dy);
+    const c = fx * fx + fy * fy - rad * rad;
+    const disc = b * b - 4 * c;
+    if (disc < 0) return maxDist;
+    const sq = Math.sqrt(disc);
+    const t1 = (-b - sq) * 0.5;
+    if (t1 >= 0 && t1 < maxDist) return t1;
+    return maxDist;
+  }
+
+  function raycastLOSDist(ox, oy, ang, maxDist, buildings, smokes, ignoreSmoke = false) {
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    let best = maxDist;
+    for (let i = 0; i < buildings.length; i++) {
+      const d = rayRectDist(ox, oy, dx, dy, best, buildings[i]);
+      if (d < best) best = d;
+    }
+    if (!ignoreSmoke && smokes) {
+      for (let i = 0; i < smokes.length; i++) {
+        const s = smokes[i];
+        if (s.scale > 0.55) {
+          const d = rayCircleDist(ox, oy, dx, dy, best, s.x, s.y, (s.radius || 32) * s.scale);
+          if (d < best) best = d;
+        }
+      }
+    }
+    return best;
+  }
+
+  function computeVisionPolygon(ax, ay, angle, coneLen, halfSpread, buildings, smokes, steps = 20) {
+    const pts = [{ x: ax, y: ay }];
+    for (let i = 0; i <= steps; i++) {
+      const a = angle - halfSpread + (i / steps) * (halfSpread * 2);
+      const d = raycastLOSDist(ax, ay, a, coneLen, buildings, smokes, false);
+      pts.push({ x: ax + Math.cos(a) * d, y: ay + Math.sin(a) * d });
+    }
+    return pts;
+  }
+
+  function raycastBullet(ax, ay, ang, maxRange, shooterTeam, agents, buildings) {
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    // Bullets penetrate smoke (just like real CS!) but stop at building walls
+    const wallDist = raycastLOSDist(ax, ay, ang, maxRange, buildings, null, true);
+    let bestDist = wallDist;
+    let hitAgent = null;
+    for (let i = 0; i < agents.length; i++) {
+      const e = agents[i];
+      if (!e.alive || e.team === shooterTeam) continue;
+      const d = rayCircleDist(ax, ay, dx, dy, bestDist, e.x, e.y, 10.5);
+      if (d < bestDist) {
+        bestDist = d;
+        hitAgent = e;
+      }
+    }
+    return {
+      hitAgent,
+      dist: bestDist,
+      hitX: ax + dx * bestDist,
+      hitY: ay + dy * bestDist,
+      wallHit: !hitAgent && wallDist < maxRange - 1,
+    };
+  }
+
+  function angleDiff(a, b) {
+    return Math.abs(((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
   }
   function keepInsideMap(agent, mapDef, radius = 9) {
     agent.x = Math.max(46, Math.min(W - 46, agent.x));
@@ -1354,12 +1476,15 @@
       this.smokes = [];
       this.flashes = [];
       this.molotovs = [];
+      this.explosions = [];
       this.tracers = [];
       this.sparks = [];
       this.popups = [];
       this.deaths = [];
       this.spottedSite = null;
       this.spottedClock = 0;
+      this.armedNade = null;
+      this.fogOfWar = false;
       this.bomb = { state: "carried", x: 0, y: 0, site: null, timer: 0, maxTimer: 9.5, plantProg: 0, defuseProg: 0, defuserId: null, carrierId: null };
       this.roundClock = 0;
       this.rafId = null;
@@ -1496,6 +1621,37 @@
       this.casterLine = `${me.handle} repositions on the radar.`;
       this.cb.onFeedUpdate?.();
     }
+    armNade(type) {
+      if (this.phase !== "live") return;
+      const me = this.agents.find((a) => a.isMe && a.alive);
+      if (!me || !me.inv || (me.inv[type] || 0) <= 0) return;
+      this.armedNade = this.armedNade === type ? null : type;
+      this.cb.onUpdate?.();
+    }
+    toggleFogOfWar() {
+      this.fogOfWar = !this.fogOfWar;
+      this.draw();
+      this.cb.onUpdate?.();
+    }
+    throwNade(agent, type, tx, ty, delay = 0) {
+      if (!agent || !agent.alive || !agent.inv || (agent.inv[type] || 0) <= 0) return false;
+      const dist = Math.hypot(tx - agent.x, ty - agent.y);
+      const maxThrow = 340;
+      let fx = tx, fy = ty;
+      if (dist > maxThrow) {
+        fx = agent.x + ((tx - agent.x) / dist) * maxThrow;
+        fy = agent.y + ((ty - agent.y) / dist) * maxThrow;
+      }
+      agent.inv[type] -= 1;
+      agent.nadeCd = 1.6;
+      const dur = Math.max(0.45, Math.min(1.05, Math.hypot(fx - agent.x, fy - agent.y) / 300));
+      this.nades.push({
+        sx: agent.x, sy: agent.y, tx: fx, ty: fy,
+        t: -delay, dur, type,
+        ownerId: agent.id, ownerHandle: agent.handle, ownerTeam: agent.team, ownerSide: agent.side,
+      });
+      return true;
+    }
     setPersonalStyle(key) { this.personalStyle = key; this.cb.onUpdate?.(); }
     setSpeed(mult) { this.speed = mult; this.cb.onUpdate?.(); }
     toggleAutoPlay() {
@@ -1508,7 +1664,22 @@
       if (canvasEl) {
         canvasEl.onclick = (e) => {
           const rect = canvasEl.getBoundingClientRect();
-          this.moveMyPlayerToPoint(((e.clientX - rect.left) / rect.width) * W, ((e.clientY - rect.top) / rect.height) * H);
+          const gx = ((e.clientX - rect.left) / rect.width) * W;
+          const gy = ((e.clientY - rect.top) / rect.height) * H;
+          if (this.armedNade && this.phase === "live") {
+            const me = this.agents.find((a) => a.isMe && a.alive);
+            if (me && this.throwNade(me, this.armedNade, gx, gy, 0)) {
+              const label = { smoke: "Smoke", flash: "Flashbang", he: "HE Frag", molly: "Molotov" }[this.armedNade] || "Grenade";
+              this.casterLine = `${me.handle} throws a ${label}!`;
+              this.armedNade = null;
+              this.cb.onUpdate?.();
+              this.cb.onFeedUpdate?.();
+              return;
+            }
+            this.armedNade = null;
+            this.cb.onUpdate?.();
+          }
+          this.moveMyPlayerToPoint(gx, gy);
         };
       }
       this.draw();
@@ -1583,27 +1754,50 @@
 
     _makeAgent(p, idx, team, side, spawnNode, routeInfo) {
       const ld = this.loadouts[p.id] || { money: 800, weapon: "pistol", armor: false, util: false };
+      const w = WEAPONS[ld.weapon] || WEAPONS.pistol;
       const pads = this.mapDef.spawnPads && this.mapDef.spawnPads[side];
       const pad = (pads && pads[idx % pads.length]) || spawnNode;
       const pos = jitter(pad, 3);
       const first = routeInfo.route[0] || pos;
+      const hasUtil = Boolean(ld.util);
       const ag = {
         ...p,
         num: idx + 1,
         team,
         side,
         weapon: ld.weapon,
-        armor: ld.armor,
-        util: ld.util,
+        armor: ld.armor ? 100 : 0,
+        hasHelmet: Boolean(ld.armor),
+        util: hasUtil,
+        inv: hasUtil
+          ? { smoke: 1, flash: 1, he: 1, molly: 1 }
+          : { smoke: idx === 1 ? 1 : 0, flash: idx === 0 || idx === 2 ? 1 : 0, he: 0, molly: 0 },
         awpStyle: routeInfo.awpStyle,
         x: pos.x,
         y: pos.y,
+        vel: 0,
         angle: Math.atan2(first.y - pos.y, first.x - pos.x),
         hp: 100,
         alive: true,
+        ammo: w.mag || 30,
+        maxAmmo: w.mag || 30,
+        reloadTimer: 0,
+        recoil: 0,
+        burstCount: 0,
+        burstLimit: 4,
+        stance: "move", // "move" | "brake" | "shoot" | "strafe"
+        strafeTimer: 0,
+        strafeDir: Math.random() < 0.5 ? 1 : -1,
+        scopeTimer: 0,
+        reactTimer: 0,
+        lastTargetId: null,
+        lastShotAgo: 99,
+        nadeCd: 0.6 + Math.random() * 0.9,
+        burnTick: 0,
+        spotted: false,
         path: routeInfo.route,
         pathIdx: 0,
-        cd: 0.35 + Math.random() * 0.35 * this.aiProfile.reactMult,
+        cd: 0.15 + Math.random() * 0.25,
         muzzle: 0,
         blinded: 0,
         rotated: false,
@@ -1622,8 +1816,9 @@
         ...this.ctx.friendlyRoster.map((p, idx) => this._makeAgent(p, idx, "my", this.mySide, fSpawn, this._buildFriendlyRoute(p, idx))),
         ...this.ctx.enemyRoster.map((p, idx) => this._makeAgent(p, idx, "opp", myT ? "CT" : "T", eSpawn, { route: [], awpStyle: null })),
       ];
-      this.nades = []; this.smokes = []; this.flashes = []; this.molotovs = [];
+      this.nades = []; this.smokes = []; this.flashes = []; this.molotovs = []; this.explosions = [];
       this.tracers = []; this.sparks = []; this.popups = []; this.deaths = [];
+      this.armedNade = null;
     }
 
     startNextRound() {
@@ -1657,27 +1852,32 @@
       ];
 
       const attackers = this.agents.filter((a) => a.side === "T");
+      const defenders = this.agents.filter((a) => a.side === "CT");
       const carrier = attackers.find((a) => !a.isMe && a.weapon !== "awp") || attackers.find((a) => !a.isMe) || attackers[0];
-      this.bomb = { state: "carried", x: carrier.x, y: carrier.y, site: null, timer: 0, maxTimer: 9.5, plantProg: 0, defuseProg: 0, defuserId: null, carrierId: carrier.id };
+      this.bomb = { state: "carried", x: carrier.x, y: carrier.y, site: null, timer: 0, maxTimer: 10.5, plantProg: 0, defuseProg: 0, defuserId: null, carrierId: carrier.id };
       this.spottedSite = null;
       this.spottedClock = 0;
+      this.armedNade = null;
 
-      this.nades = []; this.smokes = []; this.flashes = []; this.molotovs = [];
+      this.nades = []; this.smokes = []; this.flashes = []; this.molotovs = []; this.explosions = [];
       this.tracers = []; this.sparks = []; this.popups = []; this.deaths = [];
       this.killfeed = [];
 
-      const utilT = attackers.filter((a) => a.util);
-      const utilCT = this.agents.filter((a) => a.side === "CT" && a.util);
-      if (utilT[0]) {
-        const smk = this.mySide === "T" && this.myLane === "B" ? this.mapDef.smokes.B : this.mapDef.smokes.MID;
-        this.nades.push({ sx: utilT[0].x, sy: utilT[0].y, tx: smk.x, ty: smk.y, t: -0.9, dur: 0.8, type: "smoke" });
+      // Opening CS Utility Protocol (Smokes, Rush-Stopper Molotovs & Opening Pop-Flashes)
+      const tSmoker = attackers.find((a) => !a.isMe && a.inv.smoke > 0);
+      if (tSmoker && Math.random() < 0.45 + this.aiProfile.utilIQ * 0.5) {
+        const smk = this.mySide === "T" && this.myLane === "B" ? this.mapDef.smokes.B : this.mySide === "T" && this.myLane === "A" ? this.mapDef.smokes.A : this.mapDef.smokes.MID;
+        if (smk) this.throwNade(tSmoker, "smoke", smk.x, smk.y, 1.0);
       }
-      if (utilT[1]) {
-        this.nades.push({ sx: utilT[1].x, sy: utilT[1].y, tx: this.mapDef.smokes.A.x, ty: this.mapDef.smokes.A.y, t: -1.35, dur: 0.75, type: "flash" });
+      const ctMolly = defenders.find((a) => !a.isMe && a.inv.molly > 0);
+      if (ctMolly && Math.random() < 0.4 + this.aiProfile.utilIQ * 0.5) {
+        const mSpot = Math.random() < 0.5 ? this.mapDef.nodes.bApproach : this.mapDef.nodes.aApproach;
+        if (mSpot) this.throwNade(ctMolly, "molly", mSpot.x, mSpot.y, 1.35);
       }
-      if (utilCT[0]) {
-        const mSpot = Math.random() < 0.5 ? this.mapDef.nodes.aApproach : this.mapDef.nodes.bApproach;
-        this.nades.push({ sx: utilCT[0].x, sy: utilCT[0].y, tx: mSpot.x, ty: mSpot.y, t: -1.5, dur: 0.85, type: "molly" });
+      const ctHe = defenders.find((a) => !a.isMe && a.inv.he > 0);
+      if (ctHe && Math.random() < 0.35 + this.aiProfile.utilIQ * 0.45) {
+        const hSpot = Math.random() < 0.5 ? this.mapDef.nodes.mid : this.mapDef.nodes.bApproach;
+        if (hSpot) this.throwNade(ctHe, "he", hSpot.x, hSpot.y, 1.8);
       }
 
       this.roundClock = 0;
@@ -1699,13 +1899,88 @@
     }
 
     _spawnSmoke(x, y) {
-      const puffs = Array.from({ length: 6 }, (_, i) => ({
-        ox: Math.cos((i / 6) * Math.PI * 2) * (10 + Math.random() * 8),
-        oy: Math.sin((i / 6) * Math.PI * 2) * (10 + Math.random() * 8),
-        r: 14 + Math.random() * 7,
+      const puffs = Array.from({ length: 7 }, (_, i) => ({
+        ox: Math.cos((i / 7) * Math.PI * 2) * (10 + Math.random() * 10),
+        oy: Math.sin((i / 7) * Math.PI * 2) * (10 + Math.random() * 10),
+        r: 15 + Math.random() * 8,
         phase: Math.random() * Math.PI * 2,
       }));
-      this.smokes.push({ x, y, scale: 0.15, puffs, life: 7.5 });
+      this.smokes.push({ x, y, radius: 33, scale: 0.18, puffs, life: 11.0 });
+
+      // Real CS mechanic: Smoke extinguishes any Molotov fire pool within radius!
+      let putOut = false;
+      this.molotovs = this.molotovs.filter((m) => {
+        if (Math.hypot(m.x - x, m.y - y) < 56) {
+          putOut = true;
+          this.flashes.push({ x: m.x, y: m.y, r: 8, life: 0.45, maxLife: 0.45, color: "#D6E4F0" });
+          return false;
+        }
+        return true;
+      });
+      if (putOut) {
+        this.casterLine = "Smoke extinguishes the Molotov fire!";
+        this.cb.onFeedUpdate?.();
+      }
+    }
+
+    _detonateNade(n) {
+      const bldgs = this.mapDef.buildings;
+      const owner = this.agents.find((a) => a.id === n.ownerId) || null;
+      if (n.type === "smoke") {
+        this._spawnSmoke(n.tx, n.ty);
+      } else if (n.type === "flash") {
+        this.flashes.push({ x: n.tx, y: n.ty, r: 8, life: 0.55, maxLife: 0.55, color: "#FFFFFF" });
+        let flashedCount = 0;
+        this.agents.forEach((a) => {
+          if (!a.alive) return;
+          const dist = Math.hypot(a.x - n.tx, a.y - n.ty);
+          if (dist > 205) return;
+          if (!hasLineOfSight(a.x, a.y, n.tx, n.ty, bldgs, this.smokes)) return;
+          const angToFlash = Math.atan2(n.ty - a.y, n.tx - a.x);
+          const lookingAt = angleDiff(a.angle, angToFlash) < 1.25;
+          const dodged = !a.isMe && Math.random() < this.aiProfile.flashDodge * 0.55;
+          const dur = lookingAt && !dodged ? (2.1 - dist * 0.004) : 0.48;
+          if (dur > a.blinded) a.blinded = dur;
+          if (lookingAt && !dodged && a.team !== n.ownerTeam) {
+            flashedCount += 1;
+            this.popups.push({ x: a.x, y: a.y - 16, text: "BLIND!", color: "#FFFFFF", life: 0.75 });
+          }
+        });
+        if (flashedCount > 0 && owner?.isMe) {
+          this.casterLine = `POP FLASH! ${owner.handle} blinds ${flashedCount} opponent${flashedCount > 1 ? "s" : ""}!`;
+          this.cb.onFeedUpdate?.();
+        }
+      } else if (n.type === "he") {
+        // Real CS HE Frag Grenade: explosive shockwave + distance-falloff armor-adjusted damage!
+        this.explosions.push({ x: n.tx, y: n.ty, r: 10, maxR: 64, life: 0.48, maxLife: 0.48 });
+        for (let i = 0; i < 12; i++) {
+          const ang = (i / 12) * Math.PI * 2 + Math.random() * 0.3;
+          const spd = 70 + Math.random() * 90;
+          this.sparks.push({ x: n.tx, y: n.ty, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 0.35, color: i % 2 === 0 ? "#FF7B29" : "#FFE082" });
+        }
+        this.agents.forEach((a) => {
+          if (!a.alive) return;
+          const dist = Math.hypot(a.x - n.tx, a.y - n.ty);
+          if (dist > 66) return;
+          if (!hasLineOfSight(a.x, a.y, n.tx, n.ty, bldgs, null, true)) return;
+          // Friendly-fire protection in PUG/casual mode (light chip only if own team, full blast to enemies)
+          if (a.team === n.ownerTeam && a.id !== n.ownerId) return;
+          const falloff = Math.max(0.18, 1 - dist / 68);
+          const rawDmg = Math.round(88 * falloff);
+          this._applyDamage(owner, a, rawDmg, 0.62, "HE", false, "#FF8A3D");
+        });
+      } else if (n.type === "molly") {
+        // If thrown straight onto an active smoke cloud, it immediately fizzles!
+        const hitSmoke = this.smokes.some((s) => s.scale > 0.55 && Math.hypot(s.x - n.tx, s.y - n.ty) < 48);
+        if (hitSmoke) {
+          this.flashes.push({ x: n.tx, y: n.ty, r: 6, life: 0.35, maxLife: 0.35, color: "#D6E4F0" });
+          return;
+        }
+        this.molotovs.push({
+          x: n.tx, y: n.ty, r: 28, life: 5.8,
+          ownerId: n.ownerId, ownerTeam: n.ownerTeam, ownerHandle: n.ownerHandle,
+        });
+      }
     }
 
     _triggerSiteRotation(siteKey, immediate = false) {
@@ -1730,6 +2005,158 @@
       });
     }
 
+    _applyDamage(attacker, victim, rawDmg, armorPen, weaponTag, isHS, popupColor = null) {
+      if (!victim || !victim.alive) return;
+      let hpDmg = rawDmg;
+      if (victim.armor > 0) {
+        const effPen = isHS && !victim.hasHelmet ? 1.0 : armorPen;
+        hpDmg = Math.max(1, Math.round(rawDmg * effPen));
+        const armorLoss = Math.max(1, Math.round(rawDmg * (1 - effPen) * 0.55));
+        victim.armor = Math.max(0, victim.armor - armorLoss);
+      } else {
+        hpDmg = Math.max(1, Math.round(rawDmg));
+      }
+
+      victim.hp = Math.max(0, victim.hp - hpDmg);
+      if (attacker && this.stats[attacker.id]) {
+        this.stats[attacker.id].dmg += Math.min(100, hpDmg);
+      }
+
+      for (let i = 0; i < (isHS ? 6 : 3); i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 35 + Math.random() * 60;
+        this.sparks.push({
+          x: victim.x, y: victim.y,
+          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          life: 0.22,
+          color: isHS ? "#FFE066" : weaponTag === "MOLLY" ? "#FF7A24" : "#FFF3D4",
+        });
+      }
+
+      const txt = weaponTag === "HE" ? `HE -${hpDmg}`
+        : weaponTag === "MOLLY" ? `🔥 -${hpDmg}`
+        : weaponTag === "AWP" ? `AWP -${hpDmg}`
+        : isHS ? `HS -${hpDmg}` : `-${hpDmg}`;
+      this.popups.push({
+        x: victim.x + (Math.random() * 10 - 5),
+        y: victim.y - 12,
+        text: txt,
+        color: popupColor || (weaponTag === "AWP" ? "#F2B644" : isHS ? "#C5D65C" : "#FFFFFF"),
+        life: 0.62,
+      });
+
+      if (victim.hp <= 0) {
+        this._handleKill(attacker, victim, weaponTag, isHS);
+      }
+    }
+
+    _handleKill(killer, victim, weaponTag, isHS) {
+      victim.alive = false;
+      victim.hp = 0;
+      if (this.bomb.defuserId === victim.id) this.bomb.defuserId = null;
+      this.deaths.push({ x: victim.x, y: victim.y, team: victim.team, age: 0 });
+      if (this.stats[victim.id]) this.stats[victim.id].deaths += 1;
+
+      if (killer && killer.id !== victim.id) {
+        if (this.stats[killer.id]) this.stats[killer.id].kills += 1;
+        const wK = WEAPONS[killer.weapon];
+        const bonus = weaponTag === "HE" || weaponTag === "MOLLY" ? 300 : (wK ? wK.killBonus : 300);
+        if (this.loadouts[killer.id]) {
+          this.loadouts[killer.id].money = Math.min(16000, this.loadouts[killer.id].money + bonus);
+        }
+
+        // Rank-scaled Trade-Fragging: nearby teammate swings onto the killer's position!
+        if (Math.random() < this.aiProfile.tradeChance) {
+          const trader = this.agents.find((x) => x.team === victim.team && x.alive && !x.isMe && x.weapon !== "awp" && Math.hypot(x.x - victim.x, x.y - victim.y) < 175);
+          if (trader) { trader.path = [{ x: killer.x, y: killer.y }]; trader.pathIdx = 0; }
+        }
+        const assister = this.agents.find((x) => x.team === killer.team && x.id !== killer.id && x.alive && Math.hypot(x.x - victim.x, x.y - victim.y) < 185);
+        if (assister && Math.random() < 0.45 && this.stats[assister.id]) this.stats[assister.id].assists += 1;
+
+        this._pushFeed(`${killer.handle} [${weaponTag}${isHS ? " HS" : ""}] ${victim.handle}`, killer.team);
+        if (killer.isMe) {
+          this.casterLine = weaponTag === "HE" ? `KOBE! ${killer.handle} blows up ${victim.handle} with an HE Frag!`
+            : weaponTag === "MOLLY" ? `BBQ! ${killer.handle} burns down ${victim.handle} with a Molotov!`
+            : weaponTag === "AWP" ? `BOOM! ${killer.handle} deletes ${victim.handle} with the AWP!`
+            : isHS ? `CLEAN ONE-TAP! ${killer.handle} headshots ${victim.handle}!`
+            : `${killer.handle} sprays down ${victim.handle}!`;
+          this.highlights.push(`R${this.round}: ${killer.handle} (${weaponTag}${isHS ? " HS" : ""}) eliminates ${victim.handle} on ${this.ctx.map.name}!`);
+        }
+      } else {
+        this._pushFeed(`${victim.handle} [${weaponTag}] eliminated`, victim.team === "my" ? "opp" : "my");
+      }
+    }
+
+    _fireBullet(shooter, target, dist) {
+      const w = WEAPONS[shooter.weapon] || WEAPONS.pistol;
+      const perks = this.ctx.perks || [];
+      const bldgs = this.mapDef.buildings;
+
+      const aimAngle = Math.atan2(target.y - shooter.y, target.x - shooter.x);
+      const moveRatio = Math.min(1, shooter.vel / 95);
+      const sprayCtrl = shooter.isMe ? 0.72 + shooter.aim * 0.0025 : this.aiProfile.sprayControl;
+      const skillScale = Math.max(0.45, 1.32 - shooter.aim * 0.0082 - (shooter.isMe ? this.myTacBonus * 0.015 : 0));
+      const blindBloom = shooter.blinded > 0 ? 0.36 : 0;
+
+      // Authentic CS bullet spray pattern: tight first bullet when stopped, rising vertical + horizontal S-weave on sustained spray!
+      const effectiveRecoil = shooter.recoil * (1 - sprayCtrl * 0.65);
+      const sprayWeave = shooter.burstCount >= 3 ? Math.sin(shooter.burstCount * 0.95) * effectiveRecoil * 0.55 : 0;
+      const totalSpread = (w.baseSpread + w.moveSpread * moveRatio + effectiveRecoil) * skillScale + blindBloom;
+      const shotOffset = sprayWeave + (Math.random() * 2 - 1) * totalSpread;
+      const fireAngle = aimAngle + shotOffset;
+
+      shooter.muzzle = 0.09;
+      shooter.lastShotAgo = 0;
+      shooter.burstCount += 1;
+      shooter.recoil = Math.min(w.maxRecoil, shooter.recoil + w.recoilStep);
+      shooter.ammo -= 1;
+      shooter.cd = w.fireCd * (shooter.isMe ? 0.96 : 0.92 + Math.random() * 0.16);
+      if (w.key === "awp") shooter.scopeTimer = 0;
+
+      if (shooter.ammo <= 0) {
+        shooter.reloadTimer = w.reloadTime || 1.6;
+        shooter.burstCount = 0;
+      }
+
+      // Physical raycast bullet: hits enemy OR flies past and sparks on the building wall!
+      const hit = raycastBullet(shooter.x, shooter.y, fireAngle, w.range + 45, shooter.team, this.agents, bldgs);
+
+      this.tracers.push({
+        x1: shooter.x + Math.cos(fireAngle) * 10,
+        y1: shooter.y + Math.sin(fireAngle) * 10,
+        x2: hit.hitX,
+        y2: hit.hitY,
+        color: w.key === "awp" ? "#F2B644" : shooter.isMe ? "#C5D65C" : shooter.team === "my" ? "#5B95FF" : "#FF655E",
+        thick: w.key === "awp" ? 3.5 : 1.7,
+        life: w.key === "awp" ? 0.30 : 0.14,
+        maxLife: w.key === "awp" ? 0.30 : 0.14,
+      });
+
+      if (hit.hitAgent) {
+        const victim = hit.hitAgent;
+        const perkHs = shooter.isMe && perks.includes("Crisp First Bullet") && shooter.burstCount <= 2 ? 0.08 : 0;
+        const stopBonus = moveRatio < 0.2 ? 1.0 : 0.25;
+        const baseHs = (shooter.isMe ? 0.22 + shooter.aim * 0.0024 : this.aiProfile.hsBase + (shooter.aim - 45) * 0.002) * stopBonus;
+        const precisionBoost = Math.abs(shotOffset) < 0.032 ? 0.12 : 0;
+        const isHS = shooter.blinded <= 0 && Math.random() < Math.max(0.03, Math.min(0.58, baseHs + precisionBoost + perkHs));
+
+        // Realistic distance damage falloff for SMG / Pistol
+        let falloff = 1.0;
+        if (w.key === "smg" && dist > 130) falloff = Math.max(0.65, 1 - (dist - 130) * 0.0025);
+        if (w.key === "pistol" && dist > 140) falloff = Math.max(0.72, 1 - (dist - 140) * 0.002);
+        const rawDmg = w.dmg * (isHS ? w.hsMult : 1.0) * falloff * (0.94 + Math.random() * 0.12);
+
+        this._applyDamage(shooter, victim, rawDmg, w.armorPen, w.tag, isHS);
+        this.cb.onFeedUpdate?.();
+      } else if (hit.wallHit) {
+        // Real bullet-hitting-wall masonry sparks!
+        for (let i = 0; i < 2; i++) {
+          const bAng = fireAngle + Math.PI + (Math.random() - 0.5) * 1.1;
+          this.sparks.push({ x: hit.hitX, y: hit.hitY, vx: Math.cos(bAng) * 45, vy: Math.sin(bAng) * 45, life: 0.16, color: "#D9CBB0" });
+        }
+      }
+    }
+
     _step(dt) {
       this.roundClock += dt;
       const bldgs = this.mapDef.buildings;
@@ -1742,26 +2169,24 @@
         this._executePendingCTRotation();
       }
 
+      // 1. Update Grenades in Flight & Detonate
       this.nades.forEach((n) => {
         n.t += dt;
         if (n.t >= n.dur && !n.done) {
           n.done = true;
-          if (n.type === "smoke") this._spawnSmoke(n.tx, n.ty);
-          else if (n.type === "flash") {
-            this.flashes.push({ x: n.tx, y: n.ty, r: 6, life: 0.5, maxLife: 0.5, color: "#FFFFFF" });
-            this.agents.forEach((a) => { if (a.alive && Math.hypot(a.x - n.tx, a.y - n.ty) < 92) a.blinded = 1.2; });
-          } else if (n.type === "molly") {
-            this.molotovs.push({ x: n.tx, y: n.ty, r: 24, life: 5.2 });
-          }
+          this._detonateNade(n);
         }
       });
       this.nades = this.nades.filter((n) => !n.done);
 
-      this.smokes.forEach((s) => { s.scale = Math.min(1, s.scale + dt * 2.2); s.life -= dt; });
+      // 2. Update Active Smokes, Molotovs, HE Explosions, Flashes, Tracers & Sparks
+      this.smokes.forEach((s) => { s.scale = Math.min(1, s.scale + dt * 2.4); s.life -= dt; });
       this.smokes = this.smokes.filter((s) => s.life > 0);
       this.molotovs.forEach((m) => { m.life -= dt; });
       this.molotovs = this.molotovs.filter((m) => m.life > 0);
-      this.flashes.forEach((f) => { f.r += dt * 90; f.life -= dt; });
+      this.explosions.forEach((ex) => { ex.r += (ex.maxR - ex.r) * Math.min(1, dt * 10); ex.life -= dt; });
+      this.explosions = this.explosions.filter((ex) => ex.life > 0);
+      this.flashes.forEach((f) => { f.r += dt * 95; f.life -= dt; });
       this.flashes = this.flashes.filter((f) => f.life > 0);
       this.tracers.forEach((t) => { t.life -= dt; });
       this.tracers = this.tracers.filter((t) => t.life > 0);
@@ -1771,22 +2196,107 @@
       this.popups = this.popups.filter((pp) => pp.life > 0);
       this.deaths.forEach((d) => { d.age += dt; });
 
-      const baseSpeed = 104;
+      const baseSpeed = 98;
       const aliveTList = this.agents.filter((a) => a.side === "T" && a.alive);
       const aliveCTList = this.agents.filter((a) => a.side === "CT" && a.alive);
 
+      // Reset team visibility flags (for Team LOS Fog-of-War!)
+      this.agents.forEach((a) => { a.spotted = a.team === "my"; });
+
+      // 3. Per-Agent CS Movement, Counter-Strafe Stop-to-Shoot, Utility AI & Ballistic Firing
       this.agents.forEach((a) => {
         if (!a.alive) return;
+        const w = WEAPONS[a.weapon] || WEAPONS.pistol;
+
         a.cd = Math.max(0, a.cd - dt);
         a.muzzle = Math.max(0, a.muzzle - dt);
         a.blinded = Math.max(0, a.blinded - dt);
+        a.nadeCd = Math.max(0, a.nadeCd - dt);
+        a.lastShotAgo += dt;
         a.wigglePhase += dt * 2.4;
 
+        // Reload timer
+        if (a.reloadTimer > 0) {
+          a.reloadTimer = Math.max(0, a.reloadTimer - dt);
+          if (a.reloadTimer === 0) a.ammo = a.maxAmmo;
+        }
+
+        // Recoil natural recovery whenever not actively firing
+        if (a.cd <= 0.02 || a.reloadTimer > 0) {
+          a.recoil = Math.max(0, a.recoil - dt * 0.45);
+          if (a.recoil < 0.01) a.burstCount = 0;
+        }
+
+        // Molotov continuous burn damage!
+        const standingMolly = this.molotovs.find((m) => Math.hypot(a.x - m.x, a.y - m.y) < m.r + 5);
+        if (standingMolly) {
+          a.burnTick += dt;
+          if (a.burnTick >= 0.35) {
+            a.burnTick = 0;
+            const owner = this.agents.find((x) => x.id === standingMolly.ownerId) || null;
+            this._applyDamage(owner, a, 14, 0.85, "MOLLY", false, "#FF7A24");
+            if (!a.alive) return;
+          }
+        } else {
+          a.burnTick = 0;
+        }
+
+        // Defusing CT locks onto bomb
         if (this.bomb.state === "planted" && this.bomb.defuserId === a.id) {
+          a.vel = 0;
+          a.stance = "brake";
           a.angle = Math.atan2(this.bomb.y - a.y, this.bomb.x - a.x);
           return;
         }
 
+        // Acquire closest enemy with TRUE Line of Sight (buildings & smokes block vision!)
+        let target = null;
+        let targetDist = 9999;
+        for (let i = 0; i < this.agents.length; i++) {
+          const e = this.agents[i];
+          if (!e.alive || e.team === a.team) continue;
+          const d = Math.hypot(e.x - a.x, e.y - a.y);
+          if (d > Math.max(w.range + 40, 320)) continue;
+          if (!hasLineOfSight(a.x, a.y, e.x, e.y, bldgs, this.smokes)) continue;
+          const dirToE = Math.atan2(e.y - a.y, e.x - a.x);
+          const inFov = angleDiff(a.angle, dirToE) < 1.38;
+          const heard = e.lastShotAgo < 0.9 || d < 92;
+          if (inFov || heard) {
+            if (a.team === "my") e.spotted = true;
+            if (d < targetDist) { targetDist = d; target = e; }
+          }
+        }
+
+        // Trigger CT rotation callout when Ts are spotted near A or B
+        if (target) {
+          const att = a.side === "T" ? a : target;
+          if (Math.hypot(att.x - this.mapDef.sites.A.cx, att.y - this.mapDef.sites.A.cy) < 190) this._triggerSiteRotation("A");
+          else if (Math.hypot(att.x - this.mapDef.sites.B.cx, att.y - this.mapDef.sites.B.cy) < 190) this._triggerSiteRotation("B");
+        }
+
+        // Smart Mid-Round AI Utility Usage (Pop-Flashes, HE Frags, Post-Plant Molotovs, CT Defuse Smokes!)
+        if (!a.isMe && a.nadeCd <= 0 && a.blinded <= 0) {
+          if (this.bomb.state === "planted" && a.side === "CT" && a.inv.smoke > 0 && Math.hypot(a.x - this.bomb.x, a.y - this.bomb.y) < 250) {
+            const fireOnBomb = this.molotovs.some((m) => Math.hypot(m.x - this.bomb.x, m.y - this.bomb.y) < 42);
+            if (fireOnBomb || Math.random() < 0.25 * this.aiProfile.utilIQ) {
+              this.throwNade(a, "smoke", this.bomb.x, this.bomb.y, 0);
+            }
+          } else if (this.bomb.state === "planted" && a.side === "T" && a.inv.molly > 0 && aliveCTList.some((c) => Math.hypot(c.x - this.bomb.x, c.y - this.bomb.y) < 130)) {
+            if (Math.hypot(a.x - this.bomb.x, a.y - this.bomb.y) < 260) {
+              this.throwNade(a, "molly", this.bomb.x, this.bomb.y, 0);
+            }
+          } else if (target && targetDist > 95 && targetDist < 260 && Math.random() < dt * 0.85 * this.aiProfile.utilIQ) {
+            if (a.inv.he > 0 && (target.hp < 70 || Math.random() < 0.5)) {
+              this.throwNade(a, "he", target.x, target.y, 0);
+            } else if (a.inv.flash > 0) {
+              this.throwNade(a, "flash", (a.x + target.x) * 0.5, (a.y + target.y) * 0.5, 0);
+            } else if (a.inv.molly > 0 && targetDist < 220) {
+              this.throwNade(a, "molly", target.x, target.y, 0);
+            }
+          }
+        }
+
+        // CT Bomb Retake Pathing
         if (this.bomb.state === "planted" && a.side === "CT") {
           const dBomb = Math.hypot(this.bomb.x - a.x, this.bomb.y - a.y);
           if ((!a.isMe || aliveTList.length === 0) && dBomb > 22 && a.pathIdx >= a.path.length) {
@@ -1795,30 +2305,143 @@
           }
         }
 
+        // Dodge out of active Molotov fire!
+        if (standingMolly && !a.isMe) {
+          const awayAng = Math.atan2(a.y - standingMolly.y, a.x - standingMolly.x);
+          a.x += Math.cos(awayAng) * baseSpeed * 1.15 * dt;
+          a.y += Math.sin(awayAng) * baseSpeed * 1.15 * dt;
+          a.vel = baseSpeed * 1.15;
+          keepInsideMap(a, this.mapDef, 9);
+          return;
+        }
+
+        // ---------- REAL CS STOP-TO-SHOOT / COUNTER-STRAFE COMBAT LOOP ----------
+        if (target && targetDist <= w.range) {
+          const desiredAng = Math.atan2(target.y - a.y, target.x - a.x);
+          const turnRate = a.isMe ? 15 : 13 / this.aiProfile.reactMult;
+          a.angle = lerpAngle(a.angle, desiredAng, Math.min(1, dt * turnRate));
+
+          // Reaction delay when first spotting a brand-new enemy
+          if (a.lastTargetId !== target.id) {
+            a.lastTargetId = target.id;
+            a.reactTimer = (a.isMe ? 0.10 : 0.14 * this.aiProfile.reactMult) * (0.75 + Math.random() * 0.5);
+            a.burstCount = 0;
+            a.burstLimit = w.burstLen[0] + Math.floor(Math.random() * (w.burstLen[1] - w.burstLen[0] + 1));
+            a.stance = w.stopToShoot ? "brake" : "shoot";
+          }
+          a.reactTimer = Math.max(0, a.reactTimer - dt);
+
+          const csDiscipline = a.isMe ? 0.92 : this.aiProfile.counterStrafe;
+
+          if (w.stopToShoot) {
+            // Rifles, Deagles & AWPs: Counter-strafe STOP to shoot -> burst -> brief sidestep/jiggle -> STOP again!
+            if (a.reloadTimer > 0) {
+              // Step back/sideways while reloading
+              a.stance = "strafe";
+              const perp = desiredAng + (Math.PI / 2) * a.strafeDir;
+              const spd = baseSpeed * 0.72;
+              a.x += Math.cos(perp) * spd * dt;
+              a.y += Math.sin(perp) * spd * dt;
+              a.vel = spd;
+              keepInsideMap(a, this.mapDef, 9);
+            } else if (a.stance === "strafe") {
+              // Quick counter-strafe jiggle between bursts while recoil resets!
+              a.strafeTimer -= dt;
+              const moveAng = w.key === "awp" && targetDist < 145
+                ? desiredAng + Math.PI + a.strafeDir * 0.4 // AWPer kites back if pushed close!
+                : desiredAng + (Math.PI / 2) * a.strafeDir;
+              const spd = baseSpeed * 0.78;
+              a.x += Math.cos(moveAng) * spd * dt;
+              a.y += Math.sin(moveAng) * spd * dt;
+              a.vel = spd;
+              keepInsideMap(a, this.mapDef, 9);
+              if (a.strafeTimer <= 0) {
+                a.stance = "brake";
+                a.strafeDir *= -1;
+                a.burstCount = 0;
+                a.burstLimit = w.burstLen[0] + Math.floor(Math.random() * (w.burstLen[1] - w.burstLen[0] + 1));
+              }
+            } else {
+              // BRAKE / STOP-TO-SHOOT! Rapidly counter-strafe velocity down to 0
+              const brakeRate = 520 + csDiscipline * 420;
+              a.vel = Math.max(0, a.vel - brakeRate * dt);
+              if (a.vel > 4) {
+                // Tiny residual momentum slide before coming to a dead stop
+                a.x += Math.cos(a.angle) * a.vel * 0.15 * dt;
+                a.y += Math.sin(a.angle) * a.vel * 0.15 * dt;
+                keepInsideMap(a, this.mapDef, 9);
+              }
+              a.stance = a.vel < 12 ? "shoot" : "brake";
+
+              // AWP scope-in timer while stopped
+              if (w.key === "awp" && a.vel < 12) {
+                a.scopeTimer += dt;
+              }
+
+              // Low-rank players occasionally shoot BEFORE fully stopping (bad run-and-gun habits!)
+              const readyToStop = a.vel < 14 || Math.random() > csDiscipline;
+              const scopeReady = w.key !== "awp" || a.scopeTimer >= (w.scopeTime || 0.22);
+              if (a.reactTimer <= 0 && a.cd <= 0 && readyToStop && scopeReady && angleDiff(a.angle, desiredAng) < 0.35) {
+                this._fireBullet(a, target, targetDist);
+                // After finishing burst (or after an AWP shot), enter brief counter-strafe reposition!
+                if (a.burstCount >= a.burstLimit || w.key === "awp") {
+                  a.stance = "strafe";
+                  a.strafeTimer = w.key === "awp" ? 0.42 : 0.24 + (1 - csDiscipline) * 0.18;
+                }
+              }
+            }
+          } else {
+            // SMGs & Sidearms: Can move-and-shoot / strafe-spray cleanly!
+            a.stance = "shoot";
+            const strafeAng = desiredAng + (Math.PI / 2) * a.strafeDir * 0.7;
+            const spd = baseSpeed * 0.78;
+            a.x += Math.cos(strafeAng) * spd * dt;
+            a.y += Math.sin(strafeAng) * spd * dt;
+            a.vel = spd;
+            keepInsideMap(a, this.mapDef, 9);
+            a.strafeTimer -= dt;
+            if (a.strafeTimer <= 0) { a.strafeDir *= -1; a.strafeTimer = 0.5 + Math.random() * 0.4; }
+            if (a.reactTimer <= 0 && a.cd <= 0 && a.reloadTimer <= 0 && angleDiff(a.angle, desiredAng) < 0.4) {
+              this._fireBullet(a, target, targetDist);
+            }
+          }
+          return;
+        }
+
+        // No enemy currently in engagement LOS -> resume tactical navigation!
+        a.lastTargetId = null;
+        a.scopeTimer = 0;
+        a.stance = "move";
+
         if (a.pathIdx < a.path.length) {
-          const target = a.path[a.pathIdx];
-          const dx = target.x - a.x, dy = target.y - a.y;
+          const wp = a.path[a.pathIdx];
+          const dx = wp.x - a.x, dy = wp.y - a.y;
           const dist = Math.hypot(dx, dy);
           let spd = baseSpeed;
-          if (a.weapon === "smg" || a.weapon === "pistol") spd *= 1.08;
-          if (a.weapon === "awp") spd *= 0.90;
-          if (a.isMe && this.personalStyle === "aggressive") spd *= 1.12;
-          if (dist <= 7) { a.pathIdx += 1; }
-          else {
-            a.x += (dx / dist) * spd * dt;
-            a.y += (dy / dist) * spd * dt;
+          if (a.weapon === "smg" || a.weapon === "pistol") spd *= 1.09;
+          if (a.weapon === "awp") spd *= 0.88;
+          if (a.isMe && this.personalStyle === "aggressive") spd *= 1.10;
+          if (dist <= 7) {
+            a.pathIdx += 1;
+            a.vel = Math.max(0, a.vel - 320 * dt);
+          } else {
+            a.vel = Math.min(spd, a.vel + 420 * dt);
+            a.x += (dx / dist) * a.vel * dt;
+            a.y += (dy / dist) * a.vel * dt;
             a.angle = lerpAngle(a.angle, Math.atan2(dy, dx), Math.min(1, dt * 9));
           }
           keepInsideMap(a, this.mapDef, 9);
         } else {
-          // Vertical map default facing: T looks UP (-PI/2), CT looks DOWN (+PI/2)!
+          // Holding angle at destination: come to a crisp stop & sweep choke!
+          a.vel = Math.max(0, a.vel - 520 * dt);
+          if (w.key === "awp" && a.vel < 10) a.scopeTimer = Math.min(w.scopeTime || 0.22, a.scopeTimer + dt);
           const holdAim = a.side === "T" ? -Math.PI / 2 : Math.PI / 2;
-          if (a.weapon === "awp") a.angle = lerpAngle(a.angle, holdAim + Math.sin(a.wigglePhase * 0.5) * 0.25, Math.min(1, dt * 4));
-          else a.angle += Math.sin(a.wigglePhase) * dt * 0.5;
+          if (a.weapon === "awp") a.angle = lerpAngle(a.angle, holdAim + Math.sin(a.wigglePhase * 0.5) * 0.24, Math.min(1, dt * 4));
+          else a.angle += Math.sin(a.wigglePhase) * dt * 0.55;
         }
       });
 
-      // Bomb plant & defuse
+      // 4. Bomb Plant & CT Defuse (blocked if Molotov fire is burning on bomb unless smoked out!)
       if (this.bomb.state === "carried") {
         const carrier = this.agents.find((a) => a.id === this.bomb.carrierId && a.alive);
         if (carrier) {
@@ -1846,8 +2469,9 @@
       } else if (this.bomb.state === "planted") {
         this.bomb.timer -= dt;
         const tWatchingBomb = aliveTList.some((t) => Math.hypot(t.x - this.bomb.x, t.y - this.bomb.y) < 220 && hasLineOfSight(t.x, t.y, this.bomb.x, this.bomb.y, bldgs, this.smokes));
+        const fireOnBomb = this.molotovs.some((m) => Math.hypot(m.x - this.bomb.x, m.y - this.bomb.y) < m.r + 8);
 
-        if (!tWatchingBomb && aliveCTList.length > 0) {
+        if (!tWatchingBomb && !fireOnBomb && aliveCTList.length > 0) {
           const closestCT = [...aliveCTList].sort((u, v) => Math.hypot(u.x - this.bomb.x, u.y - this.bomb.y) - Math.hypot(v.x - this.bomb.x, v.y - this.bomb.y))[0];
           const distToBomb = Math.hypot(closestCT.x - this.bomb.x, closestCT.y - this.bomb.y);
           if (distToBomb <= 42) {
@@ -1883,150 +2507,25 @@
         }
       }
 
-      // Weapon-range + True LOS Combat
-      const myAlive = this.agents.filter((a) => a.team === "my" && a.alive);
-      const oppAlive = this.agents.filter((a) => a.team === "opp" && a.alive);
-
-      for (const a of myAlive) {
-        if (!a.alive || a.cd > 0 || this.bomb.defuserId === a.id) continue;
-        const wA = WEAPONS[a.weapon] || WEAPONS.pistol;
-        let closest = null, minD = 9999;
-        for (const e of oppAlive) {
-          if (!e.alive) continue;
-          const wE = WEAPONS[e.weapon] || WEAPONS.pistol;
-          const d = Math.hypot(a.x - e.x, a.y - e.y);
-          if (d < Math.max(wA.range, wE.range) && d < minD && hasLineOfSight(a.x, a.y, e.x, e.y, bldgs, this.smokes)) {
-            minD = d; closest = e;
-          }
-        }
-        if (closest) {
-          const attacker = a.side === "T" ? a : closest;
-          if (Math.hypot(attacker.x - this.mapDef.sites.A.cx, attacker.y - this.mapDef.sites.A.cy) < 190) this._triggerSiteRotation("A");
-          else if (Math.hypot(attacker.x - this.mapDef.sites.B.cx, attacker.y - this.mapDef.sites.B.cy) < 190) this._triggerSiteRotation("B");
-
-          a.angle = Math.atan2(closest.y - a.y, closest.x - a.x);
-          closest.angle = Math.atan2(a.y - closest.y, a.x - closest.x);
-          this._resolveSkirmish(a, closest, minD);
-
-          const wE = WEAPONS[closest.weapon] || WEAPONS.pistol;
-          const react = this.aiProfile.reactMult;
-          a.cd = wA.fireCd * (a.isMe ? 0.95 : react) * (0.88 + Math.random() * 0.25);
-          closest.cd = wE.fireCd * react * (0.88 + Math.random() * 0.25);
-
-          [a, closest].forEach((sn) => {
-            if (sn.alive && !sn.isMe && sn.weapon === "awp" && minD < 115) {
-              sn.path = [jitter(sn.side === "T" ? nodes.tSpawn : nodes.ctSpawn, 20)];
-              sn.pathIdx = 0;
-            }
-          });
-        }
-      }
-
-      if (this.roundClock > 8.0) {
+      // 5. Late-Round Collapse onto Active Site
+      if (this.roundClock > 8.5) {
         const focusSite = this.bomb.state === "planted" ? this.bomb.site : (this.spottedSite || "A");
         const target = this.bomb.state === "planted" ? { x: this.bomb.x, y: this.bomb.y } : (focusSite === "A" ? nodes.aSite : nodes.bSite);
         this.agents.forEach((a) => {
           if (a.alive && a.pathIdx >= a.path.length && !a.isMe && this.bomb.defuserId !== a.id) {
-            if (a.weapon === "awp" && this.bomb.state !== "planted" && this.roundClock < 13) return;
+            if (a.weapon === "awp" && this.bomb.state !== "planted" && this.roundClock < 13.5) return;
             a.path = corridorRouteToPoint(a, target, focusSite, nodes);
             a.pathIdx = 0;
           }
         });
       }
 
+      // 6. Round Win / Elimination Checks
       const remT = this.agents.filter((a) => a.side === "T" && a.alive).length;
       const remCT = this.agents.filter((a) => a.side === "CT" && a.alive).length;
       if (remCT === 0) this._finishRound("T", "DEFENDERS ELIMINATED", this.bomb.state === "planted");
       else if (remT === 0 && this.bomb.state !== "planted") this._finishRound("CT", "ATTACKERS ELIMINATED", false);
-      else if (this.roundClock > 23) this._finishRound(this.bomb.state === "planted" ? "T" : "CT", "TIME EXPIRED", this.bomb.state === "planted");
-    }
-
-    _resolveSkirmish(myAgent, oppAgent, dist) {
-      const wMy = WEAPONS[myAgent.weapon] || WEAPONS.pistol;
-      const wOpp = WEAPONS[oppAgent.weapon] || WEAPONS.pistol;
-      myAgent.muzzle = 0.14; oppAgent.muzzle = 0.14;
-
-      const rangeEdge = (w, d) => {
-        if (w.key === "awp") return d > 150 ? 10 : d < 95 ? -11 : 2;
-        if (w.key === "smg") return d < 120 ? 7 : d > 180 ? -9 : 0;
-        if (w.key === "pistol") return d > 165 ? -6 : 0;
-        return 0;
-      };
-
-      const perks = this.ctx.perks || [];
-      const noise = () => (Math.random() * 2 - 1) * this.aiProfile.aimNoise;
-      let myPwr = myAgent.aim * 0.55 + myAgent.sense * 0.35 + wMy.power + rangeEdge(wMy, dist) + this.myTacBonus + (myAgent.isMe ? 0 : noise()) - (myAgent.blinded > 0 ? 12 : 0);
-      let oppPwr = oppAgent.aim * 0.55 + oppAgent.sense * 0.35 + wOpp.power + rangeEdge(wOpp, dist) + noise() - (oppAgent.blinded > 0 ? 12 : 0);
-
-      if (myAgent.isMe) {
-        if (perks.includes("Read the Rotate")) myPwr += 4;
-        if (this.personalStyle === "aggressive") myPwr += 4;
-        if (this.personalStyle === "lurk") {
-          const left = this.agents.filter((x) => x.team === "my" && x.alive).length;
-          if (left <= 2) myPwr += perks.includes("Clutch Comms") ? 13 : 9;
-        }
-      }
-
-      const prob = Math.max(0.18, Math.min(0.82, 0.5 + (myPwr - oppPwr) * 0.015));
-      const myHits = Math.random() < prob;
-      const killer = myHits ? myAgent : oppAgent;
-      const victim = myHits ? oppAgent : myAgent;
-      const wK = WEAPONS[killer.weapon] || WEAPONS.pistol;
-
-      this.tracers.push({
-        x1: killer.x, y1: killer.y, x2: victim.x, y2: victim.y,
-        color: wK.key === "awp" ? "#F2B644" : killer.isMe ? "#C5D65C" : killer.team === "my" ? "#3B7CF6" : "#E04A45",
-        thick: wK.key === "awp" ? 3.8 : 2.4,
-        life: wK.key === "awp" ? 0.32 : 0.2,
-        maxLife: wK.key === "awp" ? 0.32 : 0.2,
-      });
-
-      const hsBonus = killer.isMe && perks.includes("Crisp First Bullet") ? 0.05 : 0;
-      const baseHs = killer.isMe ? 0.24 + killer.aim * 0.0025 : this.aiProfile.hsBase + (killer.aim - 45) * 0.002;
-      const isHS = Math.random() < Math.max(0.08, Math.min(0.55, baseHs + hsBonus));
-      const rangeArr = isHS ? wK.hsDmg : wK.dmg;
-      let dmg = Math.floor(rangeArr[0] + Math.random() * (rangeArr[1] - rangeArr[0]));
-      if (victim.armor && wK.key !== "awp") dmg = Math.round(dmg * 0.72);
-      victim.hp -= dmg;
-      this.stats[killer.id].dmg += Math.min(100, dmg);
-
-      for (let i = 0; i < 4; i++) {
-        const ang = Math.random() * Math.PI * 2, spd = 35 + Math.random() * 55;
-        this.sparks.push({ x: victim.x, y: victim.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 0.24, color: wK.key === "awp" ? "#F2B644" : "#FFF8E1" });
-      }
-      this.popups.push({
-        x: victim.x, y: victim.y - 12,
-        text: wK.key === "awp" ? `AWP -${dmg}` : isHS ? `HS -${dmg}` : `-${dmg}`,
-        color: wK.key === "awp" ? "#F2B644" : isHS ? "#C5D65C" : "#FFFFFF",
-        life: 0.65,
-      });
-
-      if (victim.hp <= 0) {
-        victim.alive = false;
-        if (this.bomb.defuserId === victim.id) this.bomb.defuserId = null;
-        this.deaths.push({ x: victim.x, y: victim.y, team: victim.team, age: 0 });
-        this.stats[killer.id].kills += 1;
-        this.stats[victim.id].deaths += 1;
-
-        if (this.loadouts[killer.id]) this.loadouts[killer.id].money = Math.min(16000, this.loadouts[killer.id].money + wK.killBonus);
-
-        if (Math.random() < this.aiProfile.tradeChance) {
-          const trader = this.agents.find((x) => x.team === victim.team && x.alive && !x.isMe && x.weapon !== "awp" && Math.hypot(x.x - victim.x, x.y - victim.y) < 165);
-          if (trader) { trader.path = [{ x: killer.x, y: killer.y }]; trader.pathIdx = 0; }
-        }
-        const assister = this.agents.find((x) => x.team === killer.team && x.id !== killer.id && x.alive && Math.hypot(x.x - victim.x, x.y - victim.y) < 175);
-        if (assister && Math.random() < 0.45) this.stats[assister.id].assists += 1;
-
-        this._pushFeed(`${killer.handle} [${wK.tag}${isHS ? " HS" : ""}] ${victim.handle}`, killer.team);
-        if (killer.isMe) {
-          this.casterLine = wK.key === "awp"
-            ? `BOOM! ${killer.handle} picks off ${victim.handle} with the AWP!`
-            : isHS ? `CLEAN HEADSHOT! ${killer.handle} deletes ${victim.handle}!` : `${killer.handle} eliminates ${victim.handle}!`;
-          this.highlights.push(`R${this.round}: ${killer.handle} (${wK.tag}) eliminates ${victim.handle} on ${this.ctx.map.name}!`);
-        }
-      } else {
-        this.cb.onFeedUpdate?.();
-      }
+      else if (this.roundClock > 26) this._finishRound(this.bomb.state === "planted" ? "T" : "CT", "TIME EXPIRED", this.bomb.state === "planted");
     }
 
     _pushFeed(text, team) {
@@ -2153,12 +2652,40 @@
         });
       }
 
-      // 3. Molotov Fire Pools
+      const bldgs = this.mapDef.buildings;
+
+      // 3. Crackling Molotov Fire Pools
       this.molotovs.forEach((m) => {
-        const fl = 0.85 + Math.sin(this.roundClock * 18 + m.x) * 0.15;
-        const g = c.createRadialGradient(m.x, m.y, 4, m.x, m.y, m.r * fl);
-        g.addColorStop(0, "rgba(255, 165, 50, 0.7)"); g.addColorStop(0.6, "rgba(218, 60, 36, 0.45)"); g.addColorStop(1, "rgba(218, 60, 36, 0)");
+        const fl = 0.88 + Math.sin(this.roundClock * 20 + m.x) * 0.12;
+        const g = c.createRadialGradient(m.x, m.y, 3, m.x, m.y, m.r * fl);
+        g.addColorStop(0, "rgba(255, 224, 102, 0.85)");
+        g.addColorStop(0.45, "rgba(245, 118, 30, 0.72)");
+        g.addColorStop(0.8, "rgba(196, 38, 22, 0.48)");
+        g.addColorStop(1, "rgba(196, 38, 22, 0)");
         c.fillStyle = g; c.beginPath(); c.arc(m.x, m.y, m.r * fl, 0, Math.PI * 2); c.fill();
+        // Flickering fire lobes
+        for (let k = 0; k < 5; k++) {
+          const ang = (k / 5) * Math.PI * 2 + this.roundClock * 2.2;
+          const dist = m.r * (0.35 + 0.18 * Math.sin(this.roundClock * 16 + k * 2));
+          c.fillStyle = k % 2 === 0 ? "rgba(255, 190, 60, 0.62)" : "rgba(235, 76, 26, 0.55)";
+          c.beginPath(); c.arc(m.x + Math.cos(ang) * dist, m.y + Math.sin(ang) * dist, 6.5, 0, Math.PI * 2); c.fill();
+        }
+      });
+
+      // 3b. HE Frag Explosive Shockwaves
+      (this.explosions || []).forEach((ex) => {
+        const ratio = Math.max(0, ex.life / (ex.maxLife || 0.48));
+        c.save();
+        const eg = c.createRadialGradient(ex.x, ex.y, 4, ex.x, ex.y, ex.r);
+        eg.addColorStop(0, `rgba(255, 240, 180, ${0.85 * ratio})`);
+        eg.addColorStop(0.45, `rgba(255, 115, 32, ${0.65 * ratio})`);
+        eg.addColorStop(1, "rgba(200, 32, 20, 0)");
+        c.fillStyle = eg;
+        c.beginPath(); c.arc(ex.x, ex.y, ex.r, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = `rgba(255, 210, 120, ${0.9 * ratio})`;
+        c.lineWidth = 3 * ratio;
+        c.beginPath(); c.arc(ex.x, ex.y, ex.r * 0.92, 0, Math.PI * 2); c.stroke();
+        c.restore();
       });
 
       // 4. Floor Death Markers
@@ -2172,36 +2699,57 @@
         c.beginPath(); c.moveTo(d.x - 5, d.y - 5); c.lineTo(d.x + 5, d.y + 5); c.moveTo(d.x + 5, d.y - 5); c.lineTo(d.x - 5, d.y + 5); c.stroke();
       });
 
-      // 5. Thrown Grenades
+      // 5. Thrown Grenades (Smoke, Flashbang, HE Frag, Molotov)
       this.nades.forEach((n) => {
         if (n.t < 0) return;
-        const p = Math.min(1, n.t / n.dur), arc = Math.sin(p * Math.PI) * 24;
+        const p = Math.min(1, n.t / n.dur), arc = Math.sin(p * Math.PI) * 26;
         const x = n.sx + (n.tx - n.sx) * p, y = n.sy + (n.ty - n.sy) * p - arc;
-        c.save(); c.setLineDash([3, 3]); c.strokeStyle = "#16181E"; c.lineWidth = 1.6;
+        c.save(); c.setLineDash([3, 3]); c.strokeStyle = "rgba(18, 20, 26, 0.72)"; c.lineWidth = 1.5;
         c.beginPath(); c.moveTo(n.sx, n.sy); c.lineTo(x, y); c.stroke(); c.restore();
-        c.fillStyle = n.type === "molly" ? "#EB6824" : n.type === "flash" ? "#FFFFFF" : "#C5D65C";
-        c.strokeStyle = "#12141A"; c.lineWidth = 1.5;
-        c.beginPath(); c.arc(x, y, 4.5, 0, Math.PI * 2); c.fill(); c.stroke();
+        const nCol = n.type === "molly" ? "#F06A24" : n.type === "flash" ? "#FFFFFF" : n.type === "he" ? "#5A8A3C" : "#C4CCD6";
+        c.fillStyle = nCol;
+        c.strokeStyle = "#12141A"; c.lineWidth = 1.6;
+        c.beginPath(); c.arc(x, y, 4.8, 0, Math.PI * 2); c.fill(); c.stroke();
       });
 
-      // 6. FOV Vision Cones (Crisp contrast against sandstone ground!)
+      // 6. TRUE Raycasted Line-of-Sight Vision Cones (Physically clipped by Buildings & Smokes!)
       this.agents.forEach((a) => {
         if (!a.alive) return;
+        if (this.fogOfWar && a.team === "opp" && !a.spotted) return;
         const isAwp = a.weapon === "awp";
-        const coneLen = isAwp ? 118 : a.isMe ? 62 : 46;
-        const spread = isAwp ? 0.15 : 0.42;
+        const coneLen = isAwp ? 170 : a.isMe ? 98 : 82;
+        const spread = isAwp ? 0.16 : 0.44;
+        const poly = computeVisionPolygon(a.x, a.y, a.angle, coneLen, spread, bldgs, this.smokes, isAwp ? 10 : 18);
         const grad = c.createRadialGradient(a.x, a.y, 4, a.x, a.y, coneLen);
-        if (isAwp) { grad.addColorStop(0, "rgba(235, 152, 24, 0.45)"); grad.addColorStop(1, "rgba(235, 152, 24, 0)"); }
-        else if (a.isMe) { grad.addColorStop(0, "rgba(182, 206, 48, 0.48)"); grad.addColorStop(1, "rgba(182, 206, 48, 0)"); }
-        else if (a.team === "my") { grad.addColorStop(0, "rgba(38, 102, 232, 0.34)"); grad.addColorStop(1, "rgba(38, 102, 232, 0)"); }
-        else { grad.addColorStop(0, "rgba(216, 54, 50, 0.34)"); grad.addColorStop(1, "rgba(216, 54, 50, 0)"); }
+        if (isAwp) { grad.addColorStop(0, "rgba(238, 162, 32, 0.46)"); grad.addColorStop(1, "rgba(238, 162, 32, 0)"); }
+        else if (a.isMe) { grad.addColorStop(0, "rgba(197, 214, 92, 0.48)"); grad.addColorStop(1, "rgba(197, 214, 92, 0)"); }
+        else if (a.team === "my") { grad.addColorStop(0, "rgba(44, 112, 240, 0.34)"); grad.addColorStop(1, "rgba(44, 112, 240, 0)"); }
+        else { grad.addColorStop(0, "rgba(220, 56, 52, 0.34)"); grad.addColorStop(1, "rgba(220, 56, 52, 0)"); }
         c.fillStyle = grad;
-        c.beginPath(); c.moveTo(a.x, a.y); c.arc(a.x, a.y, coneLen, a.angle - spread, a.angle + spread); c.closePath(); c.fill();
+        c.beginPath();
+        c.moveTo(poly[0].x, poly[0].y);
+        for (let i = 1; i < poly.length; i++) c.lineTo(poly[i].x, poly[i].y);
+        c.closePath();
+        c.fill();
+
+        // Scoped AWP laser sightline when stopped!
+        if (isAwp && a.vel < 14 && a.scopeTimer >= 0.12) {
+          const laserDist = raycastLOSDist(a.x, a.y, a.angle, 390, bldgs, this.smokes, false);
+          c.save();
+          c.strokeStyle = "rgba(242, 182, 68, 0.58)";
+          c.lineWidth = 1.4;
+          c.setLineDash([4, 4]);
+          c.beginPath();
+          c.moveTo(a.x, a.y);
+          c.lineTo(a.x + Math.cos(a.angle) * laserDist, a.y + Math.sin(a.angle) * laserDist);
+          c.stroke();
+          c.restore();
+        }
       });
 
-      // 7. Bullet Tracers & Sparks
+      // 7. Bullet Tracers & Wall/Hit Sparks
       this.tracers.forEach((t) => {
-        c.strokeStyle = t.color; c.globalAlpha = Math.max(0, t.life / t.maxLife); c.lineWidth = t.thick || 2.6;
+        c.strokeStyle = t.color; c.globalAlpha = Math.max(0, t.life / t.maxLife); c.lineWidth = t.thick || 2.0;
         c.beginPath(); c.moveTo(t.x1, t.y1); c.lineTo(t.x2, t.y2); c.stroke(); c.globalAlpha = 1;
       });
       this.sparks.forEach((sp) => {
@@ -2225,14 +2773,21 @@
         }
       }
 
-      // 9. Pro Broadcast Player Tokens with Real Handles!
+      // 9. Pro Broadcast Player Tokens with Live HP/Armor Bars, Counter-Strafe Indicator, Blind & Reload Badges!
       this.agents.forEach((a) => {
         if (!a.alive) return;
+        if (this.fogOfWar && a.team === "opp" && !a.spotted) return;
         const r = a.isMe ? 11 : 9.5;
         if (a.isMe) {
           const halo = 15 + Math.sin(this.roundClock * 5) * 2.5;
           c.strokeStyle = "#16181E"; c.lineWidth = 3.2; c.beginPath(); c.arc(a.x, a.y, halo, 0, Math.PI * 2); c.stroke();
           c.strokeStyle = "#C5D65C"; c.lineWidth = 2; c.beginPath(); c.arc(a.x, a.y, halo, 0, Math.PI * 2); c.stroke();
+        }
+        // Counter-Strafed / Stopped-to-Shoot accuracy ring!
+        if (this.phase === "live" && (a.stance === "shoot" || a.stance === "brake") && a.vel < 14 && (a.weapon === "rifle" || a.weapon === "awp" || a.weapon === "deagle")) {
+          c.strokeStyle = "rgba(255, 255, 255, 0.55)";
+          c.lineWidth = 1.4;
+          c.beginPath(); c.arc(a.x, a.y, r + 4.5, 0, Math.PI * 2); c.stroke();
         }
         if (a.muzzle > 0) {
           const mx = a.x + Math.cos(a.angle) * (r + 7), my = a.y + Math.sin(a.angle) * (r + 7);
@@ -2241,6 +2796,15 @@
         c.beginPath(); c.arc(a.x, a.y, r, 0, Math.PI * 2);
         c.fillStyle = a.isMe ? "#C5D65C" : a.team === "my" ? "#2962E0" : "#D13834";
         c.fill(); c.lineWidth = 2.2; c.strokeStyle = "#101218"; c.stroke();
+
+        // Flashbang full-white blind overlay!
+        if (a.blinded > 0.25) {
+          c.save();
+          c.globalAlpha = Math.min(0.85, a.blinded * 0.6);
+          c.fillStyle = "#FFFFFF";
+          c.beginPath(); c.arc(a.x, a.y, r + 2, 0, Math.PI * 2); c.fill();
+          c.restore();
+        }
 
         const hpRatio = Math.max(0, Math.min(1, a.hp / 100));
         c.strokeStyle = a.weapon === "awp" ? "#F2B644" : "#FFFFFF";
@@ -2258,22 +2822,37 @@
         c.font = "800 9.5px 'JetBrains Mono', monospace"; c.textAlign = "center"; c.textBaseline = "middle";
         c.fillText(String(a.num), a.x, a.y + 0.5);
 
-        const tag = a.weapon === "awp" ? `${a.handle.slice(0, 6)}*` : a.handle.slice(0, 8);
-        const tw = Math.max(30, tag.length * 6 + 8);
-        c.fillStyle = a.isMe ? "#12141A" : "rgba(14, 16, 22, 0.86)";
+        // Mini Live Health Bar + Armor Strip directly below player token!
+        if (this.phase === "live") {
+          const bw = 24, bx = a.x - bw / 2, by = a.y + r + 4;
+          c.fillStyle = "rgba(12, 14, 18, 0.85)";
+          c.fillRect(bx - 1, by - 1, bw + 2, a.armor > 0 ? 6 : 4);
+          c.fillStyle = a.hp > 60 ? "#68D36E" : a.hp > 30 ? "#F2B644" : "#E84843";
+          c.fillRect(bx, by, bw * hpRatio, 2.5);
+          if (a.armor > 0) {
+            c.fillStyle = "#5BA8FF";
+            c.fillRect(bx, by + 3, bw * Math.min(1, a.armor / 100), 1.5);
+          }
+        }
+
+        // Player Nametag + Status (BLIND / RLD)
+        const baseTag = a.weapon === "awp" ? `${a.handle.slice(0, 6)}*` : a.handle.slice(0, 8);
+        const tag = a.blinded > 0.35 ? "⚡BLIND" : a.reloadTimer > 0 ? "RLD..." : baseTag;
+        const tw = Math.max(32, tag.length * 6 + 8);
+        c.fillStyle = a.blinded > 0.35 ? "#FFFFFF" : a.isMe ? "#12141A" : "rgba(14, 16, 22, 0.86)";
         c.fillRect(a.x - tw / 2, a.y - r - 16, tw, 12);
-        c.fillStyle = a.isMe ? "#C5D65C" : a.team === "my" ? "#9EC0FF" : "#FFA8A5";
+        c.fillStyle = a.blinded > 0.35 ? "#12141A" : a.reloadTimer > 0 ? "#F2B644" : a.isMe ? "#C5D65C" : a.team === "my" ? "#9EC0FF" : "#FFA8A5";
         c.font = "800 8.5px 'JetBrains Mono', monospace";
         c.fillText(tag, a.x, a.y - r - 10);
       });
 
-      // 10. Billowing Smokes
+      // 10. Billowing Volumetric Smoke Clouds (Block Vision!)
       this.smokes.forEach((s) => {
-        const fade = Math.min(1, s.life / 1.5);
-        c.save(); c.globalAlpha = 0.72 * fade;
+        const fade = Math.min(1, s.life / 1.8);
+        c.save(); c.globalAlpha = 0.80 * fade;
         s.puffs.forEach((pf) => {
           const drift = Math.sin(this.roundClock * 1.4 + pf.phase) * 2;
-          c.fillStyle = "#DCE2EC"; c.beginPath(); c.arc(s.x + pf.ox * s.scale + drift, s.y + pf.oy * s.scale, pf.r * s.scale, 0, Math.PI * 2); c.fill();
+          c.fillStyle = "#D4DCE6"; c.beginPath(); c.arc(s.x + pf.ox * s.scale + drift, s.y + pf.oy * s.scale, pf.r * s.scale, 0, Math.PI * 2); c.fill();
         });
         c.restore();
       });
@@ -2285,15 +2864,26 @@
       });
       this.popups.forEach((pp) => {
         c.globalAlpha = Math.max(0, Math.min(1, pp.life * 2));
+        c.lineJoin = "round";
         c.lineWidth = 3; c.strokeStyle = "#12141A"; c.font = "800 10px 'JetBrains Mono', monospace"; c.textAlign = "center";
         c.strokeText(pp.text, pp.x, pp.y); c.fillStyle = pp.color; c.fillText(pp.text, pp.x, pp.y); c.globalAlpha = 1;
       });
 
-      // 12. Top-Right Broadcast Watermark Pill
-      c.fillStyle = "rgba(12, 14, 18, 0.88)"; c.fillRect(10, 10, 260, 22);
+      // 12. Top-Left Broadcast Pill + Armed Grenade / Fog-of-War Indicator
+      c.fillStyle = "rgba(12, 14, 18, 0.88)"; c.fillRect(10, 10, 275, 22);
       c.fillStyle = "#C5D65C"; c.fillRect(10, 10, 4, 22);
       c.fillStyle = "#E9E6DD"; c.font = "800 10px 'JetBrains Mono', monospace"; c.textAlign = "left"; c.textBaseline = "middle";
-      c.fillText(`${this.ctx.map.name.toUpperCase()} · R${this.round} · ${(this.ctx.rankLabel || "LOCAL").toUpperCase()}`, 20, 21);
+      const fogTag = this.fogOfWar ? " · TEAM LOS" : "";
+      c.fillText(`${this.ctx.map.name.toUpperCase()} · R${this.round} · ${(this.ctx.rankLabel || "LOCAL").toUpperCase()}${fogTag}`, 20, 21);
+
+      if (this.armedNade && this.phase === "live") {
+        c.fillStyle = "rgba(197, 214, 92, 0.94)";
+        c.fillRect(W - 220, 10, 210, 22);
+        c.fillStyle = "#12141A";
+        c.font = "800 10px 'JetBrains Mono', monospace";
+        c.textAlign = "center";
+        c.fillText(`CLICK MAP TO THROW ${this.armedNade.toUpperCase()}!`, W - 115, 21);
+      }
 
       c.restore();
     }

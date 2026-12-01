@@ -2126,6 +2126,16 @@ select {
   background: #e5a53a;
   color: var(--ink);
 }
+.nade-throw-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  background: #dfdacf;
+  border: 2px solid var(--ink);
+  margin-bottom: 10px;
+}
 
 /* Map Studio & Custom Map Uploader */
 .studio-wrap {

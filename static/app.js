@@ -315,6 +315,7 @@ function updateArenaControls() {
       topCtrl.innerHTML = `
         <button class="btn btn-sm ${m.speed === 1 ? "btn-acid" : "btn-ink"}" onclick="APP.liveMatch.setSpeed(1)">1X</button>
         <button class="btn btn-sm ${m.speed === 2 ? "btn-acid" : "btn-ink"}" onclick="APP.liveMatch.setSpeed(2)">2X</button>
+        <button class="btn btn-sm ${m.fogOfWar ? "btn-cobalt" : "btn-ink"}" onclick="APP.liveMatch.toggleFogOfWar()" title="Toggle between Caster X-Ray and Team Line-of-Sight Fog">${m.fogOfWar ? "FOG: TEAM LOS" : "X-RAY: ON"}</button>
         <button class="btn btn-sm ${m.autoPlay ? "btn-cobalt" : "btn-ink"}" onclick="APP.liveMatch.toggleAutoPlay()">AUTO: ${m.autoPlay ? "ON" : "OFF"}</button>
         <button class="btn btn-sm btn-ink" onclick="APP.liveMatch.simCurrentRound()">SIM ROUND</button>
         <button class="btn btn-sm btn-ink" onclick="APP.liveMatch.simToFinish()">SIM MATCH</button>
@@ -328,13 +329,32 @@ function updateArenaControls() {
     const ld = m.getMyLoadout();
     const canBuy = m.phase === "pre_round";
     const weps = TacticalMatch.WEAPONS;
+    const meAgent = m.agents.find((a) => a.isMe);
+    const inv = (meAgent && meAgent.inv) || { smoke: 0, flash: 0, he: 0, molly: 0 };
+
+    const nadeBarHtml = m.phase === "live" && meAgent && meAgent.alive ? `
+      <div class="nade-throw-bar">
+        <span class="mono small" style="font-weight:800">THROW UTILITY:</span>
+        ${[
+          { k: "smoke", lbl: "SMOKE", cnt: inv.smoke },
+          { k: "flash", lbl: "FLASH", cnt: inv.flash },
+          { k: "he",    lbl: "HE FRAG", cnt: inv.he },
+          { k: "molly", lbl: isT ? "MOLLY" : "INCEND", cnt: inv.molly },
+        ].map((g) => `
+          <button type="button" class="btn btn-sm ${m.armedNade === g.k ? "btn-acid" : "btn-ink"}" ${g.cnt <= 0 ? "disabled" : ""} onclick="APP.liveMatch.armNade('${g.k}')">
+            ${g.lbl} (${g.cnt})
+          </button>
+        `).join("")}
+        ${m.armedNade ? `<span class="mono small" style="color:var(--vermilion);font-weight:800">CLICK RADAR TO THROW!</span>` : ""}
+      </div>
+    ` : "";
 
     const buyBarHtml = `
       <div class="buy-bar">
         <div class="buy-bar-head">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <span class="sticker sticker-acid">CASH: ${fmtMoney(ld.money)}</span>
-            <span class="mono small">LOADOUT: <strong>${escapeHtml(weps[ld.weapon].name.toUpperCase())}</strong>${ld.armor ? " + ARMOR" : ""}${ld.util ? " + UTIL" : ""}</span>
+            <span class="mono small">LOADOUT: <strong>${escapeHtml(weps[ld.weapon].name.toUpperCase())}</strong>${ld.armor ? " + ARMOR" : ""}${ld.util ? " + FULL UTIL (SMK/FL/HE/MOL)" : ""}</span>
           </div>
           <button type="button" class="btn btn-sm ${m.autoBuy ? "btn-cobalt" : "btn-ink"}" onclick="APP.liveMatch.toggleAutoBuy()">AUTO-BUY: ${m.autoBuy ? "ON" : "OFF"}</button>
         </div>
@@ -354,7 +374,7 @@ function updateArenaControls() {
             <span>${ld.armor ? "EQUIPPED" : fmtMoney(TacticalMatch.ARMOR_COST)}</span>
           </button>
           <button type="button" class="buy-btn ${ld.util ? "owned" : ""}" ${!canBuy || ld.util || ld.money < TacticalMatch.UTIL_COST ? "disabled" : ""} onclick="APP.liveMatch.buyForMe('util')">
-            <strong>${isT ? "Utility" : "Util + Kit"}</strong>
+            <strong>${isT ? "Full Util" : "Util + Kit"}</strong>
             <span>${ld.util ? "EQUIPPED" : fmtMoney(TacticalMatch.UTIL_COST)}</span>
           </button>
         </div>
@@ -365,7 +385,7 @@ function updateArenaControls() {
       m.phase === "pre_round"
         ? `<button class="btn btn-acid" onclick="APP.liveMatch.startNextRound()">START ROUND ${m.round} &#9658;</button>`
         : m.phase === "live"
-          ? `<span class="sticker sticker-vermilion">LIVE · CLICK LANE OR RADAR TO ROTATE</span>`
+          ? `<span class="sticker sticker-vermilion">LIVE · CLICK LANE OR RADAR TO MOVE</span>`
           : `<span class="sticker sticker-ink">MATCH FINISHED</span>`;
 
     if (m.controlMode !== "captain") {
@@ -384,6 +404,7 @@ function updateArenaControls() {
           ${actionBtn}
         </div>
 
+        ${nadeBarHtml}
         ${buyBarHtml}
         ${m.commsLine ? `<div class="voice-bar">${escapeHtml(m.commsLine)}</div>` : ""}
 
@@ -423,6 +444,7 @@ function updateArenaControls() {
           ${actionBtn}
         </div>
 
+        ${nadeBarHtml}
         ${buyBarHtml}
 
         <div class="tactics-pills">
@@ -511,12 +533,14 @@ function updateArenaSidebar() {
     const ld = m.loadouts[a.id] || { money: 0, weapon: "pistol" };
     const wTag = (weps[a.weapon || ld.weapon] || weps.pistol).tag;
     const hp = a.alive ? Math.max(0, Math.round(a.hp)) : 0;
+    const ap = a.alive ? Math.max(0, Math.round(a.armor || 0)) : 0;
     return `
       <div class="caster-player-row ${a.isMe ? "is-me" : ""} ${isOpp ? "opp-row" : ""} ${a.alive ? "" : "is-dead"}">
         <span class="cpr-num">${a.num}</span>
         <div>
           <div style="display:flex;justify-content:space-between;gap:4px;align-items:center">
             <strong>${escapeHtml(a.handle)}</strong>
+            <span class="mono" style="font-size:0.62rem;opacity:0.85">${a.alive ? `${hp}HP${ap > 0 ? `·${ap}AP` : ""}` : "DEAD"}</span>
             <span class="wep-tag ${wTag === "AWP" ? "wep-awp" : ""}">${wTag}</span>
           </div>
           <div class="cpr-hp-track"><div class="cpr-hp-fill" style="width:${hp}%"></div></div>
