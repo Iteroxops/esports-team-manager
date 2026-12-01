@@ -826,15 +826,15 @@ function renderHome() {
               <div style="display:flex;flex-direction:column;gap:10px">
                 <div>
                   <div class="stat-bar-row"><span>AIM</span><div class="stat-track-lg"><div class="stat-fill-lg" style="width:${p.aim}%"></div></div><span style="text-align:right">${p.aim}</span></div>
-                  <div class="xp-mini-track" title="AIM XP: ${p.xp.aim}/100"><div class="xp-mini-fill" style="width:${p.xp.aim}%"></div></div>
+                  <div class="xp-mini-track" title="AIM XP: ${p.xp.aim}/${CareerEngine.xpNeededForStat(p.aim)}"><div class="xp-mini-fill" style="width:${Math.min(100, Math.round((p.xp.aim / CareerEngine.xpNeededForStat(p.aim)) * 100))}%"></div></div>
                 </div>
                 <div>
                   <div class="stat-bar-row"><span>SENSE</span><div class="stat-track-lg"><div class="stat-fill-lg stat-fill-cobalt" style="width:${p.sense}%"></div></div><span style="text-align:right">${p.sense}</span></div>
-                  <div class="xp-mini-track" title="SENSE XP: ${p.xp.sense}/100"><div class="xp-mini-fill" style="width:${p.xp.sense}%"></div></div>
+                  <div class="xp-mini-track" title="SENSE XP: ${p.xp.sense}/${CareerEngine.xpNeededForStat(p.sense)}"><div class="xp-mini-fill" style="width:${Math.min(100, Math.round((p.xp.sense / CareerEngine.xpNeededForStat(p.sense)) * 100))}%"></div></div>
                 </div>
                 <div>
                   <div class="stat-bar-row"><span>TEAM</span><div class="stat-track-lg"><div class="stat-fill-lg" style="width:${p.teamwork}%"></div></div><span style="text-align:right">${p.teamwork}</span></div>
-                  <div class="xp-mini-track" title="TEAM XP: ${p.xp.teamwork}/100"><div class="xp-mini-fill" style="width:${p.xp.teamwork}%"></div></div>
+                  <div class="xp-mini-track" title="TEAM XP: ${p.xp.teamwork}/${CareerEngine.xpNeededForStat(p.teamwork)}"><div class="xp-mini-fill" style="width:${Math.min(100, Math.round((p.xp.teamwork / CareerEngine.xpNeededForStat(p.teamwork)) * 100))}%"></div></div>
                 </div>
                 <div class="stat-bar-row"><span>STAMINA</span><div class="stat-track-lg"><div class="stat-fill-lg ${stamClass}" style="width:${p.stamina}%"></div></div><span style="text-align:right">${p.stamina}%</span></div>
               </div>
@@ -842,7 +842,7 @@ function renderHome() {
               ${
                 perks.length
                   ? `<div style="display:flex;flex-wrap:wrap;gap:6px">${perks.map((pk) => `<span class="sticker sticker-acid">&#9733; ${escapeHtml(pk)}</span>`).join("")}</div>`
-                  : `<div class="mono small muted">COMPLETE 5 DRILLS IN ANY TRACK TO UNLOCK SKILL PERKS</div>`
+                  : `<div class="mono small muted">COMPLETE 6 DRILLS IN ANY TRACK TO UNLOCK SKILL PERKS</div>`
               }
 
               <div class="solo-mini-kpis">
@@ -991,6 +991,8 @@ function renderTraining() {
   const intensities = Object.values(APP.meta.intensities);
   const curInt = APP.meta.intensities[APP.selectedIntensity] || intensities[1];
   const rep = tr.last_report;
+  const practiceCap = CareerEngine.getPracticeCap ? CareerEngine.getPracticeCap(c) : 56;
+  const consec = tr.consecutive_drills || 0;
 
   $("tab-training").innerHTML = `
     ${
@@ -998,7 +1000,8 @@ function renderTraining() {
         ? `<div class="training-report-card">
             <div>
               <strong class="text-acid">LAST SESSION // ${escapeHtml(rep.stageName).toUpperCase()} (${rep.scorePct}%)</strong>
-              <div style="margin-top:3px">+${rep.xpEarned} ${escapeHtml(rep.statLabel)} XP (${rep.xpCurrent}/100)${rep.leveledUp ? ` · LEVEL UP → ${rep.newStatVal}!` : ""}${rep.unlockedPerk ? ` · UNLOCKED PERK: ${escapeHtml(rep.unlockedPerk)}!` : ""}</div>
+              <div style="margin-top:3px">+${rep.xpEarned} ${escapeHtml(rep.statLabel)} XP (${rep.xpCurrent}/${rep.xpNeeded || 100})${rep.leveledUp ? ` · LEVEL UP → ${rep.newStatVal}!` : ""}${rep.unlockedPerk ? ` · UNLOCKED PERK: ${escapeHtml(rep.unlockedPerk)}!` : ""}</div>
+              ${rep.note ? `<div class="mono small" style="margin-top:3px;color:#F2B644">${escapeHtml(rep.note)}</div>` : ""}
             </div>
             <span class="sticker sticker-acid">${rep.streak}D STREAK</span>
           </div>`
@@ -1009,11 +1012,13 @@ function renderTraining() {
       <div class="card-head">
         <div>
           <div class="card-title">STRUCTURED TRAINING LAB</div>
-          <div class="card-sub">BUILD STAT XP TO 100 TO LEVEL UP · COMPLETE 5 SESSIONS IN A TRACK TO UNLOCK PERMANENT MATCH PERKS</div>
+          <div class="card-sub">HIGHER STATS REQUIRE MORE XP · PLAY REAL MATCHES TO RAISE YOUR PRACTICE CEILING (${practiceCap} CAP) &amp; CLEAR FATIGUE</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <span class="sticker sticker-cobalt">STAMINA ${p.stamina}%</span>
-          <span class="sticker sticker-acid">STREAK: ${tr.streak}D ${tr.streak >= 7 ? "(+30% XP)" : tr.streak >= 3 ? "(+15% XP)" : ""}</span>
+          <span class="sticker sticker-ink">PRACTICE CAP ${practiceCap}</span>
+          ${consec >= 3 ? `<span class="sticker" style="background:#F2B644;color:#12141A">FATIGUE ${consec}D</span>` : ""}
+          <span class="sticker sticker-acid">STREAK: ${tr.streak}D ${tr.streak >= 7 ? "(+15% XP)" : tr.streak >= 3 ? "(+8% XP)" : ""}</span>
         </div>
       </div>
 
@@ -1038,22 +1043,25 @@ function renderTraining() {
         ${drills
           .map((d) => {
             const mCount = tr.mastery[d.stat] || 0;
-            const stageIdx = Math.min(d.stages.length - 1, Math.floor(mCount / 2));
+            const stageIdx = Math.min(d.stages.length - 1, Math.floor(mCount / 3));
             const curXp = p.xp[d.stat] || 0;
+            const needXp = CareerEngine.xpNeededForStat(p[d.stat]);
+            const pctXp = Math.min(100, Math.round((curXp / needXp) * 100));
+            const atCap = p[d.stat] >= practiceCap;
             const hasPerk = tr.perks.includes(d.perkName);
             return `
             <div class="tactic-card" style="cursor:default;display:flex;flex-direction:column;justify-content:space-between">
               <div>
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-                  <span class="sticker sticker-ink">${d.stat.toUpperCase()} ${p[d.stat]}</span>
-                  <span class="mono small">${curXp}/100 XP</span>
+                  <span class="sticker sticker-ink">${d.stat.toUpperCase()} ${p[d.stat]}${atCap ? " · CAP" : ""}</span>
+                  <span class="mono small">${curXp}/${needXp} XP</span>
                 </div>
-                <div class="xp-mini-track" style="margin-bottom:10px"><div class="xp-mini-fill" style="width:${curXp}%"></div></div>
+                <div class="xp-mini-track" style="margin-bottom:10px"><div class="xp-mini-fill" style="width:${pctXp}%"></div></div>
                 <div style="font-family:var(--font-display);font-style:italic;font-weight:700;font-size:1.05rem;text-transform:uppercase">${escapeHtml(d.name)}</div>
                 <div class="mono small text-cobalt" style="margin:3px 0 6px">STAGE ${stageIdx + 1}/4: ${escapeHtml(d.stages[stageIdx])}</div>
-                <p class="small muted" style="margin-bottom:10px">${escapeHtml(d.desc)}</p>
+                <p class="small muted" style="margin-bottom:10px">${escapeHtml(d.desc)}${atCap ? " (Plateau: play matches for faster gains!)" : ""}</p>
                 <div class="mono small" style="padding:6px 8px;background:var(--chalk-dim);border:1px solid var(--ink);margin-bottom:12px">
-                  ${hasPerk ? `&#9733; PERK ACTIVE: ${escapeHtml(d.perkName)}` : `PERK (${Math.min(5, mCount)}/5): ${escapeHtml(d.perkName)}`}
+                  ${hasPerk ? `&#9733; PERK ACTIVE: ${escapeHtml(d.perkName)}` : `PERK (${Math.min(6, mCount)}/6): ${escapeHtml(d.perkName)}`}
                 </div>
               </div>
               <button class="btn btn-acid btn-sm" style="width:100%" onclick="runAction('train_drill',{drill:'${d.key}'})">
@@ -1067,8 +1075,8 @@ function renderTraining() {
       <div class="style-strip" style="margin-top:4px">
         <span class="mono small" style="font-weight:800">RECOVERY &amp; SIDE INCOME:</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          ${c.stage === "team" ? `<button class="btn btn-sm btn-cobalt" onclick="runAction('daily',{kind:'team_scrim'})">5v5 LOCAL SCRIM (-14 STA)</button>` : ""}
-          <button class="btn btn-sm btn-acid" onclick="runAction('daily',{kind:'rest'})">REST &amp; RESET (+40 STA)</button>
+          ${c.stage === "team" ? `<button class="btn btn-sm btn-cobalt" onclick="runAction('daily',{kind:'team_scrim'})">5v5 LOCAL SCRIM (-16 STA)</button>` : ""}
+          <button class="btn btn-sm btn-acid" onclick="runAction('daily',{kind:'rest'})">REST &amp; RESET (+30 STA)</button>
           <button class="btn btn-sm btn-ink" onclick="runAction('daily',{kind:'side_hustle'})">PART-TIME SHIFT / STREAM (+CASH)</button>
         </div>
       </div>
