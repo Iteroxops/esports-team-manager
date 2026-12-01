@@ -1728,10 +1728,13 @@ select {
   gap: 10px;
 }
 .map-canvas {
-  width: 100%;
+  width: min(100%, calc(70vh * 760 / 620));
+  max-width: 760px;
   height: auto;
+  aspect-ratio: 760 / 620;
+  margin: 0 auto;
   display: block;
-  background: #14171d;
+  background: #07080a;
   border: 2px solid var(--line-dark);
   cursor: crosshair;
 }

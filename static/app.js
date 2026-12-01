@@ -242,7 +242,7 @@ function mountMatchArenaShell() {
       <div class="arena-grid">
         <div>
           <div class="map-panel">
-            <canvas id="tactical-canvas" class="map-canvas" width="800" height="480" title="Click anywhere on the radar to move/reposition YOUR player"></canvas>
+            <canvas id="tactical-canvas" class="map-canvas" width="760" height="620" title="Click anywhere on the radar to move/reposition YOUR player"></canvas>
             <div class="caster-bar">
               <div><span class="caster-tag">CASTER //</span><span id="arena-caster-text">Broadcast live — ready for round start.</span></div>
               <span id="arena-round-banner" class="mono small text-acid"></span>
