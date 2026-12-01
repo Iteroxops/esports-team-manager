@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=fps5" />
+  <link rel="stylesheet" href="./style.css?v=fps6" />
 </head>
 <body>
   <!-- Toast notification -->
@@ -18,14 +18,14 @@
     <div class="modal-card chamfer-lg halftone-corner">
       <div class="modal-kicker">
         <span class="sticker sticker-acid">STRIKEZONE // 5v5 FPS</span>
-        <span class="mono-meta">ROAD TO PRO · AGE 18</span>
+        <span class="mono-meta">LOCAL SCENE · AGE 18</span>
       </div>
 
       <!-- Step 1: Clean Title Menu (if save exists) -->
       <div id="start-menu-step" class="hidden">
         <div class="modal-header">
           <h1>ROAD TO PRO</h1>
-          <p class="modal-sub">You're 18 with a dream to go pro in StrikeZone. Call tactics on a live top-down map, grind solo matches, find friends to stack with, watch live pro events, and build your team.</p>
+          <p class="modal-sub">You're an unknown 18-year-old chasing the StrikeZone pro dream. Train your mechanics, grind solo matches, try out for a local team or build your own, and prove yourself at the Local LAN.</p>
         </div>
         <div class="start-menu-actions">
           <button id="btn-continue-career" class="btn btn-acid btn-lg">CONTINUE CAREER &#9658;</button>
@@ -37,7 +37,7 @@
       <div id="new-player-step">
         <div class="modal-header">
           <h1>CREATE YOUR PLAYER</h1>
-          <p class="modal-sub">Age 18 · Silver II · $400 savings. Pick your handle, role, and edge.</p>
+          <p class="modal-sub">Age 18 · Unknown Local Prospect · Silver II. Pick your handle, role, and edge.</p>
         </div>
 
         <div class="form-single">
@@ -62,16 +62,16 @@
     </div>
   </div>
 
-  <!-- Found Your Team Modal -->
+  <!-- Found Your Own Local Team Modal -->
   <div id="team-modal" class="modal hidden">
     <div class="modal-card modal-card-sm chamfer-lg halftone-corner">
       <div class="modal-kicker">
         <span class="sticker sticker-acid">5-MAN ROSTER READY</span>
-        <span class="mono-meta">TIER 1 AMATEUR CIRCUIT</span>
+        <span class="mono-meta">LOCAL CYBERCAFE LEAGUE</span>
       </div>
       <div class="modal-header">
-        <h1>START YOUR TEAM</h1>
-        <p class="modal-sub">Your 5-stack is locked in. Name your StrikeZone squad and enter the local circuit.</p>
+        <h1>START YOUR LOCAL TEAM</h1>
+        <p class="modal-sub">Name your neighborhood 5-stack and enter the Local Cybercafe League as Team Captain.</p>
       </div>
       <div class="form-grid">
         <label class="field-label">
@@ -112,7 +112,7 @@
             <h1 id="hdr-title" class="org-name">KAIRO</h1>
             <div class="marquee-meta">
               <span id="hdr-time" class="meta-chip">WK 01 · MON</span>
-              <span id="hdr-rank" class="meta-chip meta-chip-dark">SILVER II · 1160 MMR</span>
+              <span id="hdr-rank" class="meta-chip meta-chip-dark">UNKNOWN PROSPECT · SILVER II</span>
             </div>
           </div>
         </div>
@@ -125,11 +125,10 @@
             </div>
             <div class="tele-box">
               <span class="tele-label">FANS</span>
-              <span id="hdr-fans" class="tele-val tele-cobalt">12</span>
+              <span id="hdr-fans" class="tele-val tele-cobalt">8</span>
             </div>
           </div>
 
-          <!-- Compact Utility Menu -->
           <div class="dropdown-wrap">
             <button type="button" class="btn btn-ink btn-sm" id="btn-main-menu" aria-expanded="false">
               MENU &#9662;
@@ -145,8 +144,8 @@
                 <strong id="menu-kd" class="mono">0.00</strong>
               </div>
               <div class="dropdown-summary">
-                <span>Pro Scene Hype</span>
-                <strong id="menu-hype" class="mono">5</strong>
+                <span>Local Rep</span>
+                <strong id="menu-hype" class="mono">Unknown</strong>
               </div>
               <div class="dropdown-sep"></div>
               <button type="button" class="dropdown-item" id="menu-open-match">Latest Match Recap</button>
@@ -160,26 +159,28 @@
       </div>
     </header>
 
-    <!-- Live Top-Down Tactical Match Arena (replaces tabs while in a live match) -->
+    <!-- Live Top-Down Pro Caster Match Arena -->
     <section id="match-arena" class="hidden"></section>
 
-    <!-- Streamlined 3-Tab Navigation Rail -->
+    <!-- Streamlined 4-Tab Navigation Rail -->
     <nav id="main-nav" class="nav-strip" aria-label="Main Navigation">
       <button class="nav-btn active" data-tab="home"><span class="nav-idx">01</span> HOME</button>
-      <button class="nav-btn" data-tab="friends" id="nav-friends-btn"><span class="nav-idx">02</span> FRIENDS &amp; STACK</button>
-      <button class="nav-btn" data-tab="events" id="nav-events-btn"><span class="nav-idx">03</span> LIVE EVENTS</button>
+      <button class="nav-btn" data-tab="training"><span class="nav-idx">02</span> TRAINING LAB</button>
+      <button class="nav-btn" data-tab="teams" id="nav-teams-btn"><span class="nav-idx">03</span> LOCAL TEAMS</button>
+      <button class="nav-btn" data-tab="events" id="nav-events-btn"><span class="nav-idx">04</span> CIRCUIT &amp; LIVE</button>
     </nav>
 
     <!-- Main Content Views -->
     <main id="main-views" class="main-content">
       <section id="tab-home" class="tab-panel active"></section>
-      <section id="tab-friends" class="tab-panel"></section>
+      <section id="tab-training" class="tab-panel"></section>
+      <section id="tab-teams" class="tab-panel"></section>
       <section id="tab-events" class="tab-panel"></section>
     </main>
   </div>
 
-  <script src="./career_local.js?v=fps5"></script>
-  <script src="./match_engine.js?v=fps5"></script>
-  <script src="./app.js?v=fps5"></script>
+  <script src="./career_local.js?v=fps6"></script>
+  <script src="./match_engine.js?v=fps6"></script>
+  <script src="./app.js?v=fps6"></script>
 </body>
 </html>
