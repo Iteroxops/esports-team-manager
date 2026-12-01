@@ -1731,8 +1731,37 @@ select {
   width: 100%;
   height: auto;
   display: block;
-  background: #191b20;
+  background: #14171d;
   border: 2px solid var(--line-dark);
+  cursor: crosshair;
+}
+.caster-bar {
+  background: #12141a;
+  border-left: 4px solid var(--acid);
+  padding: 8px 12px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--chalk);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.caster-tag {
+  font-weight: 800;
+  color: var(--acid);
+  margin-right: 6px;
+}
+.voice-bar {
+  background: rgba(54, 91, 181, 0.14);
+  border: 1.5px solid var(--cobalt);
+  padding: 6px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 10px;
 }
 .map-status-bar {
   display: flex;
@@ -1741,8 +1770,8 @@ select {
   gap: 10px;
   flex-wrap: wrap;
   font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: var(--chalk);
+  font-size: 0.72rem;
+  color: var(--dark-muted);
 }
 .map-legend {
   display: flex;
@@ -1760,6 +1789,20 @@ select {
   margin-right: 4px;
   vertical-align: middle;
 }
+
+.alive-pips {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.alive-pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: #4670d4;
+}
+.alive-pip.opp { background: var(--vermilion); }
+.alive-pip.dead { opacity: 0.22; }
 
 .tactics-dock {
   background: var(--chalk);
@@ -1781,6 +1824,9 @@ select {
   grid-template-columns: repeat(5, 1fr);
   gap: 7px;
   margin-bottom: 12px;
+}
+.tactics-pills.cols-4 {
+  grid-template-columns: repeat(4, 1fr);
 }
 .tactic-pill {
   background: var(--chalk-bright);
@@ -1850,41 +1896,91 @@ select {
   background: var(--chalk);
   color: var(--ink);
   border: 2.5px solid var(--ink);
-  padding: 14px;
+  padding: 13px;
   box-shadow: 4px 4px 0 var(--shadow-dark);
+}
+.arena-side-dark {
+  background: var(--asphalt-2);
+  color: var(--chalk);
+  border: 2px solid var(--line-dark);
+}
+.arena-side-dark .card-head {
+  border-bottom-color: var(--line-dark);
+}
+.arena-side-dark .card-title {
+  color: var(--chalk);
 }
 .killfeed-list {
   list-style: none;
   display: flex;
   flex-direction: column;
   gap: 5px;
-  min-height: 120px;
+  min-height: 112px;
 }
 .killfeed-list li {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 700;
   padding: 5px 8px;
-  background: var(--chalk-bright);
-  border-left: 4px solid var(--cobalt);
+  background: #14161c;
+  color: var(--chalk);
+  border-left: 4px solid #4d8bf5;
 }
 .killfeed-list li.opp-ev {
   border-left-color: var(--vermilion);
 }
-.mini-board {
-  width: 100%;
-  border-collapse: collapse;
+.caster-roster-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.caster-player-row {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 7px;
+  background: var(--chalk-bright);
+  border: 1.5px solid var(--ink);
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
 }
-.mini-board th, .mini-board td {
-  padding: 5px 6px;
-  border-bottom: 1px solid rgba(28, 29, 34, 0.16);
-}
-.mini-board tr.me-line {
+.caster-player-row.is-me {
   background: var(--acid-soft);
-  font-weight: 800;
+  border-width: 2px;
 }
+.caster-player-row.is-dead {
+  opacity: 0.42;
+}
+.cpr-num {
+  width: 18px;
+  height: 18px;
+  background: var(--cobalt);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.66rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.caster-player-row.is-me .cpr-num {
+  background: var(--ink);
+  color: var(--acid);
+}
+.caster-player-row.opp-row .cpr-num {
+  background: var(--vermilion);
+}
+.cpr-hp-track {
+  height: 4px;
+  background: rgba(28, 29, 34, 0.16);
+  margin-top: 3px;
+}
+.cpr-hp-fill {
+  height: 100%;
+  background: var(--cobalt);
+}
+.caster-player-row.is-me .cpr-hp-fill { background: var(--ink); }
+.caster-player-row.opp-row .cpr-hp-fill { background: var(--vermilion); }
 
 .post-match-card {
   background: var(--acid);
@@ -1902,7 +1998,7 @@ select {
 /* Responsive */
 @media (max-width: 1024px) {
   .hub-stage-grid, .arena-grid { grid-template-columns: 1fr; }
-  .tactics-pills { grid-template-columns: repeat(2, 1fr); }
+  .tactics-pills, .tactics-pills.cols-4 { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 820px) {
   .app-shell { padding: 12px; }
