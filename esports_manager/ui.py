@@ -1,27 +1,30 @@
 from __future__ import annotations
 
-from .data import TACTICS, TOURNAMENT_TIERS
+from .data import GAME_TITLES, TACTICS, TOURNAMENT_TIERS
 from .engine import (
-    build_tournament_bracket,
+    clear_finished_tournament,
     create_new_game,
+    get_league_standings,
+    hire_staff,
+    launch_division,
     perform_weekly_action,
+    play_league_matchday,
+    play_next_tournament_match,
+    promote_academy_player,
     refresh_market,
+    renew_contract,
+    scout_youth,
     set_tactic,
-    settle_tournament_outcome,
     sign_free_agent,
-    simulate_match,
+    start_tournament,
+    switch_division,
 )
-from .models import GameState, Player
+from .models import GameState
 from .storage import DEFAULT_SAVE_PATH, load_game, save_game
 
 
-LINE = "=" * 72
-SUBLINE = "-" * 72
-
-
-def _bar(value: int, width: int = 10) -> str:
-    filled = round((max(0, min(100, value)) / 100) * width)
-    return "#" * filled + "-" * (width - filled)
+LINE = "=" * 74
+SUBLINE = "-" * 74
 
 
 def _prompt(label: str) -> str:
@@ -32,262 +35,190 @@ def _prompt(label: str) -> str:
         raise SystemExit(0)
 
 
-def _print_roster(players: list[Player], numbered: bool = False) -> None:
-    header = (
-        f"{'#  ' if numbered else ''}"
-        f"{'Handle':<11} {'Role':<8} {'OVR':>3}  {'MECH':>4} {'SENS':>4} {'TEAM':>4}  "
-        f"{'STAM':>4} {'MOR':>3}  {'Salary/wk':>9}"
-    )
-    print(header)
-    print(SUBLINE)
-    for idx, p in enumerate(players, start=1):
-        prefix = f"{idx:<3}" if numbered else ""
-        print(
-            f"{prefix}{p.handle:<11} {p.role:<8} {p.overall:>3}  "
-            f"{p.mechanics:>4} {p.game_sense:>4} {p.teamwork:>4}  "
-            f"{p.stamina:>3}% {p.morale:>3}  ${p.salary:>8,}"
-        )
-
-
 def _print_header(state: GameState) -> None:
-    t = state.team
-    tier_spec = TOURNAMENT_TIERS[state.current_tier]
-    tactic = TACTICS[t.tactic_key]
+    div = state.current_division
+    title = GAME_TITLES[div.title_key]
+    tier = TOURNAMENT_TIERS[div.current_tier]
+    tac = TACTICS[div.tactic_key]
     print(f"\n{LINE}")
-    print(f"  {t.name} [{t.tag}]  |  Week {state.week}  |  Record: {state.wins}W - {state.losses}L")
     print(
-        f"  Budget: ${state.budget:,}  |  Payroll: ${t.weekly_payroll:,}/wk  |  "
-        f"Rep: {state.reputation}"
+        f"  {state.org_name} [{state.org_tag}]  |  S{state.season} W{state.week}  |  "
+        f"Budget: ${state.budget:,}  |  Rep: {state.reputation}"
     )
     print(
-        f"  Team OVR: {t.average_overall}  |  Chem: [{_bar(t.chemistry)}] {t.chemistry}%  |  "
-        f"Tactic: {tactic.name}"
+        f"  Division: {title.name} ({title.genre})  |  T{tier.tier} {tier.name}  |  "
+        f"OVR {div.average_overall}  |  Chem {div.chemistry}%  |  {tac.name}"
     )
-    print(f"  Current Tier: T{tier_spec.tier} {tier_spec.name}")
     print(LINE)
+
+
+def _menu_divisions(state: GameState) -> None:
+    print("\n--- MULTI-TITLE ORGANIZATION ---")
+    keys = list(GAME_TITLES.keys())
+    for idx, k in enumerate(keys, start=1):
+        spec = GAME_TITLES[k]
+        if k in state.divisions:
+            d = state.divisions[k]
+            act = " [ACTIVE]" if state.active_title == k else ""
+            print(f"[{idx}] {spec.name} ({spec.genre}) — Tier {d.current_tier} OVR {d.average_overall}{act}")
+        else:
+            print(f"[{idx}] LAUNCH {spec.name} ({spec.genre}) — Cost: ${spec.unlock_cost:,}, Rep: {spec.unlock_rep}")
+    print("[0] Back")
+    c = _prompt("> ")
+    if c.isdigit() and 1 <= int(c) <= len(keys):
+        k = keys[int(c) - 1]
+        if k in state.divisions:
+            _, msg = switch_division(state, k)
+        else:
+            _, msg = launch_division(state, k)
+        print(f"\n>> {msg}")
 
 
 def _menu_roster(state: GameState) -> None:
-    while True:
-        print(f"\n--- ROSTER & TRANSFER MARKET (Budget: ${state.budget:,}) ---")
-        print("\nActive Roster:")
-        _print_roster(state.team.roster, numbered=True)
-
-        print("\nFree Agents Available:")
+    div = state.current_division
+    print("\n--- ROSTER & FREE AGENTS ---")
+    for idx, p in enumerate(div.roster, start=1):
+        role_tag = "STR" if p.is_starter else "BNC"
         print(
-            f"{'#  '}{'Handle':<11} {'Role':<8} {'OVR':>3}  "
-            f"{'MECH':>4} {'SENS':>4} {'TEAM':>4}  {'Fee':>8} {'Salary':>8}"
+            f"{idx}. [{role_tag}] {p.handle:<10} {p.role:<7} Age {p.age} "
+            f"OVR {p.overall}/{p.potential}  STAM {p.stamina}%  CTR {p.contract_weeks}w  ${p.salary}/wk"
         )
-        print(SUBLINE)
-        for idx, p in enumerate(state.free_agents, start=1):
-            print(
-                f"{idx:<3}{p.handle:<11} {p.role:<8} {p.overall:>3}  "
-                f"{p.mechanics:>4} {p.game_sense:>4} {p.teamwork:>4}  "
-                f"${p.signing_fee:>7,} ${p.salary:>7,}"
-            )
-
-        print("\n[1] Sign a Free Agent   [2] Scout New Market ($200)   [0] Back")
-        choice = _prompt("> ")
-        if choice == "0":
-            return
-        elif choice == "2":
-            _, msg = refresh_market(state)
-            print(f"\n>> {msg}")
-        elif choice == "1":
-            if not state.free_agents:
-                print("\n>> No free agents available. Try scouting a new market.")
-                continue
-            raw_a = _prompt("Free agent # to sign: ")
-            if not raw_a.isdigit():
-                print(">> Enter a valid number.")
-                continue
-            a_idx = int(raw_a) - 1
-            r_idx = None
-            if len(state.team.roster) >= 5:
-                raw_r = _prompt("Active roster # to replace: ")
-                if not raw_r.isdigit():
-                    print(">> Enter a valid number.")
-                    continue
-                r_idx = int(raw_r) - 1
-            _, msg = sign_free_agent(state, a_idx, r_idx)
-            print(f"\n>> {msg}")
-
-
-def _menu_tactics(state: GameState) -> None:
-    print("\n--- TACTICS & PLAYBOOK ---")
-    keys = list(TACTICS.keys())
-    for idx, key in enumerate(keys, start=1):
-        tac = TACTICS[key]
-        active = " [ACTIVE]" if state.team.tactic_key == key else ""
-        counter_info = (
-            f"Beats: {TACTICS[tac.counters].name} | Weak to: {TACTICS[tac.countered_by].name}"
-            if tac.counters
-            else "No hard counters"
+    print("\nFree Agents:")
+    for idx, p in enumerate(div.free_agents, start=1):
+        print(
+            f"  F{idx}. {p.handle:<10} {p.role:<7} Age {p.age} OVR {p.overall}/{p.potential} "
+            f"Fee ${p.signing_fee:,}  ${p.salary}/wk"
         )
-        print(f"[{idx}] {tac.name}{active}")
-        print(f"    {tac.description}")
-        print(f"    {counter_info} | Match stamina drain: -{tac.stamina_cost}")
-    print("[0] Back")
+    print("\n[1] Sign Free Agent  [2] Renew Contract  [3] Scout Market ($200)  [0] Back")
+    c = _prompt("> ")
+    if c == "1":
+        raw = _prompt("Free agent # (1..6): ")
+        if raw.isdigit() and 1 <= int(raw) <= len(div.free_agents):
+            _, msg = sign_free_agent(state, div.free_agents[int(raw) - 1].id)
+            print(f">> {msg}")
+    elif c == "2":
+        raw = _prompt("Roster # to renew: ")
+        if raw.isdigit() and 1 <= int(raw) <= len(div.roster):
+            _, msg = renew_contract(state, div.roster[int(raw) - 1].id)
+            print(f">> {msg}")
+    elif c == "3":
+        _, msg = refresh_market(state)
+        print(f">> {msg}")
 
-    choice = _prompt("> ")
-    if choice.isdigit() and 1 <= int(choice) <= len(keys):
-        _, msg = set_tactic(state, keys[int(choice) - 1])
+
+def _menu_academy_staff(state: GameState) -> None:
+    div = state.current_division
+    print("\n--- YOUTH ACADEMY & STAFF ---")
+    print("Academy:")
+    for idx, p in enumerate(div.academy, start=1):
+        print(f"  {idx}. {p.handle} ({p.role}, Age {p.age}) OVR {p.overall} / POT {p.potential}")
+    print("Staff:", ", ".join(f"{s.name} (Lv.{s.level} {s.role})" for s in div.staff) or "None")
+    print("Staff Market:")
+    for idx, s in enumerate(div.staff_market, start=1):
+        print(f"  S{idx}. {s.name} — Lv.{s.level} {s.role.title()} (Hire ${s.hiring_fee:,}, ${s.salary}/wk)")
+    print("[1] Youth Trial ($350)  [2] Promote Prospect  [3] Hire Staff  [0] Back")
+    c = _prompt("> ")
+    if c == "1":
+        _, msg = scout_youth(state)
+        print(f">> {msg}")
+    elif c == "2":
+        raw = _prompt("Academy # to promote: ")
+        if raw.isdigit() and 1 <= int(raw) <= len(div.academy):
+            _, msg = promote_academy_player(state, div.academy[int(raw) - 1].id)
+            print(f">> {msg}")
+    elif c == "3":
+        raw = _prompt("Staff # to hire: ")
+        if raw.isdigit() and 1 <= int(raw) <= len(div.staff_market):
+            _, msg = hire_staff(state, div.staff_market[int(raw) - 1].id)
+            print(f">> {msg}")
+
+
+def _menu_league_and_cup(state: GameState) -> None:
+    div = state.current_division
+    print("\n--- PERSISTENT LEAGUE STANDINGS ---")
+    for row in get_league_standings(state):
+        mark = "*" if row["is_player"] else " "
+        print(f"{mark}{row['rank']:>2}. {row['name']:<20} [{row['tag']:<3}]  {row['wins']}W-{row['losses']}L  Pts {row['points']}")
+    print("\n[1] Play Next League Matchday  [2] Enter/Continue Tier Cup  [0] Back")
+    c = _prompt("> ")
+    if c == "1":
+        _, msg, res = play_league_matchday(state)
         print(f"\n>> {msg}")
-
-
-def _menu_weekly_action(state: GameState) -> None:
-    print("\n--- WEEKLY SCHEDULE (Advances 1 Week) ---")
-    print("[1] Mechanics Bootcamp ($300)  - +Mechanics, -14 Stamina")
-    print("[2] VOD Review & Macro ($250)  - +Game Sense, -10 Stamina")
-    print("[3] Team Scrims ($200)         - +Teamwork, +Chemistry, -12 Stamina")
-    print("[4] Rest & Recovery (Free)     - +28 Stamina, +8 Morale")
-    print("[5] Sponsor Stream (Free)      - +Cash & +Reputation, -6 Stamina")
-    print("[0] Back")
-
-    mapping = {"1": "mechanics", "2": "strategy", "3": "scrims", "4": "rest", "5": "sponsor"}
-    choice = _prompt("> ")
-    if choice in mapping:
-        _, msg = perform_weekly_action(state, mapping[choice])
-        print(f"\n>> {msg}")
-
-
-def _menu_tournament(state: GameState) -> None:
-    print("\n--- COMPETITIVE CIRCUIT ---")
-    for tier_num, spec in TOURNAMENT_TIERS.items():
-        unlocked = tier_num <= state.current_tier
-        status = "OPEN" if unlocked else "LOCKED"
-        won_tag = " [WON]" if tier_num <= state.highest_tier_won else ""
-        print(
-            f"[{tier_num}] T{tier_num} {spec.name}{won_tag} ({status}) — "
-            f"Entry: ${spec.entry_fee:,} | Prize: ${spec.prize_pool:,} | "
-            f"Opp OVR: {spec.opponent_rating_range[0]}-{spec.opponent_rating_range[1]}"
-        )
-        print(f"    {spec.subtitle}")
-    print("[0] Back")
-
-    choice = _prompt("Select tournament tier > ")
-    if not choice.isdigit() or int(choice) not in TOURNAMENT_TIERS:
-        return
-    tier = int(choice)
-    if tier > state.current_tier:
-        print("\n>> That tier is locked! Win your current tier first.")
-        return
-
-    spec = TOURNAMENT_TIERS[tier]
-    if state.budget < spec.entry_fee:
-        print(f"\n>> Need ${spec.entry_fee:,} for entry fee (you have ${state.budget:,}).")
-        return
-
-    state.budget -= spec.entry_fee
-    bracket = build_tournament_bracket(tier)
-    print(f"\n{LINE}")
-    print(f"  ENTERING: {spec.name} (Entry fee -${spec.entry_fee:,})")
-    print(LINE)
-
-    rounds_won = 0
-    for round_name, opponent in bracket:
-        opp_tac = TACTICS[opponent.tactic_key]
-        print(f"\n>>> {round_name}: {state.team.name} [{state.team.tag}] vs {opponent.name} [{opponent.tag}]")
-        print(
-            f"    Scout Report: Opponent OVR {opponent.average_overall} | "
-            f"Likely Tactic: {opp_tac.name}"
-        )
-        print(f"    Your Tactic:  {TACTICS[state.team.tactic_key].name}")
-        swap = _prompt("Press Enter to play match, or type 't' to adjust tactic: ").lower()
-        if swap == "t":
-            _menu_tactics(state)
-
-        result = simulate_match(state.team, opponent)
-        if result.won:
-            state.wins += 1
-            rounds_won += 1
-        else:
-            state.losses += 1
-
-        print(f"\n{SUBLINE}")
-        print(
-            f"  FINAL SCORE: {state.team.tag} {result.player_score} - "
-            f"{result.opponent_score} {result.opponent_tag}  "
-            f"({'VICTORY' if result.won else 'DEFEAT'})"
-        )
-        print(f"  {result.tactical_note}")
-        print(f"  Match MVP: {result.mvp_handle}")
-        print("  Highlights:")
-        for line in result.highlights:
-            print(f"   - {line}")
-        print(SUBLINE)
-
-        if not result.won:
-            break
-
-    outcome_msg = settle_tournament_outcome(state, tier, rounds_won)
-    print(f"\n*** {outcome_msg} ***")
-
-
-def _menu_history(state: GameState) -> None:
-    print("\n--- TROPHY CABINET & LOG ---")
-    if state.championships:
-        print("Championships:")
-        for c in state.championships:
-            print(f"  * {c}")
-    else:
-        print("Championships: None yet.")
-
-    print("\nRecent History:")
-    for entry in state.history[-10:]:
-        print(f"  - {entry}")
+        if res:
+            for h in res.highlights:
+                print(f"   - {h}")
+    elif c == "2":
+        if not div.active_tournament:
+            ok, msg = start_tournament(state, div.current_tier)
+            print(f">> {msg}")
+            if not ok:
+                return
+        while div.active_tournament and not div.active_tournament.eliminated and not div.active_tournament.champion:
+            br = div.active_tournament
+            cur = br.rounds[br.round_index]
+            print(f"\n>>> {cur['round_name']} vs {cur['opponent']['name']} (OVR {cur['opponent']['average_overall']})")
+            _prompt("Press Enter to play match...")
+            _, msg, res = play_next_tournament_match(state)
+            print(f">> {msg}")
+            if res:
+                for h in res.highlights:
+                    print(f"   - {h}")
+        clear_finished_tournament(state)
 
 
 def run_cli() -> None:
     print(LINE)
-    print("           ESPORTS TEAM MANAGER  (v0.1.0)")
-    print("    Climb from Local LANs to the International Masters")
+    print("        ESPORTS TEAM MANAGER  (v0.2.0 — CLI Mode)")
+    print("  Tip: Run 'python web.py' for the full dark-mode Web Dashboard!")
     print(LINE)
 
     state: GameState | None = None
     if DEFAULT_SAVE_PATH.exists():
-        print("[1] Continue Saved Career")
-        print("[2] Start New Career")
-        choice = _prompt("> ")
-        if choice == "1":
+        print("[1] Continue Saved Career   [2] Start New Career")
+        if _prompt("> ") == "1":
             state = load_game()
-            if state:
-                print(f"\n>> Loaded {state.team.name} [{state.team.tag}] (Week {state.week}).")
 
     if state is None:
-        print("\nCreate your esports organization:")
-        name = _prompt("Team Name (e.g. Pixel Raiders): ")
-        tag = _prompt("Team Tag (2-4 letters, e.g. PXR): ")
-        state = create_new_game(name, tag)
-        print(f"\n>> Welcome, Manager of {state.team.name} [{state.team.tag}]!")
+        name = _prompt("Org Name (e.g. Nova Syndicate): ")
+        tag = _prompt("Org Tag (e.g. NVS): ")
+        print("Starting Title: [1] StrikeZone (FPS)  [2] Aether Arena (MOBA)  [3] Apex Circuit (Arena)")
+        tmap = {"1": "strikezone", "2": "aether_arena", "3": "apex_circuit"}
+        tkey = tmap.get(_prompt("> "), "strikezone")
+        state = create_new_game(name, tag, starting_title=tkey)
 
     while True:
         _print_header(state)
-        print("[1] Roster & Transfer Market")
-        print("[2] Tactics & Playbook")
-        print("[3] Weekly Training / Rest / Sponsor")
-        print("[4] Enter Tournament")
-        print("[5] Trophies & History")
-        print("[6] Save Game")
-        print("[0] Save & Quit")
-
-        choice = _prompt("> ")
-        if choice == "1":
+        print("[1] Roster & Transfers   [2] Tactics   [3] Weekly Training/Rest/Sponsor")
+        print("[4] League & Tier Cup    [5] Academy & Staff   [6] Switch/Launch Division")
+        print("[7] Save Game            [0] Save & Quit")
+        c = _prompt("> ")
+        if c == "1":
             _menu_roster(state)
-        elif choice == "2":
-            _menu_tactics(state)
-        elif choice == "3":
-            _menu_weekly_action(state)
-        elif choice == "4":
-            _menu_tournament(state)
-        elif choice == "5":
-            _menu_history(state)
-        elif choice == "6":
-            path = save_game(state)
-            print(f"\n>> Game saved to {path}.")
-        elif choice == "0":
-            path = save_game(state)
-            print(f"\n>> Game saved to {path}. See you on the server!")
+        elif c == "2":
+            keys = list(TACTICS.keys())
+            for i, k in enumerate(keys, 1):
+                print(f"[{i}] {TACTICS[k].name}")
+            tc = _prompt("> ")
+            if tc.isdigit() and 1 <= int(tc) <= len(keys):
+                _, msg = set_tactic(state, keys[int(tc) - 1])
+                print(f">> {msg}")
+        elif c == "3":
+            print("[1] Mechanics ($300) [2] VOD ($250) [3] Scrims ($200) [4] Rest [5] Sponsor")
+            amap = {"1": "mechanics", "2": "strategy", "3": "scrims", "4": "rest", "5": "sponsor"}
+            a = amap.get(_prompt("> "))
+            if a:
+                _, msg = perform_weekly_action(state, a)
+                print(f">> {msg}")
+        elif c == "4":
+            _menu_league_and_cup(state)
+        elif c == "5":
+            _menu_academy_staff(state)
+        elif c == "6":
+            _menu_divisions(state)
+        elif c == "7":
+            save_game(state)
+            print(">> Saved.")
+        elif c == "0":
+            save_game(state)
+            print(">> Saved. Goodbye!")
             return
-        else:
-            print(">> Invalid option.")

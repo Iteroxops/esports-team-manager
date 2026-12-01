@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Esports Team Manager — Org Command Center</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Onboarding / New Organization Modal -->
+  <div id="new-game-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h1>Esports Team Manager</h1>
+        <p class="muted">Build a multi-title esports organization from Local LANs to International Masters.</p>
+      </div>
+      <div class="form-grid">
+        <label>
+          <span>Organization Name</span>
+          <input id="input-org-name" type="text" placeholder="e.g. Nova Syndicate" value="Nova Syndicate" maxlength="32" />
+        </label>
+        <label>
+          <span>Org Tag (2-4 letters)</span>
+          <input id="input-org-tag" type="text" placeholder="e.g. NVS" value="NVS" maxlength="4" />
+        </label>
+      </div>
+      <div class="section-label">Choose Starting Esport Division</div>
+      <div id="title-picker" class="title-picker"></div>
+      <div class="modal-actions">
+        <button id="btn-create-org" class="btn btn-primary">Launch Organization</button>
+        <button id="btn-load-existing" class="btn btn-ghost hidden">Continue Saved Career</button>
+        <button id="btn-cancel-modal" class="btn btn-ghost hidden">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Shell -->
+  <div id="app" class="app-shell hidden">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="org-identity">
+        <div id="org-tag-badge" class="org-badge">NVS</div>
+        <div>
+          <div id="org-name-display" class="org-name">Nova Syndicate</div>
+          <div id="org-time-display" class="org-sub">Season 1 · Week 1</div>
+        </div>
+      </div>
+
+      <div id="division-switcher" class="division-switcher"></div>
+
+      <div class="topbar-stats">
+        <div class="stat-pill">
+          <span class="pill-label">Budget</span>
+          <span id="stat-budget" class="pill-value text-emerald">$8,000</span>
+        </div>
+        <div class="stat-pill">
+          <span class="pill-label">Payroll</span>
+          <span id="stat-payroll" class="pill-value text-amber">$1,200/wk</span>
+        </div>
+        <div class="stat-pill">
+          <span class="pill-label">Reputation</span>
+          <span id="stat-rep" class="pill-value text-cyan">12</span>
+        </div>
+        <button id="btn-open-new" class="btn btn-sm btn-ghost">New Career</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- Sidebar Navigation -->
+      <aside class="sidebar">
+        <nav class="nav-list">
+          <button class="nav-btn active" data-tab="overview">Overview</button>
+          <button class="nav-btn" data-tab="squad">Squad &amp; Tactics</button>
+          <button class="nav-btn" data-tab="league">League &amp; Playoffs</button>
+          <button class="nav-btn" data-tab="transfers">Transfers &amp; Rivals</button>
+          <button class="nav-btn" data-tab="academy">Academy &amp; Staff</button>
+          <button class="nav-btn" data-tab="training">Training &amp; Finances</button>
+        </nav>
+
+        <div class="sidebar-card">
+          <div class="card-kicker">Active Division</div>
+          <div id="side-div-name" class="side-title">StrikeZone</div>
+          <div id="side-div-tier" class="muted small">Tier 1 · Local LAN Cup</div>
+          <div class="mini-metrics">
+            <div><span>OVR</span><strong id="side-div-ovr">52</strong></div>
+            <div><span>Chem</span><strong id="side-div-chem">58%</strong></div>
+            <div><span>W-L</span><strong id="side-div-wl">0-0</strong></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Content Views -->
+      <main class="main-content">
+        <section id="tab-overview" class="tab-panel active"></section>
+        <section id="tab-squad" class="tab-panel"></section>
+        <section id="tab-league" class="tab-panel"></section>
+        <section id="tab-transfers" class="tab-panel"></section>
+        <section id="tab-academy" class="tab-panel"></section>
+        <section id="tab-training" class="tab-panel"></section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

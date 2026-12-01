@@ -1,84 +1,148 @@
+import json
 import random
 import tempfile
+import threading
 import unittest
+import urllib.request
 from pathlib import Path
 
-from esports_manager.data import TACTICS, generate_opponent_team
 from esports_manager.engine import (
-    build_tournament_bracket,
-    calculate_team_power,
+    buyout_rival_player,
     create_new_game,
+    get_league_standings,
+    hire_staff,
+    launch_division,
     perform_weekly_action,
+    play_league_matchday,
+    play_next_tournament_match,
+    promote_academy_player,
+    renew_contract,
+    scout_youth,
     set_tactic,
-    settle_tournament_outcome,
     sign_free_agent,
-    simulate_match,
+    start_tournament,
+    switch_division,
 )
 from esports_manager.storage import load_game, save_game
+from esports_manager.web_server import create_server
 
 
-class TestEsportsManagerEngine(unittest.TestCase):
+class TestEsportsManagerV2(unittest.TestCase):
     def setUp(self) -> None:
         self.rng = random.Random(42)
-        self.state = create_new_game("Pixel Raiders", "PXR", rng=self.rng)
+        self.state = create_new_game("Nova Syndicate", "NVS", starting_title="strikezone", rng=self.rng)
 
-    def test_create_new_game(self) -> None:
-        self.assertEqual(self.state.team.name, "Pixel Raiders")
-        self.assertEqual(self.state.team.tag, "PXR")
-        self.assertEqual(len(self.state.team.roster), 5)
-        self.assertEqual(len(self.state.free_agents), 6)
-        self.assertEqual(self.state.current_tier, 1)
-
-    def test_tactic_counter_bonus(self) -> None:
-        set_tactic(self.state, "aggressive")
-        power_vs_macro, note_win = calculate_team_power(self.state.team, "macro")
-        power_vs_def, note_lose = calculate_team_power(self.state.team, "defensive")
-        self.assertGreater(power_vs_macro, power_vs_def)
-        self.assertIn("countered", note_win)
-        self.assertIn("countered", note_lose)
-
-    def test_weekly_actions_advance_week(self) -> None:
-        start_week = self.state.week
-        ok, msg = perform_weekly_action(self.state, "scrims", rng=self.rng)
+    def test_multi_title_launch_and_switch(self) -> None:
+        self.state.budget = 20000
+        self.state.reputation = 50
+        ok, _ = launch_division(self.state, "aether_arena", rng=self.rng)
         self.assertTrue(ok)
-        self.assertIn("Scrims", msg)
-        self.assertEqual(self.state.week, start_week + 1)
+        self.assertIn("aether_arena", self.state.divisions)
+        self.assertEqual(self.state.active_title, "aether_arena")
+        ok2, _ = switch_division(self.state, "strikezone")
+        self.assertTrue(ok2)
+        self.assertEqual(self.state.active_title, "strikezone")
 
-    def test_sign_free_agent_replaces_player(self) -> None:
+    def test_contracts_academy_staff_and_buyout(self) -> None:
         self.state.budget = 50000
-        old_handle = self.state.team.roster[0].handle
-        new_handle = self.state.free_agents[0].handle
-        ok, _ = sign_free_agent(self.state, agent_index=0, replace_index=0)
+        div = self.state.current_division
+
+        # Renew contract
+        p = div.roster[0]
+        old_weeks = p.contract_weeks
+        ok, _ = renew_contract(self.state, p.id)
         self.assertTrue(ok)
-        self.assertEqual(self.state.team.roster[0].handle, new_handle)
-        self.assertNotEqual(old_handle, new_handle)
+        self.assertEqual(p.contract_weeks, old_weeks + 16)
 
-    def test_simulate_match_produces_valid_score(self) -> None:
-        opp = generate_opponent_team(tier=1, rng=self.rng)
-        res = simulate_match(self.state.team, opp, rng=self.rng)
-        self.assertTrue(res.player_score == 13 or res.opponent_score == 13)
-        self.assertEqual(res.won, res.player_score > res.opponent_score)
-        self.assertIn(res.mvp_handle, [p.handle for p in self.state.team.roster])
-        self.assertGreater(len(res.highlights), 0)
+        # Scout youth & promote
+        ok, _ = scout_youth(self.state, rng=self.rng)
+        self.assertTrue(ok)
+        prospect_id = div.academy[-1].id
+        ok, _ = promote_academy_player(self.state, prospect_id)
+        self.assertTrue(ok)
+        self.assertTrue(any(x.id == prospect_id for x in div.roster))
 
-    def test_tournament_win_unlocks_next_tier(self) -> None:
-        bracket = build_tournament_bracket(tier=1, rng=self.rng)
-        self.assertEqual(len(bracket), 3)
-        msg = settle_tournament_outcome(self.state, tier=1, rounds_won=3)
-        self.assertIn("UNLOCKED NEXT TIER", msg)
-        self.assertEqual(self.state.current_tier, 2)
-        self.assertEqual(self.state.highest_tier_won, 1)
+        # Hire staff
+        cand_id = div.staff_market[0].id
+        ok, _ = hire_staff(self.state, cand_id)
+        self.assertTrue(ok)
+        self.assertEqual(len(div.staff), 1)
 
-    def test_save_and_load_roundtrip(self) -> None:
+        # Buyout rival player
+        rival = div.rivals[0]
+        target_id = rival.roster[0].id
+        ok, _ = buyout_rival_player(self.state, rival.id, target_id, rng=self.rng)
+        self.assertTrue(ok)
+        self.assertTrue(any(x.id == target_id for x in div.roster))
+
+    def test_persistent_league_and_tournament_bracket(self) -> None:
+        standings = get_league_standings(self.state)
+        self.assertEqual(len(standings), 8)
+
+        ok, _, res = play_league_matchday(self.state, rng=self.rng)
+        self.assertTrue(ok)
+        self.assertIsNotNone(res)
+        self.assertEqual(self.state.current_division.season_matchday, 1)
+
+        ok, _ = start_tournament(self.state, tier=1, rng=self.rng)
+        self.assertTrue(ok)
+        self.assertIsNotNone(self.state.current_division.active_tournament)
+        ok, _, tres = play_next_tournament_match(self.state, rng=self.rng)
+        self.assertTrue(ok)
+        self.assertIsNotNone(tres)
+
+    def test_weekly_actions_and_save_load(self) -> None:
+        ok, _ = set_tactic(self.state, "aggressive")
+        self.assertTrue(ok)
+        ok, _ = perform_weekly_action(self.state, "scrims", rng=self.rng)
+        self.assertTrue(ok)
+        self.assertEqual(self.state.week, 2)
+
         with tempfile.TemporaryDirectory() as tmp:
-            save_path = Path(tmp) / "test_save.json"
-            save_game(self.state, save_path)
-            loaded = load_game(save_path)
+            p = Path(tmp) / "save.json"
+            save_game(self.state, p)
+            loaded = load_game(p)
             self.assertIsNotNone(loaded)
             assert loaded is not None
-            self.assertEqual(loaded.team.name, self.state.team.name)
-            self.assertEqual(len(loaded.team.roster), 5)
-            self.assertEqual(loaded.budget, self.state.budget)
+            self.assertEqual(loaded.org_name, "Nova Syndicate")
+            self.assertEqual(len(loaded.current_division.rivals), 7)
+
+    def test_web_api_server_end_to_end(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            save_path = Path(tmp) / "web_save.json"
+            server = create_server(host="127.0.0.1", port=0, save_path=save_path)
+            port = server.server_address[1]
+            t = threading.Thread(target=server.serve_forever, daemon=True)
+            t.start()
+            try:
+                base = f"http://127.0.0.1:{port}"
+                # Create new game via POST
+                req = urllib.request.Request(
+                    f"{base}/api/new_game",
+                    data=json.dumps({"org_name": "Web Titans", "org_tag": "WBT", "starting_title": "apex_circuit"}).encode(),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req) as resp:
+                    data = json.loads(resp.read().decode())
+                self.assertTrue(data["ok"])
+                self.assertEqual(data["state"]["org_name"], "Web Titans")
+                self.assertEqual(data["state"]["active_title"], "apex_circuit")
+
+                # Play league matchday via /api/action
+                req2 = urllib.request.Request(
+                    f"{base}/api/action",
+                    data=json.dumps({"action": "play_league_matchday"}).encode(),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req2) as resp2:
+                    data2 = json.loads(resp2.read().decode())
+                self.assertTrue(data2["ok"])
+                self.assertIsNotNone(data2["match"])
+            finally:
+                server.shutdown()
+                server.server_close()
 
 
 if __name__ == "__main__":
