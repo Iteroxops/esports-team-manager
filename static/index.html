@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=fps16" />
+  <link rel="stylesheet" href="./style.css?v=fps17" />
 </head>
 <body>
   <!-- Toast notification -->
@@ -155,24 +155,17 @@
         <div class="marquee-right">
           <div class="telemetry-strip">
             <div class="tele-box tele-clock-box">
-              <span class="tele-label">24H CLOCK</span>
+              <span class="tele-label">CLOCK</span>
               <span id="hdr-clock" class="tele-val tele-acid">08:00</span>
             </div>
             <div class="tele-box">
               <span class="tele-label">SAVINGS</span>
               <span id="hdr-cash" class="tele-val">$280</span>
             </div>
-            <div class="tele-box">
-              <span class="tele-label">FANS</span>
-              <span id="hdr-fans" class="tele-val tele-cobalt">8</span>
-            </div>
           </div>
 
           <button type="button" class="btn btn-acid btn-sm" id="btn-hdr-sleep" title="Sleep until 08:00 next morning to restore stamina">
             SLEEP &#9790;
-          </button>
-          <button type="button" class="btn btn-ink btn-sm" id="btn-hdr-sfx" title="Toggle Web Audio tactical SFX">
-            SFX: ON
           </button>
 
           <div class="dropdown-wrap">
@@ -186,14 +179,15 @@
                 <strong id="menu-age-pot" class="mono">18 · POT 92</strong>
               </div>
               <div class="dropdown-summary">
+                <span>Fans / Rep</span>
+                <strong id="menu-hype" class="mono">8 · Unknown</strong>
+              </div>
+              <div class="dropdown-summary">
                 <span>Career K/D</span>
                 <strong id="menu-kd" class="mono">0.00</strong>
               </div>
-              <div class="dropdown-summary">
-                <span>Local Rep</span>
-                <strong id="menu-hype" class="mono">Unknown</strong>
-              </div>
               <div class="dropdown-sep"></div>
+              <button type="button" class="dropdown-item" id="btn-hdr-sfx">Sound Effects: ON</button>
               <button type="button" class="dropdown-item" id="menu-open-match">Latest Match Recap</button>
               <button type="button" class="dropdown-item" id="menu-open-journal">Career Journal &amp; Trophies</button>
               <button type="button" class="dropdown-item" id="menu-save-career">Save Progress</button>
@@ -211,11 +205,11 @@
     <!-- Streamlined 6-Tab Navigation Rail -->
     <nav id="main-nav" class="nav-strip" aria-label="Main Navigation">
       <button class="nav-btn active" data-tab="home"><span class="nav-idx">01</span> HOME</button>
-      <button class="nav-btn" data-tab="training"><span class="nav-idx">02</span> TRAINING LAB</button>
-      <button class="nav-btn" data-tab="teams" id="nav-teams-btn"><span class="nav-idx">03</span> TEAMS &amp; HOUSE</button>
-      <button class="nav-btn" data-tab="events" id="nav-events-btn"><span class="nav-idx">04</span> CIRCUIT &amp; LIVE</button>
-      <button class="nav-btn" data-tab="studio" id="nav-studio-btn"><span class="nav-idx">05</span> MAP STUDIO</button>
-      <button class="nav-btn" data-tab="world" id="nav-world-btn"><span class="nav-idx">06</span> SCENE &amp; HOF</button>
+      <button class="nav-btn" data-tab="training"><span class="nav-idx">02</span> TRAINING</button>
+      <button class="nav-btn" data-tab="teams" id="nav-teams-btn"><span class="nav-idx">03</span> TEAMS</button>
+      <button class="nav-btn" data-tab="events" id="nav-events-btn"><span class="nav-idx">04</span> CIRCUIT</button>
+      <button class="nav-btn" data-tab="studio" id="nav-studio-btn"><span class="nav-idx">05</span> STUDIO</button>
+      <button class="nav-btn" data-tab="world" id="nav-world-btn"><span class="nav-idx">06</span> SCENE</button>
     </nav>
 
     <!-- Main Content Views -->
@@ -229,11 +223,11 @@
     </main>
   </div>
 
-  <script src="./sfx.js?v=fps16"></script>
-  <script src="./world_scene.js?v=fps16"></script>
-  <script src="./career_local.js?v=fps16"></script>
-  <script src="./match_engine.js?v=fps16"></script>
-  <script src="./map_studio.js?v=fps16"></script>
-  <script src="./app.js?v=fps16"></script>
+  <script src="./sfx.js?v=fps17"></script>
+  <script src="./world_scene.js?v=fps17"></script>
+  <script src="./career_local.js?v=fps17"></script>
+  <script src="./match_engine.js?v=fps17"></script>
+  <script src="./map_studio.js?v=fps17"></script>
+  <script src="./app.js?v=fps17"></script>
 </body>
 </html>

@@ -6,9 +6,13 @@ let APP = {
   meta: window.CareerEngine.META,
   hasSave: false,
   activeTab: "home",
+  trainSubTab: "drills", // "drills" | "skills" | "gear"
+  teamModeSubTab: "roster", // "roster" | "reserve" | "house"
   teamsSubTab: "join", // "join" | "stack" | "house"
   eventsSubTab: "live",
   worldSubTab: "social", // "social" | "leaderboards" | "brackets" | "hof"
+  lbView: "players", // "players" | "teams"
+  bracketIdx: 0,
   selectedRole: "Entry",
   selectedTrait: "aim_demon",
   selectedIntensity: "focused",
@@ -43,7 +47,7 @@ function toggleSfxMute() {
   if (!window.TacticalSFX) return;
   const muted = window.TacticalSFX.toggleMute();
   const btn = $("btn-hdr-sfx");
-  if (btn) btn.textContent = muted ? "SFX: OFF" : "SFX: ON";
+  if (btn) btn.textContent = muted ? "Sound Effects: OFF" : "Sound Effects: ON";
   if (APP.liveMatch) updateArenaControls();
   showToast(muted ? "Tactical SFX muted." : "Tactical SFX enabled.");
 }
@@ -610,16 +614,21 @@ function updateArenaControls() {
       `;
     } else {
       topCtrl.innerHTML = `
-        <button class="btn btn-sm ${m.speed === 1 ? "btn-acid" : "btn-ink"}" onclick="APP.liveMatch.setSpeed(1)">1X</button>
-        <button class="btn btn-sm ${m.speed === 2 ? "btn-acid" : "btn-ink"}" onclick="APP.liveMatch.setSpeed(2)">2X</button>
+        <button class="btn btn-sm btn-acid" onclick="APP.liveMatch.setSpeed(${m.speed === 1 ? 2 : 1})">${m.speed}X</button>
         ${m.phase === "live" ? `<button class="btn btn-sm ${m.paused ? "btn-vermilion" : "btn-ink"}" onclick="APP.liveMatch.togglePause()">${m.paused ? "RESUME &#9658;" : "PAUSE"}</button>` : ""}
-        <button class="btn btn-sm btn-ink" ${m.timeoutsLeft <= 0 ? "disabled" : ""} onclick="APP.liveMatch.callTimeout()" title="Reset enemy anti-strat reads & boost team morale for 2 rounds">TIMEOUT (${m.timeoutsLeft})</button>
-        <button class="btn btn-sm ${m.fogOfWar ? "btn-cobalt" : "btn-ink"}" onclick="APP.liveMatch.toggleFogOfWar()" title="Toggle between Caster X-Ray and Team Line-of-Sight Fog">${m.fogOfWar ? "FOG: LOS" : "X-RAY"}</button>
-        <button class="btn btn-sm ${m.showHeatmap ? "btn-cobalt" : "btn-ink"}" onclick="APP.liveMatch.toggleHeatmap()" title="Show kill & death heatmap overlay">HEATMAP</button>
-        <button class="btn btn-sm ${sfxMuted ? "btn-ink" : "btn-cobalt"}" onclick="toggleSfxMute()">${sfxMuted ? "SFX: OFF" : "SFX: ON"}</button>
-        <button class="btn btn-sm ${m.autoPlay ? "btn-cobalt" : "btn-ink"}" onclick="APP.liveMatch.toggleAutoPlay()">AUTO: ${m.autoPlay ? "ON" : "OFF"}</button>
         <button class="btn btn-sm btn-ink" onclick="APP.liveMatch.simCurrentRound()">SIM RND</button>
         <button class="btn btn-sm btn-ink" onclick="APP.liveMatch.simToFinish()">SIM ALL</button>
+        <div class="dropdown-wrap">
+          <button type="button" class="btn btn-sm btn-ink" onclick="event.stopPropagation();toggleDropdown('arena-tools-panel', this)" aria-expanded="false">TOOLS &#9662;</button>
+          <div class="dropdown-menu dropdown-menu-right hidden" id="arena-tools-panel">
+            <div class="dropdown-head">MATCH TOOLS</div>
+            <button type="button" class="dropdown-item" ${m.timeoutsLeft <= 0 ? "disabled" : ""} onclick="APP.liveMatch.callTimeout()">Call Timeout (${m.timeoutsLeft} left)</button>
+            <button type="button" class="dropdown-item" onclick="APP.liveMatch.toggleFogOfWar()">Vision: ${m.fogOfWar ? "Team LOS Fog" : "Caster X-Ray"}</button>
+            <button type="button" class="dropdown-item" onclick="APP.liveMatch.toggleHeatmap()">Kill/Death Heatmap: ${m.showHeatmap ? "ON" : "OFF"}</button>
+            <button type="button" class="dropdown-item" onclick="toggleSfxMute()">Sound Effects: ${sfxMuted ? "OFF" : "ON"}</button>
+            <button type="button" class="dropdown-item" onclick="APP.liveMatch.toggleAutoPlay()">Auto-Advance: ${m.autoPlay ? "ON" : "OFF"}</button>
+          </div>
+        </div>
       `;
     }
   }
@@ -638,41 +647,42 @@ function updateArenaControls() {
 
     const liveOrdersHtml = m.phase === "live" && meAgent && meAgent.alive ? `
       <div class="live-order-bar">
-        <span class="mono small" style="font-weight:800;color:var(--acid)">LIVE ORDERS:</span>
-        <button type="button" class="btn btn-sm btn-ink" onclick="APP.liveMatch.setMyLiveOrder('hold')">HOLD ANGLE</button>
-        <button type="button" class="btn btn-sm btn-cobalt" onclick="APP.liveMatch.setMyLiveOrder('cover')">TAKE COVER</button>
-        <button type="button" class="btn btn-sm btn-danger" onclick="APP.liveMatch.setMyLiveOrder('save')">SAVE GUN</button>
-        <span class="mono small muted" style="margin-left:auto">RIGHT-CLICK RADAR TO QUEUE WAYPOINTS</span>
+        <span class="mono small" style="font-weight:800;color:var(--acid)">ORDERS:</span>
+        <button type="button" class="btn btn-sm btn-ink" onclick="APP.liveMatch.setMyLiveOrder('hold')">HOLD</button>
+        <button type="button" class="btn btn-sm btn-cobalt" onclick="APP.liveMatch.setMyLiveOrder('cover')">COVER</button>
+        <button type="button" class="btn btn-sm btn-danger" onclick="APP.liveMatch.setMyLiveOrder('save')">SAVE</button>
+        <span class="mono small muted" style="margin-left:auto">RIGHT-CLICK RADAR TO QUEUE ROUTE</span>
       </div>
     ` : "";
 
     const nadeBarHtml = m.phase === "live" && meAgent && meAgent.alive ? `
       <div class="nade-throw-bar">
-        <span class="mono small" style="font-weight:800">THROW UTILITY:</span>
+        <span class="mono small" style="font-weight:800">UTILITY:</span>
         ${[
           { k: "smoke", lbl: "SMOKE", cnt: inv.smoke },
           { k: "flash", lbl: "FLASH", cnt: inv.flash },
-          { k: "he",    lbl: "HE FRAG", cnt: inv.he },
+          { k: "he",    lbl: "HE", cnt: inv.he },
           { k: "molly", lbl: isT ? "MOLLY" : "INCEND", cnt: inv.molly },
         ].map((g) => `
           <button type="button" class="btn btn-sm ${m.armedNade === g.k ? "btn-acid" : "btn-ink"}" ${g.cnt <= 0 ? "disabled" : ""} onclick="APP.liveMatch.armNade('${g.k}')">
             ${g.lbl} (${g.cnt})
           </button>
         `).join("")}
-        ${m.armedNade ? `<span class="mono small" style="color:var(--vermilion);font-weight:800">CLICK RADAR TO THROW!</span>` : ""}
+        ${m.armedNade ? `<span class="mono small" style="color:var(--vermilion);font-weight:800">CLICK RADAR!</span>` : ""}
       </div>
     ` : "";
 
-    const buyBarHtml = `
+    // Progressive disclosure: Buy Menu ONLY appears during pre-round buy phase!
+    const buyBarHtml = canBuy ? `
       <div class="buy-bar">
         <div class="buy-bar-head">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span class="sticker sticker-acid">CASH: ${fmtMoney(ld.money)}</span>
-            <span class="sticker sticker-cobalt">TEAM CALL: ${escapeHtml(m.myBuyCall || "FULL BUY")}</span>
-            <span class="mono small">LOADOUT: <strong>${escapeHtml(weps[ld.weapon].name.toUpperCase())}</strong>${ld.armor ? " + ARMOR" : ""}${ld.util ? " + UTIL" : ""}</span>
+            <span class="sticker sticker-acid">${fmtMoney(ld.money)}</span>
+            <span class="sticker sticker-cobalt">${escapeHtml(m.myBuyCall || "FULL BUY")}</span>
+            <span class="mono small"><strong>${escapeHtml(weps[ld.weapon].name.toUpperCase())}</strong>${ld.armor ? " + AP" : ""}${ld.util ? " + UTIL" : ""}</span>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            ${canDropRifle ? `<button type="button" class="btn btn-sm btn-acid" onclick="APP.liveMatch.dropRifleToTeammate()">DROP RIFLE ($2.7K)</button>` : ""}
+            ${canDropRifle ? `<button type="button" class="btn btn-sm btn-acid" onclick="APP.liveMatch.dropRifleToTeammate()">DROP RIFLE</button>` : ""}
             ${canReqDrop ? `<button type="button" class="btn btn-sm btn-cobalt" onclick="APP.liveMatch.requestDropForMe()">REQ DROP</button>` : ""}
             <button type="button" class="btn btn-sm ${m.autoBuy ? "btn-cobalt" : "btn-ink"}" onclick="APP.liveMatch.toggleAutoBuy()">AUTO-BUY: ${m.autoBuy ? "ON" : "OFF"}</button>
           </div>
@@ -681,24 +691,24 @@ function updateArenaControls() {
           ${["deagle", "smg", "rifle", "awp"].map((wk) => {
             const w = weps[wk];
             const owned = ld.weapon === wk;
-            const disabled = !canBuy || owned || ld.money < w.cost;
+            const disabled = owned || ld.money < w.cost;
             return `
               <button type="button" class="buy-btn ${owned ? "owned" : ""}" ${disabled ? "disabled" : ""} onclick="APP.liveMatch.buyForMe('${wk}')">
                 <strong>${w.name}</strong>
                 <span>${owned ? "EQUIPPED" : fmtMoney(w.cost)}</span>
               </button>`;
           }).join("")}
-          <button type="button" class="buy-btn ${ld.armor ? "owned" : ""}" ${!canBuy || ld.armor || ld.money < TacticalMatch.ARMOR_COST ? "disabled" : ""} onclick="APP.liveMatch.buyForMe('armor')">
+          <button type="button" class="buy-btn ${ld.armor ? "owned" : ""}" ${ld.armor || ld.money < TacticalMatch.ARMOR_COST ? "disabled" : ""} onclick="APP.liveMatch.buyForMe('armor')">
             <strong>Armor</strong>
             <span>${ld.armor ? "EQUIPPED" : fmtMoney(TacticalMatch.ARMOR_COST)}</span>
           </button>
-          <button type="button" class="buy-btn ${ld.util ? "owned" : ""}" ${!canBuy || ld.util || ld.money < TacticalMatch.UTIL_COST ? "disabled" : ""} onclick="APP.liveMatch.buyForMe('util')">
+          <button type="button" class="buy-btn ${ld.util ? "owned" : ""}" ${ld.util || ld.money < TacticalMatch.UTIL_COST ? "disabled" : ""} onclick="APP.liveMatch.buyForMe('util')">
             <strong>${isT ? "Full Util" : "Util + Kit"}</strong>
             <span>${ld.util ? "EQUIPPED" : fmtMoney(TacticalMatch.UTIL_COST)}</span>
           </button>
         </div>
       </div>
-    `;
+    ` : "";
 
     const actionBtn =
       m.phase === "pre_round"
@@ -1207,16 +1217,15 @@ function renderHeader() {
   const c = APP.career;
   const p = c.player;
   const isTeam = c.stage === "team" && c.team;
-  const tierCfg = APP.meta.tiers[c.career_tier || 1] || APP.meta.tiers[1];
   const clockStr = CareerEngine.formatClock(c.hour);
   const isLate = (c.hour || 8) >= 23 || (c.hour || 8) < 6;
 
   $("hdr-badge").textContent = isTeam ? c.team.tag : `${p.age}`;
   $("hdr-title").textContent = isTeam ? c.team.name : p.handle;
-  $("hdr-time").textContent = `DAY ${pad2(c.day)} · WK ${pad2(c.week)} · ${c.day_of_week} · AGE ${p.age}`;
+  $("hdr-time").textContent = `DAY ${pad2(c.day)} · ${c.day_of_week} · AGE ${p.age}`;
   $("hdr-rank").textContent = isTeam
-    ? `TIER ${c.career_tier || 1} · ${c.team.ownership === "founded" ? "CAPTAIN" : "PRO ROSTER"}`
-    : `TIER ${c.career_tier || 1} · ${c.local_status.toUpperCase()} · ${p.rank_name.toUpperCase()}`;
+    ? `TIER ${c.career_tier || 1} · ${c.team.ownership === "founded" ? "CAPTAIN" : c.team.squad_slot === "reserve" ? "ACADEMY" : "PRO ROSTER"}`
+    : `TIER ${c.career_tier || 1} · ${p.rank_name.toUpperCase()}`;
 
   const clk = $("hdr-clock");
   if (clk) {
@@ -1224,100 +1233,146 @@ function renderHeader() {
     clk.className = `tele-val ${isLate ? "tele-warn" : "tele-acid"}`;
   }
   $("hdr-cash").textContent = fmtMoney(c.cash);
-  $("hdr-fans").textContent = c.fans;
 
   const sfxBtn = $("btn-hdr-sfx");
   if (sfxBtn && window.TacticalSFX) {
-    sfxBtn.textContent = window.TacticalSFX.isMuted() ? "SFX: OFF" : "SFX: ON";
+    sfxBtn.textContent = window.TacticalSFX.isMuted() ? "Sound Effects: OFF" : "Sound Effects: ON";
   }
 
   $("menu-age-pot").textContent = `${p.age} · POT ${p.potential}`;
   $("menu-kd").textContent = p.kd_ratio.toFixed(2);
-  $("menu-hype").textContent = `${c.local_status} (${tierCfg.name})`;
+  $("menu-hype").textContent = `${c.fans} fans · ${c.local_status}`;
 
-  $("nav-teams-btn").innerHTML = isTeam
-    ? `<span class="nav-idx">03</span> MY TEAM &amp; HOUSE`
-    : `<span class="nav-idx">03</span> TEAMS &amp; HOUSE`;
+  const offersCount = (c.pro_offers || []).length;
+  $("nav-teams-btn").innerHTML = `<span class="nav-idx">03</span> ${isTeam ? "MY TEAM" : "TEAMS"}${offersCount ? ` (${offersCount})` : ""}`;
 }
 
-/* ---------- 24-Hour Day Clock, Jobs & Weekly Bills Strip ---------- */
+/* ---------- Sleek Single-Line Life Ribbon + Click-In Daily Life & Bills Drawer ---------- */
 
-function renderLifeSimStrip(c) {
+function openDailyLifeDrawer() {
+  const c = APP.career;
+  if (!c) return;
   const h = c.hour || 8;
   const clockStr = CareerEngine.formatClock(h);
-  const awakeHrs = h >= 8 ? h - 8 : h + 16; // Hours elapsed since 08:00 wake-up
+  const awakeHrs = h >= 8 ? h - 8 : h + 16;
   const pctDay = Math.min(100, Math.max(4, Math.round((awakeHrs / 18) * 100)));
   const isLate = h >= 23 || h < 6;
-
   const jobs = Object.values(APP.meta.jobs);
   const curJob = APP.meta.jobs[c.job || "konbini"] || jobs[0];
   const bills = CareerEngine.getWeeklyBillInfo(c);
   const house = APP.meta.housing[c.housing || "parents_room"] || APP.meta.housing.parents_room;
 
-  return `
-    <div class="life-sim-strip">
-      <div class="life-card life-card-dark">
-        <div>
-          <div class="life-card-head">
-            <span class="life-card-title">24H DAILY CLOCK // DAY ${c.day}</span>
-            <span class="sticker ${isLate ? "sticker-vermilion" : "sticker-acid"}">${clockStr}${isLate ? " · LATE!" : ""}</span>
-          </div>
-          <div style="margin-top:8px">
-            <div class="day-clock-track"><div class="day-clock-fill" style="width:${pctDay}%"></div></div>
-            <div class="day-clock-ticks"><span>08:00</span><span>14:00</span><span>20:00</span><span>02:00</span></div>
-          </div>
-          <div class="mono small muted-dark" style="margin-top:5px">
-            ${isLate ? "Past 23:00 — sleep before 02:00 or you'll crash with heavy fatigue!" : `Awake ${awakeHrs}h · Sleep restores +${house.sleepSta} STA at ${escapeHtml(house.name)}`}
-          </div>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="btn btn-sm btn-acid" style="flex:1" onclick="runAction('daily',{kind:'sleep'})">SLEEP &#9790; (&#8594; 08:00)</button>
-          <button class="btn btn-sm btn-ink" onclick="runAction('daily',{kind:'rest'})">NAP 2H (+24 STA)</button>
-        </div>
+  const html = `
+    <div class="life-card life-card-dark" style="margin-bottom:12px">
+      <div class="life-card-head">
+        <span class="life-card-title">DAY ${c.day} (${c.day_of_week}) · 24H CLOCK</span>
+        <span class="sticker ${isLate ? "sticker-vermilion" : "sticker-acid"}">${clockStr}${isLate ? " · LATE!" : ""}</span>
       </div>
+      <div style="margin-top:8px">
+        <div class="day-clock-track"><div class="day-clock-fill" style="width:${pctDay}%"></div></div>
+        <div class="day-clock-ticks"><span>08:00</span><span>14:00</span><span>20:00</span><span>02:00</span></div>
+      </div>
+      <div class="mono small muted-dark" style="margin-top:4px">
+        ${isLate ? "Past 23:00 — sleep before 02:00 or you will collapse!" : `Awake ${awakeHrs}h · Sleep restores +${house.sleepSta} STA at ${escapeHtml(house.name)}`}
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+        <button class="btn btn-sm btn-acid" style="flex:1" onclick="closeDrawer();runAction('daily',{kind:'sleep'})">SLEEP &#9790; (&#8594; 08:00)</button>
+        <button class="btn btn-sm btn-ink" style="flex:1" onclick="closeDrawer();runAction('daily',{kind:'rest'})">POWER NAP (2H · +24 STA)</button>
+      </div>
+    </div>
 
+    <div class="grid-2" style="margin-bottom:0">
       <div class="life-card">
         <div>
           <div class="life-card-head">
-            <span class="life-card-title">DAY JOB &amp; INCOME</span>
+            <span class="life-card-title">PART-TIME JOB</span>
             <span class="sticker sticker-cobalt">${curJob.hours}H · $${curJob.pay}+</span>
           </div>
           <div class="job-row-controls" style="margin-top:8px">
-            <select class="job-select" aria-label="Choose part-time job" onchange="runAction('set_job',{job:this.value})">
+            <select class="job-select" onchange="runAction('set_job',{job:this.value});openDailyLifeDrawer();">
               ${jobs.map((j) => `<option value="${j.key}" ${j.key === curJob.key ? "selected" : ""}>${escapeHtml(j.name)} (${j.hours}h · $${j.pay}+)</option>`).join("")}
             </select>
           </div>
-          <div class="small muted" style="margin-top:5px">${escapeHtml(curJob.desc)} (-${curJob.sta} STA)</div>
+          <div class="small muted" style="margin-top:6px">${escapeHtml(curJob.desc)} (-${curJob.sta} STA)</div>
         </div>
-        <button class="btn btn-sm btn-ink" style="width:100%" onclick="runAction('work_shift',{job:'${curJob.key}'})">
-          WORK ${curJob.hours}H SHIFT (+$${curJob.pay}+ · -${curJob.sta} STA) &#9658;
+        <button class="btn btn-sm btn-ink" style="width:100%" onclick="closeDrawer();runAction('work_shift',{job:'${curJob.key}'})">
+          WORK ${curJob.hours}H SHIFT (+$${curJob.pay}+) &#9658;
         </button>
       </div>
 
       <div class="life-card">
         <div>
           <div class="life-card-head">
-            <span class="life-card-title">HOUSE &amp; WEEKLY BILLS</span>
+            <span class="life-card-title">HOUSING &amp; WEEKLY BILLS</span>
             <span class="sticker ${c.debt > 0 ? "sticker-vermilion" : bills.isOrgSponsored ? "sticker-acid" : "sticker-ink"}">
-              ${c.debt > 0 ? `DEBT $${c.debt}` : bills.isOrgSponsored ? "ORG PAID" : `DUE IN ${bills.daysUntilBill}D`}
+              ${c.debt > 0 ? `DEBT $${c.debt}` : bills.isOrgSponsored ? "ORG FREE" : `DUE ${bills.daysUntilBill}D`}
             </span>
           </div>
-          <div class="mono small" style="margin-top:7px">
+          <div class="mono small" style="margin-top:8px">
             <div>HOME: <strong>${escapeHtml(house.name)}</strong></div>
-            <div>BILLS: <strong>${bills.isOrgSponsored ? "$0/wk (Sponsored!)" : `${fmtMoney(bills.totalBill)}/wk`}</strong>${bills.salary > 0 ? ` · SALARY: <strong class="text-cobalt">+${fmtMoney(bills.salary)}/wk</strong>` : ""}</div>
-            ${c.debt > 0 ? `<div style="color:var(--vermilion);font-weight:800;margin-top:2px">OVERDUE BILLS: ${fmtMoney(c.debt)} (-morale weekly!)</div>` : ""}
+            <div>BILLS: <strong>${bills.isOrgSponsored ? "$0/wk" : `${fmtMoney(bills.totalBill)}/wk`}</strong>${bills.salary > 0 ? ` · PAY: +${fmtMoney(bills.salary)}/wk` : ""}</div>
+            ${c.debt > 0 ? `<div style="color:var(--vermilion);font-weight:800;margin-top:3px">OVERDUE: ${fmtMoney(c.debt)}</div>` : ""}
           </div>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          ${c.debt > 0 ? `<button class="btn btn-sm btn-danger" style="flex:1" onclick="runAction('pay_debt')">PAY DEBT</button>` : ""}
-          <button class="btn btn-sm btn-cobalt" style="flex:1" onclick="APP.teamsSubTab='house';switchTab('teams');renderTeams();">TEAM HOUSES &#9658;</button>
+        <div style="display:flex;gap:6px">
+          ${c.debt > 0 ? `<button class="btn btn-sm btn-danger" style="flex:1" onclick="closeDrawer();runAction('pay_debt')">PAY DEBT</button>` : ""}
+          <button class="btn btn-sm btn-cobalt" style="flex:1" onclick="closeDrawer();APP.teamsSubTab='house';APP.teamModeSubTab='house';switchTab('teams');renderTeams();">CHANGE HOUSE &#9658;</button>
         </div>
+      </div>
+    </div>
+  `;
+  openDrawer("DAILY LIFE // CLOCK, JOBS & BILLS", html, true);
+}
+
+function openMilestonesDrawer() {
+  const c = APP.career;
+  if (!c) return;
+  const html = `
+    <div class="milestone-list">
+      ${c.milestones.map((ms) => `
+        <div class="milestone-row ${ms.done ? "done" : ""}">
+          <span class="ms-box">${ms.done ? "&#10003;" : ""}</span>
+          <span>${escapeHtml(ms.label)}</span>
+        </div>`).join("")}
+    </div>
+  `;
+  openDrawer("ROAD TO PRO // ALL MILESTONES", html);
+}
+
+function renderLifeRibbon(c) {
+  const h = c.hour || 8;
+  const clockStr = CareerEngine.formatClock(h);
+  const isLate = h >= 23 || h < 6;
+  const curJob = APP.meta.jobs[c.job || "konbini"] || Object.values(APP.meta.jobs)[0];
+  const bills = CareerEngine.getWeeklyBillInfo(c);
+  const house = APP.meta.housing[c.housing || "parents_room"] || APP.meta.housing.parents_room;
+
+  return `
+    <div class="life-ribbon">
+      <div class="life-ribbon-group">
+        <span class="life-ribbon-item">
+          <span class="sticker ${isLate ? "sticker-vermilion" : "sticker-ink"}" style="font-size:0.64rem">${clockStr}${isLate ? " LATE" : ""}</span>
+          <span>STA <strong>${c.player.stamina}%</strong></span>
+        </span>
+        <span class="life-ribbon-sep">|</span>
+        <span class="life-ribbon-item">JOB: <strong>${escapeHtml(curJob.name)}</strong> ($${curJob.pay}+)</span>
+        <span class="life-ribbon-sep">|</span>
+        <span class="life-ribbon-item">
+          HOME: <strong>${escapeHtml(house.name)}</strong>
+          ${c.debt > 0
+            ? `<span class="sticker sticker-vermilion" style="font-size:0.6rem">DEBT $${c.debt}</span>`
+            : `<span class="muted">(${bills.isOrgSponsored ? "ORG FREE" : `${fmtMoney(bills.totalBill)}/wk · ${bills.daysUntilBill}d`})</span>`}
+        </span>
+      </div>
+      <div class="life-ribbon-actions">
+        <button class="btn btn-sm btn-ink" onclick="runAction('work_shift',{job:'${curJob.key}'})">WORK ${curJob.hours}H (+$${curJob.pay})</button>
+        <button class="btn btn-sm btn-cobalt" onclick="openDailyLifeDrawer()">LIFE &amp; BILLS &#9662;</button>
       </div>
     </div>
   `;
 }
 
-/* ---------- Tab 01: HOME ---------- */
+/* ---------- Tab 01: HOME (Clean Overview + Click-In Depth) ---------- */
 
 function renderHome() {
   const c = APP.career;
@@ -1325,119 +1380,78 @@ function renderHome() {
   const isTeam = c.stage === "team" && c.team;
   const mates = CareerEngine.getActiveTeammates(c);
   const lm = c.last_match;
-  const perks = c.training?.perks || [];
-  const lifeStrip = renderLifeSimStrip(c);
+  const lifeRibbon = renderLifeRibbon(c);
 
   if (!isTeam) {
     const stack = c.friends.filter((f) => f.in_stack);
     const stamClass = p.stamina < 40 ? "stat-fill-vermilion" : "stat-fill-lg";
+    const nextGoals = c.milestones.filter((ms) => !ms.done).slice(0, 3);
+    const doneCount = c.milestones.filter((ms) => ms.done).length;
+
     $("tab-home").innerHTML = `
       <div class="next-up-bar">
         <div>
-          <div class="next-up-kicker">DAY ${c.day} · ${CareerEngine.formatClock(c.hour)} · ${escapeHtml(c.local_status)} · TIER ${c.career_tier || 1}</div>
+          <div class="next-up-kicker">DAY ${c.day} · ${escapeHtml(p.rank_name)} (${p.mmr} MMR)</div>
           <div class="next-up-title">
             ${
               stack.length >= 4
-                ? "5-STACK FULL — START YOUR LOCAL TEAM OR TRY OUT!"
+                ? "5-STACK READY — FOUND YOUR TEAM OR TRY OUT!"
                 : stack.length > 0
-                  ? `${stack.length + 1}-STACK READY (${stack.map((f) => escapeHtml(f.handle)).join(", ")})`
-                  : "GRIND SOLO MATCHES, PAY WEEKLY BILLS & GET ON A TEAM"
+                  ? `${stack.length + 1}-STACK READY TO QUEUE`
+                  : "GRIND SOLO QUEUE, TRAIN UP & JOIN A TEAM"
             }
-          </div>
-          <div class="next-up-sub">
-            OVR ${p.overall} · ${escapeHtml(p.rank_name)} (${p.mmr} MMR) · STREAK ${c.training.streak}D · STAMINA ${p.stamina}% · MATCH TAKES 2H
           </div>
         </div>
         <div class="next-up-actions">
           ${
             stack.length > 0
-              ? `<button class="btn btn-acid" onclick="runAction('play_practice',{use_stack:true})">PLAY ${stack.length + 1}-STACK (2H) &#9658;</button>
-                 <button class="btn" onclick="runAction('play_practice',{use_stack:false})">SOLO MATCH (2H)</button>`
-              : `<button class="btn btn-acid" onclick="runAction('play_practice',{use_stack:false})">PLAY SOLO MATCH (2H) &#9658;</button>`
+              ? `<button class="btn btn-acid" onclick="runAction('play_practice',{use_stack:true})">PLAY ${stack.length + 1}-STACK &#9658;</button>
+                 <button class="btn" onclick="runAction('play_practice',{use_stack:false})">SOLO</button>`
+              : `<button class="btn btn-acid" onclick="runAction('play_practice',{use_stack:false})">PLAY SOLO MATCH &#9658;</button>`
           }
-          <button class="btn btn-cobalt" onclick="switchTab('training')">TRAINING &amp; GEAR</button>
-          <div class="dropdown-wrap">
-            <button type="button" class="btn btn-ink" id="btn-life-menu" onclick="toggleDropdown('life-menu-panel', this)" aria-expanded="false">MORE &#9662;</button>
-            <div class="dropdown-menu dropdown-menu-right hidden" id="life-menu-panel">
-              <div class="dropdown-head">DAILY LIFE</div>
-              <button type="button" class="dropdown-item" onclick="runAction('daily',{kind:'rest'})">
-                <span>Power Nap &amp; Reset (2h)<span class="dropdown-item-sub">+24 Stamina, +10 Morale, clears drill fatigue</span></span>
-                <span class="mono small">2H</span>
-              </button>
-              <button type="button" class="dropdown-item" onclick="runAction('daily',{kind:'sleep'})">
-                <span>Sleep to Next Morning<span class="dropdown-item-sub">Advance to 08:00 next day &amp; recover Stamina</span></span>
-                <span class="mono small">08:00</span>
-              </button>
-              <button type="button" class="dropdown-item" onclick="runAction('work_shift')">
-                <span>Work Active Job Shift<span class="dropdown-item-sub">Earn cash to pay bills &amp; buy PC gear</span></span>
-                <span class="mono small">+CASH</span>
-              </button>
-              <div class="dropdown-sep"></div>
-              <button type="button" class="dropdown-item" onclick="switchTab('teams')">Teams, Offers &amp; Houses &#9658;</button>
-              <button type="button" class="dropdown-item" onclick="switchTab('events')">Watch Live Pro Events &#9658;</button>
-            </div>
-          </div>
+          <button class="btn btn-cobalt" onclick="switchTab('training')">TRAIN</button>
+          <button class="btn btn-ink" onclick="runAction('daily',{kind:'rest'})">NAP 2H</button>
         </div>
       </div>
 
-      ${lifeStrip}
+      ${lifeRibbon}
 
       <div class="hub-stage-grid">
         <div class="card card-chamfer halftone-corner" style="margin-bottom:0">
           <div class="card-head">
             <div>
-              <div class="card-title">${escapeHtml(p.handle)} // LOCAL PROSPECT</div>
-              <div class="card-sub">AGE ${p.age} · ${escapeHtml(p.role).toUpperCase()} · ${escapeHtml(APP.meta.traits[p.trait]?.name || "")}</div>
+              <div class="card-title">${escapeHtml(p.handle)} // ${escapeHtml(p.role).toUpperCase()}</div>
+              <div class="card-sub">AGE ${p.age} · ${escapeHtml(c.local_status)} · CLICK CARD FOR FULL WEAPONS, MAPS &amp; IQ</div>
             </div>
-            <span class="sticker sticker-cobalt">${escapeHtml(p.rank_name)}</span>
+            <button class="btn btn-sm btn-ink" onclick="openPlayerProfile('me')">FULL SKILLSET &#9658;</button>
           </div>
 
           <div class="player-hero-layout">
             ${renderJerseyCard(p, { isMe: true, showActions: false })}
             <div class="player-stats-panel">
               <div style="display:flex;flex-direction:column;gap:10px">
-                <div>
-                  <div class="stat-bar-row"><span>AIM</span><div class="stat-track-lg"><div class="stat-fill-lg" style="width:${p.aim}%"></div></div><span style="text-align:right">${p.aim}</span></div>
-                  <div class="xp-mini-track" title="AIM XP: ${p.xp.aim}/${CareerEngine.xpNeededForStat(p.aim)}"><div class="xp-mini-fill" style="width:${Math.min(100, Math.round((p.xp.aim / CareerEngine.xpNeededForStat(p.aim)) * 100))}%"></div></div>
-                </div>
-                <div>
-                  <div class="stat-bar-row"><span>SENSE</span><div class="stat-track-lg"><div class="stat-fill-lg stat-fill-cobalt" style="width:${p.sense}%"></div></div><span style="text-align:right">${p.sense}</span></div>
-                  <div class="xp-mini-track" title="SENSE XP: ${p.xp.sense}/${CareerEngine.xpNeededForStat(p.sense)}"><div class="xp-mini-fill" style="width:${Math.min(100, Math.round((p.xp.sense / CareerEngine.xpNeededForStat(p.sense)) * 100))}%"></div></div>
-                </div>
-                <div>
-                  <div class="stat-bar-row"><span>TEAM</span><div class="stat-track-lg"><div class="stat-fill-lg" style="width:${p.teamwork}%"></div></div><span style="text-align:right">${p.teamwork}</span></div>
-                  <div class="xp-mini-track" title="TEAM XP: ${p.xp.teamwork}/${CareerEngine.xpNeededForStat(p.teamwork)}"><div class="xp-mini-fill" style="width:${Math.min(100, Math.round((p.xp.teamwork / CareerEngine.xpNeededForStat(p.teamwork)) * 100))}%"></div></div>
-                </div>
+                <div class="stat-bar-row"><span>AIM</span><div class="stat-track-lg"><div class="stat-fill-lg" style="width:${p.aim}%"></div></div><span style="text-align:right">${p.aim}</span></div>
+                <div class="stat-bar-row"><span>SENSE</span><div class="stat-track-lg"><div class="stat-fill-lg stat-fill-cobalt" style="width:${p.sense}%"></div></div><span style="text-align:right">${p.sense}</span></div>
+                <div class="stat-bar-row"><span>TEAM</span><div class="stat-track-lg"><div class="stat-fill-lg" style="width:${p.teamwork}%"></div></div><span style="text-align:right">${p.teamwork}</span></div>
                 <div class="stat-bar-row"><span>STAMINA</span><div class="stat-track-lg"><div class="stat-fill-lg ${stamClass}" style="width:${p.stamina}%"></div></div><span style="text-align:right">${p.stamina}%</span></div>
               </div>
 
-              ${
-                perks.length
-                  ? `<div style="display:flex;flex-wrap:wrap;gap:6px">${perks.map((pk) => `<span class="sticker sticker-acid">&#9733; ${escapeHtml(pk)}</span>`).join("")}</div>`
-                  : `<div class="mono small muted">COMPLETE 6 DRILLS IN ANY TRACK TO UNLOCK SKILL PERKS</div>`
-              }
-
               <div class="solo-mini-kpis">
-                <div class="solo-kpi-box"><span>RECORD</span><strong>${p.matches_won}W - ${p.matches_played - p.matches_won}L</strong></div>
+                <div class="solo-kpi-box"><span>RECORD</span><strong>${p.matches_won}W-${p.matches_played - p.matches_won}L</strong></div>
                 <div class="solo-kpi-box"><span>K/D</span><strong>${p.kd_ratio.toFixed(2)}</strong></div>
-                <div class="solo-kpi-box"><span>PRACTICE CAP</span><strong>${CareerEngine.getPracticeCap(c)} OVR</strong></div>
+                <div class="solo-kpi-box"><span>CAP</span><strong>${CareerEngine.getPracticeCap(c)} OVR</strong></div>
               </div>
-              ${window.WorldScene ? `
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 10px;background:var(--chalk-dim);border:1.5px solid var(--ink)">
-                  <span class="mono small">BEST GUN: <strong>${escapeHtml(WorldScene.getBestWeaponLabel(p).label)} (${WorldScene.getBestWeaponLabel(p).value})</strong> · BEST MAP: <strong>${escapeHtml(WorldScene.getBestMapLabel(p).label)} (${WorldScene.getBestMapLabel(p).value}%)</strong></span>
-                  <button class="btn btn-sm btn-ink" onclick="openPlayerProfile('me')">FULL SKILLSET &#9658;</button>
-                </div>` : ""}
             </div>
           </div>
         </div>
 
         <aside class="standings-tower">
           <div class="standings-tower-head">
-            <div class="standings-tower-title">ROAD TO<br/>PRO</div>
-            <div class="standings-tower-sub"><div>TIER ${c.career_tier || 1}/4</div><div>DAY ${c.day}</div></div>
+            <div class="standings-tower-title">NEXT<br/>GOALS</div>
+            <div class="standings-tower-sub"><div>${doneCount}/${c.milestones.length}</div><div>TIER ${c.career_tier || 1}</div></div>
           </div>
           <div class="milestone-list">
-            ${c.milestones
+            ${(nextGoals.length ? nextGoals : c.milestones.slice(-3))
               .map(
                 (ms) => `
                 <div class="milestone-row ${ms.done ? "done" : ""}">
@@ -1447,8 +1461,9 @@ function renderHome() {
               )
               .join("")}
           </div>
-          <div style="margin-top:10px">
-            <button class="btn btn-ink btn-sm" style="width:100%" onclick="switchTab('teams')">TEAMS, OFFERS &amp; HOUSES &#9658;</button>
+          <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">
+            <button class="btn btn-ink btn-sm" style="width:100%" onclick="openMilestonesDrawer()">ALL MILESTONES (${doneCount}/${c.milestones.length})</button>
+            <button class="btn btn-sm" style="width:100%" onclick="switchTab('teams')">TEAMS &amp; HOUSES &#9658;</button>
           </div>
         </aside>
       </div>
@@ -1458,12 +1473,12 @@ function renderHome() {
           ${
             lm
               ? `<span class="sticker ${lm.won ? "sticker-acid" : "sticker-vermilion"}">${lm.won ? "W" : "L"} ${lm.my_score}-${lm.opp_score}</span>
-                 <span>${escapeHtml(lm.map_name)} · ${lm.kills}/${lm.deaths}/${lm.assists} (${lm.rating} RTG)${lm.met_player ? ` · MET ${escapeHtml(lm.met_player.handle)}!` : ""}</span>`
-              : `<span class="muted-dark">UNKNOWN AT AGE 18 — BALANCE TRAINING, MATCHES, JOBS &amp; SLEEP ON THE 24H CLOCK!</span>`
+                 <span>${escapeHtml(lm.map_name)} · ${lm.kills}/${lm.deaths}/${lm.assists} (${lm.rating} RTG)</span>`
+              : `<span class="muted-dark">Play matches, train drills, work shifts &amp; sleep to advance day by day.</span>`
           }
         </div>
         <div class="hub-footer-buttons">
-          ${lm ? `<button class="btn btn-sm btn-ink" onclick="openMatchDrawer()">MATCH RECAP &#9658;</button>` : ""}
+          ${lm ? `<button class="btn btn-sm btn-ink" onclick="openMatchDrawer()">RECAP</button>` : ""}
           <button class="btn btn-sm btn-ink" onclick="openJournalDrawer()">JOURNAL</button>
         </div>
       </div>
@@ -1471,7 +1486,7 @@ function renderHome() {
     return;
   }
 
-  // On a Team (Local Founded, Joined Tryout, or Signed Pro Org!)
+  // Team Mode Home (Clean Squad Overview + League Table)
   const t = c.team;
   const cup = t.active_cup;
   const curRound = cup && !cup.eliminated && !cup.champion ? cup.rounds[cup.round_index] : null;
@@ -1482,37 +1497,32 @@ function renderHome() {
   $("tab-home").innerHTML = `
     <div class="next-up-bar">
       <div>
-        <div class="next-up-kicker">${curRound ? `${escapeHtml(cup.name)} · ${escapeHtml(curRound.round_name)}${curRound.bo3 ? ` (BO3 ${curRound.my_maps || 0}-${curRound.opp_maps || 0})` : ""}` : `${escapeHtml(tierCfg.name)} · MD ${t.matchday + 1}/${t.rivals.length}`} · ${t.ownership === "founded" ? "CAPTAIN" : "PLAYER"}</div>
+        <div class="next-up-kicker">${curRound ? `${escapeHtml(cup.name)} · ${escapeHtml(curRound.round_name)}` : `${escapeHtml(tierCfg.name)} · MD ${t.matchday + 1}/${t.rivals.length}`}</div>
         <div class="next-up-title">
-          ${
-            curRound
-              ? `VS ${escapeHtml(curRound.opponent.name)} [${escapeHtml(curRound.opponent.tag)}]`
-              : `NEXT MATCH: VS ${escapeHtml(nextOpp.name)} [${escapeHtml(nextOpp.tag)}] (OVR ${nextOpp.ovr})`
-          }
+          ${curRound ? `VS ${escapeHtml(curRound.opponent.name)} [${escapeHtml(curRound.opponent.tag)}]` : `NEXT: VS ${escapeHtml(nextOpp.name)} [${escapeHtml(nextOpp.tag)}] (OVR ${nextOpp.ovr})`}
         </div>
-        <div class="next-up-sub">CHEM ${t.chemistry}% · STAMINA ${p.stamina}% · ${t.salary > 0 ? `ORG SALARY ${fmtMoney(t.salary)}/WK · ` : ""}${t.ownership === "founded" ? "YOU CALL TEAM PLAYBOOK" : `IGL: ${escapeHtml(t.igl_handle)}`}</div>
       </div>
       <div class="next-up-actions">
         ${
           curRound
             ? `<button class="btn btn-acid" onclick="runAction('play_cup_match')">PLAY ${escapeHtml(curRound.round_name)} &#9658;</button>`
-            : `<button class="btn btn-acid" onclick="runAction('play_team_matchday')">PLAY MATCHDAY (VETO) &#9658;</button>`
+            : `<button class="btn btn-acid" onclick="runAction('play_team_matchday')">PLAY MATCHDAY &#9658;</button>`
         }
-        <button class="btn btn-cobalt" onclick="switchTab('training')">TRAINING &amp; GEAR</button>
-        <button class="btn btn-ink" onclick="runAction('daily',{kind:'team_scrim'})">SCRIM (2H)</button>
+        <button class="btn btn-cobalt" onclick="switchTab('training')">TRAIN</button>
+        <button class="btn btn-ink" onclick="runAction('daily',{kind:'team_scrim'})">SCRIM 2H</button>
       </div>
     </div>
 
-    ${lifeStrip}
+    ${lifeRibbon}
 
     <div class="hub-stage-grid">
       <div class="card card-chamfer halftone-corner" style="margin-bottom:0">
         <div class="card-head">
           <div>
-            <div class="card-title">${escapeHtml(t.name)} [${escapeHtml(t.tag)}] // TIER ${t.tier || 1} ROSTER</div>
-            <div class="card-sub">RECORD ${t.wins}W-${t.losses}L · CHEMISTRY ${t.chemistry}% · ${t.ownership === "founded" ? "YOUR FOUNDED TEAM" : `SIGNED ROSTER${t.salary ? ` ($${t.salary}/wk)` : ""}`}</div>
+            <div class="card-title">${escapeHtml(t.name)} [${escapeHtml(t.tag)}] // ROSTER</div>
+            <div class="card-sub">${t.wins}W-${t.losses}L · CHEM ${t.chemistry}% · CLICK ANY PLAYER FOR FULL SKILLSET</div>
           </div>
-          <button class="btn btn-sm" onclick="switchTab('teams')">TEAM &amp; HOUSE &#9658;</button>
+          <button class="btn btn-sm" onclick="switchTab('teams')">TEAM HUB &#9658;</button>
         </div>
 
         <div class="jersey-grid">
@@ -1527,6 +1537,7 @@ function renderHome() {
         </div>
         <div class="tower-list">
           ${APP.standings
+            .slice(0, 7)
             .map(
               (r) => `
               <div class="tower-row ${r.is_player ? "is-me" : ""}">
@@ -1539,7 +1550,7 @@ function renderHome() {
             .join("")}
         </div>
         <div style="margin-top:10px">
-          <button class="btn btn-ink btn-sm" style="width:100%" onclick="APP.eventsSubTab='circuit';switchTab('events');renderEvents();">TIER 1-4 CUPS &amp; MAJOR &#9658;</button>
+          <button class="btn btn-ink btn-sm" style="width:100%" onclick="APP.eventsSubTab='circuit';switchTab('events');renderEvents();">TOURNAMENTS &#9658;</button>
         </div>
       </aside>
     </div>
@@ -1549,19 +1560,19 @@ function renderHome() {
         ${
           lm
             ? `<span class="sticker ${lm.won ? "sticker-acid" : "sticker-vermilion"}">${lm.won ? "W" : "L"} ${lm.my_score}-${lm.opp_score}</span>
-               <span>${escapeHtml(lm.mode)} · ${escapeHtml(lm.map_name)} · YOU: ${lm.kills}/${lm.deaths}/${lm.assists} (${lm.rating} RTG)</span>`
-            : `<span class="muted-dark">READY FOR LEAGUE ACTION — CLICK PLAY MATCHDAY ABOVE FOR MAP VETO!</span>`
+               <span>${escapeHtml(lm.map_name)} · YOU: ${lm.kills}/${lm.deaths}/${lm.assists} (${lm.rating} RTG)</span>`
+            : `<span class="muted-dark">Ready for league action — click Play Matchday above.</span>`
         }
       </div>
       <div class="hub-footer-buttons">
-        ${lm ? `<button class="btn btn-sm btn-ink" onclick="openMatchDrawer()">MATCH RECAP &#9658;</button>` : ""}
+        ${lm ? `<button class="btn btn-sm btn-ink" onclick="openMatchDrawer()">RECAP</button>` : ""}
         <button class="btn btn-sm btn-ink" onclick="openJournalDrawer()">TROPHIES (${c.trophies.length})</button>
       </div>
     </div>
   `;
 }
 
-/* ---------- Tab 02: TRAINING LAB + INTERACTIVE AIM DRILL + GEAR & COACHING SHOP ---------- */
+/* ---------- Tab 02: TRAINING LAB (3 Focused Subtabs — Zero Scroll Clutter!) ---------- */
 
 function renderTraining() {
   const c = APP.career;
@@ -1576,120 +1587,91 @@ function renderTraining() {
   const gearSlots = [
     { key: "monitor", label: "ESPORTS MONITOR" },
     { key: "mouse", label: "MOUSE & MOUSEPAD" },
-    { key: "coach", label: "COACHING & VOD ANALYST" },
+    { key: "coach", label: "COACHING & ANALYST" },
   ];
 
-  $("tab-training").innerHTML = `
-    ${
-      rep
-        ? `<div class="training-report-card">
-            <div>
-              <strong class="text-acid">LAST SESSION // ${escapeHtml(rep.stageName).toUpperCase()} (${rep.scorePct}%)</strong>
-              <div style="margin-top:3px">+${rep.xpEarned} ${escapeHtml(rep.statLabel)} XP (${rep.xpCurrent}/${rep.xpNeeded || 100})${rep.leveledUp ? ` · LEVEL UP → ${rep.newStatVal}!` : ""}${rep.unlockedPerk ? ` · UNLOCKED PERK: ${escapeHtml(rep.unlockedPerk)}!` : ""}</div>
-              ${rep.note ? `<div class="mono small" style="margin-top:3px;color:#F2B644">${escapeHtml(rep.note)}</div>` : ""}
-            </div>
-            <span class="sticker sticker-acid">${rep.streak}D STREAK</span>
-          </div>`
-        : ""
-    }
+  let bodyHtml = "";
+  if (APP.trainSubTab === "drills") {
+    bodyHtml = `
+      ${rep ? `
+        <div class="training-report-card">
+          <div>
+            <strong class="text-acid">${escapeHtml(rep.stageName).toUpperCase()} (${rep.scorePct}%)</strong> — +${rep.xpEarned} ${escapeHtml(rep.statLabel)} XP (${rep.xpCurrent}/${rep.xpNeeded || 100})${rep.leveledUp ? ` · LEVEL UP → ${rep.newStatVal}!` : ""}
+            ${rep.note ? `<div class="mono small" style="margin-top:2px;color:#F2B644">${escapeHtml(rep.note)}</div>` : ""}
+          </div>
+          <span class="sticker sticker-acid">${rep.streak}D STREAK</span>
+        </div>` : ""}
 
-    <div class="card halftone-corner">
-      <div class="card-head">
-        <div>
-          <div class="card-title">STRUCTURED TRAINING LAB</div>
-          <div class="card-sub">PLAY REAL MATCHES, UPGRADE PC GEAR, OR MOVE INTO A TEAM HOUSE TO RAISE YOUR PRACTICE CAP (${practiceCap})</div>
+      <div class="card halftone-corner">
+        <div class="card-head">
+          <div>
+            <div class="card-title">CORE DRILLS</div>
+            <div class="card-sub">STAMINA ${p.stamina}% · PRACTICE CAP ${practiceCap} · STREAK ${tr.streak}D${consec >= 3 ? ` · FATIGUE (${consec})` : ""}</div>
+          </div>
+          <div class="inline-pill-switch">
+            ${intensities.map((i) => `
+              <button type="button" class="btn btn-sm ${APP.selectedIntensity === i.key ? "btn-acid" : "btn-ink"}" onclick="APP.selectedIntensity='${i.key}';renderTraining();">
+                ${escapeHtml(i.label.split(" ")[0])} (${i.hours}H · -${i.sta} STA)
+              </button>`).join("")}
+          </div>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <span class="sticker sticker-cobalt">CLOCK ${CareerEngine.formatClock(c.hour)}</span>
-          <span class="sticker sticker-cobalt">STAMINA ${p.stamina}%</span>
-          <span class="sticker sticker-ink">PRACTICE CAP ${practiceCap}</span>
-          ${consec >= 3 ? `<span class="sticker" style="background:#F2B644;color:#12141A">FATIGUE ${consec}</span>` : ""}
-          <span class="sticker sticker-acid">STREAK: ${tr.streak}D</span>
-        </div>
-      </div>
 
-      <div class="section-label">1. CHOOSE SESSION INTENSITY &amp; HOURS</div>
-      <div class="intensity-bar">
-        ${intensities
-          .map(
-            (i) => `
-            <button type="button" class="intensity-btn ${APP.selectedIntensity === i.key ? "selected" : ""}" onclick="APP.selectedIntensity='${i.key}';renderTraining();">
-              <div style="display:flex;justify-content:space-between;align-items:center">
-                <strong style="font-family:var(--font-display)">${escapeHtml(i.label)}</strong>
-                <span class="mono small">${i.hours}H · -${i.sta} STA</span>
-              </div>
-              <div class="mono small muted" style="margin-top:3px">${escapeHtml(i.desc)} · ${i.xpMult}x XP</div>
-            </button>`
-          )
-          .join("")}
-      </div>
-
-      <div class="section-label">2. RUN A DRILL PROGRAM (${curInt.hours}H) OR PLAY INTERACTIVE MINI-DRILL</div>
-      <div class="grid-3">
-        ${drills
-          .map((d) => {
+        <div class="grid-3">
+          ${drills.map((d) => {
             const mCount = tr.mastery[d.stat] || 0;
             const stageIdx = Math.min(d.stages.length - 1, Math.floor(mCount / 3));
             const curXp = p.xp[d.stat] || 0;
             const needXp = CareerEngine.xpNeededForStat(p[d.stat]);
             const pctXp = Math.min(100, Math.round((curXp / needXp) * 100));
-            const atCap = p[d.stat] >= practiceCap;
             const hasPerk = tr.perks.includes(d.perkName);
             return `
-            <div class="tactic-card" style="cursor:default;display:flex;flex-direction:column;justify-content:space-between">
-              <div>
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-                  <span class="sticker sticker-ink">${d.stat.toUpperCase()} ${p[d.stat]}${atCap ? " · CAP" : ""}</span>
-                  <span class="mono small">${curXp}/${needXp} XP</span>
+              <div class="tactic-card" style="cursor:default;display:flex;flex-direction:column;justify-content:space-between">
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                    <span class="sticker sticker-ink">${d.stat.toUpperCase()} ${p[d.stat]}</span>
+                    <span class="mono small">${curXp}/${needXp} XP</span>
+                  </div>
+                  <div class="xp-mini-track" style="margin-bottom:10px"><div class="xp-mini-fill" style="width:${pctXp}%"></div></div>
+                  <div style="font-family:var(--font-display);font-style:italic;font-weight:700;font-size:1.05rem;text-transform:uppercase">${escapeHtml(d.name)}</div>
+                  <div class="mono small text-cobalt" style="margin:3px 0 8px">STAGE ${stageIdx + 1}/4: ${escapeHtml(d.stages[stageIdx])}</div>
+                  <div class="mono small muted" style="margin-bottom:12px">
+                    ${hasPerk ? `&#9733; ${escapeHtml(d.perkName)}` : `Perk (${Math.min(6, mCount)}/6): ${escapeHtml(d.perkName)}`}
+                  </div>
                 </div>
-                <div class="xp-mini-track" style="margin-bottom:10px"><div class="xp-mini-fill" style="width:${pctXp}%"></div></div>
-                <div style="font-family:var(--font-display);font-style:italic;font-weight:700;font-size:1.05rem;text-transform:uppercase">${escapeHtml(d.name)}</div>
-                <div class="mono small text-cobalt" style="margin:3px 0 6px">STAGE ${stageIdx + 1}/4: ${escapeHtml(d.stages[stageIdx])}</div>
-                <p class="small muted" style="margin-bottom:10px">${escapeHtml(d.desc)}${atCap ? " (Plateau: play matches, upgrade gear, or move to a Team House!)" : ""}</p>
-                <div class="mono small" style="padding:6px 8px;background:var(--chalk-dim);border:1px solid var(--ink);margin-bottom:10px">
-                  ${hasPerk ? `&#9733; PERK ACTIVE: ${escapeHtml(d.perkName)}` : `PERK (${Math.min(6, mCount)}/6): ${escapeHtml(d.perkName)}`}
+                <div style="display:flex;gap:6px">
+                  <button class="btn btn-acid btn-sm" style="flex:1" onclick="runAction('train_drill',{drill:'${d.key}'})">AUTO (${curInt.hours}H) &#9658;</button>
+                  <button class="btn btn-cobalt btn-sm" onclick="openInteractiveDrill('${d.key}')" title="Play 15s aim challenge for up to +35% bonus XP">15s DRILL</button>
                 </div>
-              </div>
-              <div style="display:flex;flex-direction:column;gap:6px">
-                <button class="btn btn-acid btn-sm" style="width:100%" onclick="runAction('train_drill',{drill:'${d.key}'})">
-                  AUTO ${escapeHtml(curInt.label)} (${curInt.hours}H · -${curInt.sta} STA) &#9658;
-                </button>
-                <button class="btn btn-cobalt btn-sm" style="width:100%" onclick="openInteractiveDrill('${d.key}')">
-                  PLAY 15s AIM CHALLENGE (+35% XP) &#9658;
-                </button>
-              </div>
-            </div>`;
-          })
-          .join("")}
-      </div>
+              </div>`;
+          }).join("")}
+        </div>
 
-      <div class="style-strip" style="margin-top:4px">
-        <span class="mono small" style="font-weight:800">DAILY SCHEDULE &amp; RECOVERY:</span>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          ${c.stage === "team" ? `<button class="btn btn-sm btn-cobalt" onclick="runAction('daily',{kind:'team_scrim'})">5v5 TEAM SCRIM (2H · -16 STA)</button>` : ""}
-          <button class="btn btn-sm btn-acid" onclick="runAction('daily',{kind:'rest'})">POWER NAP (2H · +24 STA)</button>
-          <button class="btn btn-sm btn-ink" onclick="runAction('daily',{kind:'sleep'})">SLEEP TO 08:00 &#9790;</button>
-          <button class="btn btn-sm btn-ink" onclick="runAction('work_shift')">WORK JOB SHIFT (+CASH)</button>
+        <div class="style-strip" style="margin-top:4px">
+          <span class="mono small" style="font-weight:800">RECOVERY:</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            ${c.stage === "team" ? `<button class="btn btn-sm btn-cobalt" onclick="runAction('daily',{kind:'team_scrim'})">5v5 SCRIM (2H)</button>` : ""}
+            <button class="btn btn-sm btn-acid" onclick="runAction('daily',{kind:'rest'})">POWER NAP (2H · +24 STA)</button>
+            <button class="btn btn-sm btn-ink" onclick="runAction('daily',{kind:'sleep'})">SLEEP &#9790;</button>
+          </div>
         </div>
       </div>
-    </div>
-
-    ${window.WorldScene ? (() => {
-      const sk = WorldScene.ensurePlayerSkills(p);
-      const renderTrainList = (cat, entries, vals) => entries.map((e) => `
-        <div class="skill-train-row">
-          <span>${escapeHtml(e.label)} <strong>(${Math.round(vals[e.key] || 50)})</strong></span>
-          <button class="btn btn-sm btn-acid" style="padding:2px 8px" onclick="runAction('train_skill',{category:'${cat}',key:'${e.key}'})">+TRAIN 1H</button>
-        </div>
-      `).join("");
-      return `
-      <div class="card">
+    `;
+  } else if (APP.trainSubTab === "skills" && window.WorldScene) {
+    const sk = WorldScene.ensurePlayerSkills(p);
+    const renderTrainList = (cat, entries, vals) => entries.map((e) => `
+      <div class="skill-train-row">
+        <span>${escapeHtml(e.label)} <strong>(${Math.round(vals[e.key] || 50)})</strong></span>
+        <button class="btn btn-sm btn-acid" style="padding:2px 8px" onclick="runAction('train_skill',{category:'${cat}',key:'${e.key}'})">+1H</button>
+      </div>
+    `).join("");
+    bodyHtml = `
+      <div class="card halftone-corner">
         <div class="card-head">
           <div>
-            <div class="card-title">SPECIALIST SKILLSET LAB (WEAPONS · MAPS · TACTICAL IQ)</div>
-            <div class="card-sub">1H focused drills (-10 STA) — directly boosts your weapon accuracy, Map Veto proficiency, and 1vX Clutch / Entry / Macro IQ in live matches!</div>
+            <div class="card-title">SPECIALIST SKILLSET LAB</div>
+            <div class="card-sub">1H focused sessions (-10 STA) — sharpen exact weapons, Map Veto proficiency, and Entry/Clutch/Macro IQ!</div>
           </div>
-          <button class="btn btn-sm btn-ink" onclick="openPlayerProfile('me')">VIEW FULL PROFILE &#9658;</button>
+          <button class="btn btn-sm btn-ink" onclick="openPlayerProfile('me')">FULL PROFILE &#9658;</button>
         </div>
         <div class="skillset-grid" style="margin-top:0">
           <div class="skillset-box">
@@ -1705,45 +1687,56 @@ function renderTraining() {
             ${renderTrainList("tactics", WorldScene.TACTIC_IQ_KEYS, sk.tactics)}
           </div>
         </div>
-      </div>`;
-    })() : ""}
-
-    <div class="card">
-      <div class="card-head">
-        <div>
-          <div class="card-title">PC GEAR &amp; COACHING UPGRADE SHOP</div>
-          <div class="card-sub">Invest your savings from jobs &amp; tournaments into pro hardware and coaching to permanently raise Practice Cap &amp; XP gain!</div>
+      </div>
+    `;
+  } else {
+    bodyHtml = `
+      <div class="card halftone-corner">
+        <div class="card-head">
+          <div>
+            <div class="card-title">PC GEAR &amp; COACHING SHOP</div>
+            <div class="card-sub">Upgrade hardware &amp; hire coaches to permanently raise your Practice Cap (${practiceCap}) and training XP!</div>
+          </div>
+          <span class="sticker sticker-acid">SAVINGS: ${fmtMoney(c.cash)}</span>
         </div>
-        <span class="sticker sticker-acid">SAVINGS: ${fmtMoney(c.cash)}</span>
+        <div class="grid-3">
+          ${gearSlots.map((slot) => {
+            const tiers = APP.meta.gear[slot.key] || [];
+            const ownedIdx = (c.gear && c.gear[slot.key]) || 0;
+            return `
+              <div class="tactic-card" style="cursor:default">
+                <div style="font-family:var(--font-display);font-style:italic;font-weight:700;font-size:1rem">${slot.label}</div>
+                <div class="gear-tier-list">
+                  ${tiers.map((item, idx) => {
+                    const owned = idx <= ownedIdx;
+                    const canAfford = c.cash >= item.cost;
+                    return `
+                      <div class="gear-tier-item ${owned ? "owned" : ""}">
+                        <div>
+                          <div style="font-weight:800">${escapeHtml(item.name)}</div>
+                          <div class="mono" style="font-size:0.65rem;color:var(--ink-muted)">${escapeHtml(item.desc)}</div>
+                        </div>
+                        ${owned
+                          ? `<span class="sticker sticker-ink" style="font-size:0.62rem">${idx === ownedIdx ? "ACTIVE" : "OWNED"}</span>`
+                          : `<button class="btn btn-sm ${canAfford ? "btn-acid" : ""}" ${canAfford ? "" : "disabled"} onclick="runAction('buy_gear',{slot:'${slot.key}',tier:${idx}})">${fmtMoney(item.cost)}</button>`
+                        }
+                      </div>`;
+                  }).join("")}
+                </div>
+              </div>`;
+          }).join("")}
+        </div>
       </div>
-      <div class="grid-3">
-        ${gearSlots.map((slot) => {
-          const tiers = APP.meta.gear[slot.key] || [];
-          const ownedIdx = (c.gear && c.gear[slot.key]) || 0;
-          return `
-            <div class="tactic-card" style="cursor:default">
-              <div style="font-family:var(--font-display);font-style:italic;font-weight:700;font-size:1rem">${slot.label}</div>
-              <div class="gear-tier-list">
-                ${tiers.map((item, idx) => {
-                  const owned = idx <= ownedIdx;
-                  const canAfford = c.cash >= item.cost;
-                  return `
-                    <div class="gear-tier-item ${owned ? "owned" : ""}">
-                      <div>
-                        <div style="font-weight:800">${escapeHtml(item.name)}</div>
-                        <div class="mono" style="font-size:0.65rem;color:var(--ink-muted)">${escapeHtml(item.desc)}</div>
-                      </div>
-                      ${owned
-                        ? `<span class="sticker sticker-ink" style="font-size:0.62rem">${idx === ownedIdx ? "ACTIVE" : "OWNED"}</span>`
-                        : `<button class="btn btn-sm ${canAfford ? "btn-acid" : ""}" ${canAfford ? "" : "disabled"} onclick="runAction('buy_gear',{slot:'${slot.key}',tier:${idx}})">${fmtMoney(item.cost)}</button>`
-                      }
-                    </div>`;
-                }).join("")}
-              </div>
-            </div>`;
-        }).join("")}
-      </div>
+    `;
+  }
+
+  $("tab-training").innerHTML = `
+    <div class="subtab-bar">
+      <button class="btn btn-sm ${APP.trainSubTab === "drills" ? "btn-acid" : "btn-ink"}" onclick="APP.trainSubTab='drills';renderTraining();">CORE DRILLS</button>
+      <button class="btn btn-sm ${APP.trainSubTab === "skills" ? "btn-acid" : "btn-ink"}" onclick="APP.trainSubTab='skills';renderTraining();">WEAPONS · MAPS · IQ</button>
+      <button class="btn btn-sm ${APP.trainSubTab === "gear" ? "btn-acid" : "btn-ink"}" onclick="APP.trainSubTab='gear';renderTraining();">GEAR &amp; COACHING</button>
     </div>
+    ${bodyHtml}
   `;
 }
 
@@ -1922,15 +1915,15 @@ function renderTeams() {
       </div>
     `;
 
-    $("tab-teams").innerHTML = `
+    const mainRosterCard = `
       <div class="card halftone-corner">
         <div class="card-head">
           <div>
-            <div class="card-title">${escapeHtml(t.name)} [${escapeHtml(t.tag)}] // TIER ${t.tier || 1} ${isReserveSlot ? "ACADEMY RESERVE" : "MAIN SQUAD"}</div>
-            <div class="card-sub">${isCaptain ? "YOU ARE TEAM CAPTAIN — FULL PLAYBOOK CONTROL" : `YOU SIGNED AS A PLAYER${t.salary ? ` (+$${t.salary}/wk)` : ""} — IGL ${escapeHtml(t.igl_handle)} CALLS TEAM STRATS`} · CHEMISTRY ${t.chemistry}% · CLICK ANY CARD FOR FULL SKILLSET</div>
+            <div class="card-title">${escapeHtml(t.name)} [${escapeHtml(t.tag)}] // ${isReserveSlot ? "ACADEMY SQUAD" : "MAIN ROSTER"}</div>
+            <div class="card-sub">TIER ${t.tier || 1} · CHEM ${t.chemistry}%${t.salary ? ` · +$${t.salary}/wk` : ""} · CLICK ANY CARD FOR FULL SKILLSET</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn btn-acid btn-sm" onclick="runAction('play_team_matchday')">PLAY LEAGUE MATCH &#9658;</button>
+            <button class="btn btn-acid btn-sm" onclick="runAction('play_team_matchday')">PLAY MATCH &#9658;</button>
             <button class="btn btn-danger btn-sm" onclick="runAction('leave_team')">LEAVE TEAM</button>
           </div>
         </div>
@@ -1939,39 +1932,43 @@ function renderTeams() {
           ${mates.map((m) => renderJerseyCard(m, { isMe: false, showActions: isCaptain, isCaptain })).join("")}
         </div>
       </div>
+    `;
 
-      ${reserveSectionHtml}
-      ${houseAndOffers}
+    const lfgCard = isCaptain ? `
+      <div class="card">
+        <div class="card-head">
+          <div><div class="card-title">SCOUTING &amp; LFG POOL</div><div class="card-sub">Sign prospects into your Reserve Squad (${resRoster.length}/5) or Friends Bench</div></div>
+          <button class="btn btn-cobalt btn-sm" onclick="runAction('scout_lfg')">SEARCH LFG</button>
+        </div>
+        <div class="grid-2">
+          <div>
+            ${c.recent_players.map((rp) => `
+              <div class="tactic-card" style="margin-bottom:8px;cursor:default;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <div class="clickable-row" onclick="openPlayerProfile('${rp.id}')"><strong>${escapeHtml(rp.handle)}</strong> <span class="sticker sticker-cobalt">${escapeHtml(rp.role)}</span> <span class="badge badge-acid">OVR ${rp.overall}</span></div>
+                <div style="display:flex;gap:5px">
+                  <button class="btn btn-sm btn-cobalt" onclick="runAction('recruit_reserve',{player_id:'${rp.id}'})">+ RESERVE</button>
+                  <button class="btn btn-sm btn-acid" onclick="runAction('add_friend',{player_id:'${rp.id}'})">+ FRIEND</button>
+                </div>
+              </div>`).join("") || `<p class="muted small mono">Click Search LFG to scout prospects.</p>`}
+          </div>
+          <div>
+            ${benchFriends.map((bf) => `
+              <div class="tactic-card" style="margin-bottom:8px;cursor:default;display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <div class="clickable-row" onclick="openPlayerProfile('${bf.id}')"><strong>${escapeHtml(bf.handle)}</strong> <span class="sticker sticker-ink">${escapeHtml(bf.role)}</span> <span class="badge">OVR ${bf.overall}</span></div>
+                <button class="btn btn-sm btn-acid" onclick="runAction('toggle_stack',{friend_id:'${bf.id}'})">START</button>
+              </div>`).join("") || `<p class="muted small mono">No bench friends.</p>`}
+          </div>
+        </div>
+      </div>` : "";
 
-      ${
-        isCaptain
-          ? `<div class="card">
-              <div class="card-head">
-                <div><div class="card-title">LOCAL FRIENDS &amp; LFG SCOUTING</div><div class="card-sub">Add players to Friends or sign them directly into your Reserve Squad (${resRoster.length}/5)</div></div>
-                <button class="btn btn-cobalt btn-sm" onclick="runAction('scout_lfg')">SEARCH LOCAL LFG</button>
-              </div>
-              <div class="grid-2">
-                <div>
-                  ${c.recent_players.map((rp) => `
-                    <div class="tactic-card" style="margin-bottom:8px;cursor:default;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                      <div class="clickable-row" onclick="openPlayerProfile('${rp.id}')"><strong>${escapeHtml(rp.handle)}</strong> <span class="sticker sticker-cobalt">${escapeHtml(rp.role)}</span> <span class="badge badge-acid">OVR ${rp.overall}</span></div>
-                      <div style="display:flex;gap:5px">
-                        <button class="btn btn-sm btn-cobalt" onclick="runAction('recruit_reserve',{player_id:'${rp.id}'})">+ RESERVE</button>
-                        <button class="btn btn-sm btn-acid" onclick="runAction('add_friend',{player_id:'${rp.id}'})">+ FRIEND</button>
-                      </div>
-                    </div>`).join("") || `<p class="muted small mono">Click Search Local LFG to scout prospects.</p>`}
-                </div>
-                <div>
-                  ${benchFriends.map((bf) => `
-                    <div class="tactic-card" style="margin-bottom:8px;cursor:default;display:flex;justify-content:space-between;align-items:center;gap:8px">
-                      <div class="clickable-row" onclick="openPlayerProfile('${bf.id}')"><strong>${escapeHtml(bf.handle)}</strong> <span class="sticker sticker-ink">${escapeHtml(bf.role)}</span> <span class="badge">OVR ${bf.overall}</span></div>
-                      <button class="btn btn-sm btn-acid" onclick="runAction('toggle_stack',{friend_id:'${bf.id}'})">START</button>
-                    </div>`).join("") || `<p class="muted small mono">No bench friends yet.</p>`}
-                </div>
-              </div>
-            </div>`
-          : ""
-      }
+    const offersCount = (c.pro_offers || []).length;
+    $("tab-teams").innerHTML = `
+      <div class="subtab-bar">
+        <button class="btn btn-sm ${APP.teamModeSubTab === "roster" ? "btn-acid" : "btn-ink"}" onclick="APP.teamModeSubTab='roster';renderTeams();">MAIN ROSTER</button>
+        <button class="btn btn-sm ${APP.teamModeSubTab === "reserve" ? "btn-acid" : "btn-ink"}" onclick="APP.teamModeSubTab='reserve';renderTeams();">${isReserveSlot ? `CALL-UP (${t.reserve_wins || 0}/3)` : `RESERVE SQUAD (${resRoster.length})`}</button>
+        <button class="btn btn-sm ${APP.teamModeSubTab === "house" ? "btn-acid" : "btn-ink"}" onclick="APP.teamModeSubTab='house';renderTeams();">TEAM HOUSES &amp; OFFERS${offersCount ? ` (${offersCount})` : ""}</button>
+      </div>
+      ${APP.teamModeSubTab === "roster" ? mainRosterCard : APP.teamModeSubTab === "reserve" ? `${reserveSectionHtml}${lfgCard}` : houseAndOffers}
     `;
     return;
   }
@@ -2356,20 +2353,19 @@ function submitSocialPost() {
 }
 
 function renderSocialFeedSubtab(c) {
-  const posts = c.social_feed || [];
+  const posts = (c.social_feed || []).slice(0, 12);
   return `
     <div class="card halftone-corner">
       <div class="card-head">
         <div>
-          <div class="card-title">STRIKEFEED // ESPORTS SOCIAL MEDIA</div>
-          <div class="card-sub">Team announcements, Academy call-ups, tournament trash talk, and your own fan posts (@${escapeHtml(c.player.handle)} · ${c.fans} fans)</div>
+          <div class="card-title">STRIKEFEED</div>
+          <div class="card-sub">@${escapeHtml(c.player.handle)} · ${c.fans} fans · Team news, call-ups &amp; match banter</div>
         </div>
-        <span class="sticker sticker-acid">LIVE SCENE FEED</span>
       </div>
 
       <div class="social-composer">
-        <input id="input-social-post" type="text" maxlength="220" placeholder="Post a frag clip, scrim update, or callout to build your fanbase (1h, -4 STA)..." onkeydown="if(event.key==='Enter') submitSocialPost();" />
-        <button class="btn btn-acid btn-sm" onclick="submitSocialPost()">POST UPDATE (1H · +FANS) &#9658;</button>
+        <input id="input-social-post" type="text" maxlength="220" placeholder="Share a highlight or scrim update (1h · +fans)..." onkeydown="if(event.key==='Enter') submitSocialPost();" />
+        <button class="btn btn-acid btn-sm" onclick="submitSocialPost()">POST &#9658;</button>
       </div>
 
       <div class="social-feed-list">
@@ -2379,23 +2375,28 @@ function renderSocialFeedSubtab(c) {
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                 <span class="sticker sticker-ink" style="font-size:0.62rem">${escapeHtml(post.tag || "SZ")}</span>
                 <strong>${escapeHtml(post.author)}</strong>
-                ${post.verified ? `<span class="social-verified" title="Verified Esports Account">&#10003;</span>` : ""}
-                <span class="mono small muted">${escapeHtml(post.handle)} · DAY ${post.day} ${escapeHtml(post.clock || "")}</span>
+                ${post.verified ? `<span class="social-verified">&#10003;</span>` : ""}
+                <span class="mono small muted">${escapeHtml(post.handle)} · D${post.day}</span>
               </div>
-              <span class="sticker ${post.category === "CHAMPION" || post.category === "ROSTER / CALL-UP" ? "sticker-acid" : "sticker-cobalt"}" style="font-size:0.62rem">${escapeHtml(post.category || "SCENE")}</span>
+              <span class="mono small muted">${escapeHtml(post.category || "SCENE")}</span>
             </div>
             <div class="social-post-body">${escapeHtml(post.text)}</div>
             <div class="social-post-actions">
               <button class="btn btn-sm ${post.liked ? "btn-acid" : "btn-ghost"}" onclick="runAction('like_post',{post_id:'${post.id}'})">
-                ${post.liked ? "&#9829; LIKED" : "&#9825; LIKE"} (${(post.likes || 0).toLocaleString()})
+                ${post.liked ? "&#9829;" : "&#9825;"} ${(post.likes || 0).toLocaleString()}
               </button>
-              <button class="btn btn-sm btn-ghost" onclick="runAction('reply_post',{post_id:'${post.id}',text:'GGs! Respect the grind.'})">REPLY: GGs</button>
-              <button class="btn btn-sm btn-ghost" onclick="runAction('reply_post',{post_id:'${post.id}',text:'See you on LAN soon!'})">REPLY: SEE YOU ON LAN</button>
-              <button class="btn btn-sm btn-ghost" onclick="runAction('reply_post',{post_id:'${post.id}',text:'Drop us a scrim invite!'})">REPLY: SCRIM US</button>
+              <div class="dropdown-wrap">
+                <button type="button" class="btn btn-sm btn-ghost" onclick="event.stopPropagation();toggleDropdown('reply-menu-${post.id}', this)">REPLY &#9662;</button>
+                <div class="dropdown-menu hidden" id="reply-menu-${post.id}">
+                  <button type="button" class="dropdown-item" onclick="runAction('reply_post',{post_id:'${post.id}',text:'GGs! Respect the grind.'})">GGs! Respect the grind.</button>
+                  <button type="button" class="dropdown-item" onclick="runAction('reply_post',{post_id:'${post.id}',text:'See you on LAN soon!'})">See you on LAN soon!</button>
+                  <button type="button" class="dropdown-item" onclick="runAction('reply_post',{post_id:'${post.id}',text:'Drop us a scrim invite!'})">Drop us a scrim invite!</button>
+                </div>
+              </div>
             </div>
             ${post.replies && post.replies.length ? `
               <div class="social-replies">
-                ${post.replies.slice(-3).map((r) => `<div><strong class="text-cobalt">${escapeHtml(r.handle)}</strong>: ${escapeHtml(r.text)}</div>`).join("")}
+                ${post.replies.slice(-2).map((r) => `<div><strong class="text-cobalt">${escapeHtml(r.handle)}</strong>: ${escapeHtml(r.text)}</div>`).join("")}
               </div>` : ""}
           </div>
         `).join("")}
@@ -2406,180 +2407,170 @@ function renderSocialFeedSubtab(c) {
 
 function renderLeaderboardsSubtab(c) {
   if (!window.WorldScene) return "";
-  const players = WorldScene.getTopPlayersLeaderboard(c).slice(0, 20);
+  const isPlayers = APP.lbView === "players";
+  const players = WorldScene.getTopPlayersLeaderboard(c).slice(0, 15);
   const teams = WorldScene.getWorldTeamLeaderboard(c);
 
   return `
     <div class="card halftone-corner">
       <div class="card-head">
         <div>
-          <div class="card-title">BEST PLAYERS GLOBAL STATS LEADERBOARD (TOP 20)</div>
-          <div class="card-sub">Ranked by Rating 2.0 across Tier 1–4 &amp; Academy circuits — click ANY player row to inspect their Full Skillset (Weapons, Maps &amp; Tactical IQ)!</div>
+          <div class="card-title">${isPlayers ? "TOP PLAYERS (TOP 15)" : "WORLD TEAM RANKINGS"}</div>
+          <div class="card-sub">${isPlayers ? "Click any player to inspect full Weapons, Map IQ &amp; deep stats" : "Click any organization to inspect Main &amp; Reserve rosters"}</div>
         </div>
-        <span class="sticker sticker-acid">CLICK ROW FOR FULL SKILLSET</span>
+        <div class="inline-pill-switch">
+          <button class="btn btn-sm ${isPlayers ? "btn-acid" : "btn-ink"}" onclick="APP.lbView='players';renderWorld();">PLAYERS</button>
+          <button class="btn btn-sm ${!isPlayers ? "btn-acid" : "btn-ink"}" onclick="APP.lbView='teams';renderWorld();">TEAMS (${teams.length})</button>
+        </div>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>#</th><th>PLAYER</th><th>TEAM</th><th>ROLE</th><th>OVR</th><th>RTG 2.0</th><th>K/D</th><th>ADR</th><th>HS%</th><th>SIGNATURE WEAPON</th><th>BEST MAP</th></tr>
-          </thead>
-          <tbody>
-            ${players.map((pl) => `
-              <tr class="clickable-row ${pl.isMe ? "player-row" : ""}" onclick="openPlayerProfile('${pl.id}')">
-                <td class="mono"><strong>${pl.rank}</strong></td>
-                <td><strong>${escapeHtml(pl.handle)}</strong>${pl.isMe ? ` <span class="sticker sticker-acid" style="font-size:0.58rem">YOU</span>` : ""}</td>
-                <td class="mono">${escapeHtml(pl.team_tag)}${pl.squad_type === "reserve" ? ` <span class="muted">(RES)</span>` : ""}</td>
-                <td><span class="sticker sticker-cobalt" style="font-size:0.6rem">${escapeHtml(pl.role)}</span></td>
-                <td class="mono"><strong>${pl.overall}</strong></td>
-                <td class="mono text-cobalt"><strong>${pl.rating.toFixed(2)}</strong></td>
-                <td class="mono">${Number(pl.kd).toFixed(2)}</td>
-                <td class="mono">${pl.adr}</td>
-                <td class="mono">${pl.hs_pct}%</td>
-                <td class="mono small">${escapeHtml(pl.best_weapon)}</td>
-                <td class="mono small">${escapeHtml(pl.best_map)}</td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
-      </div>
-    </div>
 
-    <div class="card">
-      <div class="card-head">
-        <div>
-          <div class="card-title">WORLD TEAM RANKINGS &amp; RESERVE / ACADEMY ORGS</div>
-          <div class="card-sub">Click any organization row to inspect BOTH their Main Roster (5) and Reserve/Academy Squad (5) + social profile!</div>
+      ${isPlayers ? `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>#</th><th>PLAYER</th><th>TEAM</th><th>ROLE</th><th>OVR</th><th>RTG 2.0</th><th>K/D</th></tr>
+            </thead>
+            <tbody>
+              ${players.map((pl) => `
+                <tr class="clickable-row ${pl.isMe ? "player-row" : ""}" onclick="openPlayerProfile('${pl.id}')">
+                  <td class="mono"><strong>${pl.rank}</strong></td>
+                  <td><strong>${escapeHtml(pl.handle)}</strong>${pl.isMe ? ` <span class="sticker sticker-acid" style="font-size:0.58rem">YOU</span>` : ""}</td>
+                  <td class="mono">${escapeHtml(pl.team_tag)}${pl.squad_type === "reserve" ? ` <span class="muted">(RES)</span>` : ""}</td>
+                  <td><span class="sticker sticker-cobalt" style="font-size:0.6rem">${escapeHtml(pl.role)}</span></td>
+                  <td class="mono"><strong>${pl.overall}</strong></td>
+                  <td class="mono text-cobalt"><strong>${pl.rating.toFixed(2)}</strong></td>
+                  <td class="mono">${Number(pl.kd).toFixed(2)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
         </div>
-        <span class="sticker sticker-ink">${teams.length} RANKED ORGS</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>#</th><th>ORGANIZATION</th><th>SOCIAL</th><th>TIER</th><th>MAIN OVR</th><th>RESERVE / ACADEMY</th><th>W-L</th><th>TROPHIES</th><th>WORLD PTS</th></tr>
-          </thead>
-          <tbody>
-            ${teams.map((tm) => `
-              <tr class="${tm.is_player_team ? "player-row" : ""} ${tm.id.startsWith("org_") ? "clickable-row" : ""}" ${tm.id.startsWith("org_") ? `onclick="openOrgRosterDrawer('${tm.id}')"` : ""}>
-                <td class="mono"><strong>#${tm.rank}</strong></td>
-                <td><strong>${escapeHtml(tm.name)}</strong> <span class="muted mono">[${escapeHtml(tm.tag)}]</span></td>
-                <td class="mono small text-cobalt">${escapeHtml(tm.handle)}</td>
-                <td class="mono">T${tm.tier}</td>
-                <td class="mono"><strong>${tm.ovr}</strong></td>
-                <td class="mono small">${tm.has_reserve ? `<span class="sticker sticker-ink" style="font-size:0.6rem">${escapeHtml(tm.reserve_tag)} · ${tm.reserve_ovr} OVR</span>` : `<span class="muted">—</span>`}</td>
-                <td class="mono">${tm.wins}-${tm.losses}</td>
-                <td class="mono">${tm.trophies}</td>
-                <td class="mono"><strong>${tm.points}</strong></td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
-      </div>
+      ` : `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>#</th><th>ORGANIZATION</th><th>SOCIAL</th><th>MAIN OVR</th><th>RESERVE</th><th>W-L</th><th>PTS</th></tr>
+            </thead>
+            <tbody>
+              ${teams.map((tm) => `
+                <tr class="${tm.is_player_team ? "player-row" : ""} ${tm.id.startsWith("org_") ? "clickable-row" : ""}" ${tm.id.startsWith("org_") ? `onclick="openOrgRosterDrawer('${tm.id}')"` : ""}>
+                  <td class="mono"><strong>#${tm.rank}</strong></td>
+                  <td><strong>${escapeHtml(tm.name)}</strong> <span class="muted mono">[${escapeHtml(tm.tag)}]</span></td>
+                  <td class="mono small text-cobalt">${escapeHtml(tm.handle)}</td>
+                  <td class="mono"><strong>${tm.ovr}</strong></td>
+                  <td class="mono small">${tm.has_reserve ? `<span class="sticker sticker-ink" style="font-size:0.6rem">${escapeHtml(tm.reserve_tag)}</span>` : `<span class="muted">—</span>`}</td>
+                  <td class="mono">${tm.wins}-${tm.losses}</td>
+                  <td class="mono"><strong>${tm.points}</strong></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `}
     </div>
   `;
 }
 
 function renderBracketsSubtab(c) {
   const brackets = c.world_brackets || [];
+  if (!brackets.length) return "";
+  const idx = Math.min(APP.bracketIdx || 0, brackets.length - 1);
+  const br = brackets[idx];
+
   return `
-    <div class="card halftone-corner" style="margin-bottom:14px">
-      <div class="card-head" style="margin-bottom:0;border-bottom:none;padding-bottom:0">
+    <div class="card halftone-corner">
+      <div class="card-head">
         <div>
-          <div class="card-title">LIVE COMPETITION BRACKETS // GLOBAL &amp; ACADEMY CIRCUITS</div>
-          <div class="card-sub">Ongoing 8-team knockout brackets advance automatically every Monday — or click below to sim the next live circuit round now!</div>
+          <div class="card-title">${escapeHtml(br.name)}</div>
+          <div class="card-sub">${escapeHtml(br.tier_label)} · PRIZE ${fmtMoney(br.prize_pool)} · ${br.champion ? `CHAMPION: ${escapeHtml(br.champion.name)}` : escapeHtml(br.rounds[br.stage_idx]?.name || "PLAYOFFS")}</div>
         </div>
-        <button class="btn btn-acid btn-sm" onclick="runAction('advance_brackets')">SIM NEXT CIRCUIT ROUND &#9658;</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${brackets.map((b, i) => `
+            <button class="btn btn-sm ${i === idx ? "btn-cobalt" : "btn-ink"}" onclick="APP.bracketIdx=${i};renderWorld();">${i === 0 ? "PRO MASTERS" : "ACADEMY CUP"}</button>
+          `).join("")}
+          <button class="btn btn-acid btn-sm" onclick="runAction('advance_brackets')">SIM ROUND &#9658;</button>
+        </div>
+      </div>
+
+      <div class="world-bracket-grid">
+        ${br.rounds.map((rd) => `
+          <div class="wb-col">
+            <div class="wb-col-head">${escapeHtml(rd.name)}</div>
+            ${rd.matches.map((m) => {
+              const aWin = m.winner && m.team_a && m.winner.tag === m.team_a.tag;
+              const bWin = m.winner && m.team_b && m.winner.tag === m.team_b.tag;
+              return `
+                <div class="wb-match">
+                  <div class="wb-team-row ${aWin ? "winner" : ""}">
+                    <span>${m.team_a ? `${escapeHtml(m.team_a.name)} [${escapeHtml(m.team_a.tag)}]` : "TBD"}</span>
+                    <span>${m.score_a !== null ? m.score_a : "—"}</span>
+                  </div>
+                  <div class="wb-team-row ${bWin ? "winner" : ""}">
+                    <span>${m.team_b ? `${escapeHtml(m.team_b.name)} [${escapeHtml(m.team_b.tag)}]` : "TBD"}</span>
+                    <span>${m.score_b !== null ? m.score_b : "—"}</span>
+                  </div>
+                  <div class="wb-meta">${m.winner ? `${escapeHtml(m.map_name)}${m.mvp ? ` · MVP: ${escapeHtml(m.mvp)}` : ""}` : escapeHtml(m.map_name)}</div>
+                </div>`;
+            }).join("")}
+          </div>
+        `).join("")}
       </div>
     </div>
-
-    ${brackets.map((br) => `
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <div class="card-title">${escapeHtml(br.name)}</div>
-            <div class="card-sub">${escapeHtml(br.tier_label)} · PRIZE POOL ${fmtMoney(br.prize_pool)} · ${br.champion ? `CHAMPION: ${escapeHtml(br.champion.name)} [${escapeHtml(br.champion.tag)}]` : `CURRENT STAGE: ${escapeHtml(br.rounds[br.stage_idx]?.name || "PLAYOFFS")}`}</div>
-          </div>
-          ${br.champion ? `<span class="sticker sticker-acid">&#9733; ${escapeHtml(br.champion.tag)} CHAMPION</span>` : `<span class="sticker sticker-vermilion">LIVE BRACKET</span>`}
-        </div>
-
-        <div class="world-bracket-grid">
-          ${br.rounds.map((rd) => `
-            <div class="wb-col">
-              <div class="wb-col-head">${escapeHtml(rd.name)}</div>
-              ${rd.matches.map((m) => {
-                const aWin = m.winner && m.team_a && m.winner.tag === m.team_a.tag;
-                const bWin = m.winner && m.team_b && m.winner.tag === m.team_b.tag;
-                return `
-                  <div class="wb-match">
-                    <div class="wb-team-row ${aWin ? "winner" : ""}">
-                      <span>${m.team_a ? `${escapeHtml(m.team_a.name)} [${escapeHtml(m.team_a.tag)}]` : "TBD"}</span>
-                      <span>${m.score_a !== null ? m.score_a : "—"}</span>
-                    </div>
-                    <div class="wb-team-row ${bWin ? "winner" : ""}">
-                      <span>${m.team_b ? `${escapeHtml(m.team_b.name)} [${escapeHtml(m.team_b.tag)}]` : "TBD"}</span>
-                      <span>${m.score_b !== null ? m.score_b : "—"}</span>
-                    </div>
-                    <div class="wb-meta">
-                      ${m.winner ? `${escapeHtml(m.map_name)}${m.mvp ? ` · MVP: ${escapeHtml(m.mvp)}` : ""}` : `UPCOMING · ${escapeHtml(m.map_name)}`}
-                    </div>
-                  </div>`;
-              }).join("")}
-            </div>
-          `).join("")}
-        </div>
-      </div>
-    `).join("")}
   `;
+}
+
+function openHofTrackerDrawer() {
+  const c = APP.career;
+  if (!c || !window.WorldScene) return;
+  const prog = WorldScene.getPlayerHofProgress(c);
+  const html = `
+    <div class="milestone-list">
+      ${prog.checks.map((ch) => `
+        <div class="milestone-row ${ch.done ? "done" : ""}">
+          <span class="ms-box">${ch.done ? "&#10003;" : ""}</span>
+          <span>${escapeHtml(ch.label)} (${escapeHtml(ch.cur)} / ${escapeHtml(ch.target)})</span>
+        </div>`).join("")}
+    </div>
+  `;
+  openDrawer("HALL OF FAME // ELIGIBILITY", html);
 }
 
 function renderHofSubtab(c) {
   if (!window.WorldScene) return "";
   const legends = [...WorldScene.HALL_OF_FAME];
   const prog = WorldScene.getPlayerHofProgress(c);
+  const doneCnt = prog.checks.filter((x) => x.done).length;
 
   return `
-    <div class="card halftone-corner">
-      <div class="card-head">
-        <div>
-          <div class="card-title">YOUR HALL OF FAME LEGACY TRACKER</div>
-          <div class="card-sub">Meet all 4 career benchmarks to be immortalized alongside the greatest StrikeZone players of all time!</div>
-        </div>
-        ${prog.inducted
-          ? `<span class="sticker sticker-acid">&#9733; HALL OF FAME LEGEND</span>`
-          : prog.eligible
-            ? `<button class="btn btn-acid btn-sm" onclick="runAction('induct_hof')">ENTER HALL OF FAME &#9733;</button>`
-            : `<span class="sticker sticker-ink">${prog.checks.filter((x) => x.done).length}/4 COMPLETE</span>`
-        }
+    <div class="life-ribbon" style="margin-bottom:14px">
+      <div class="life-ribbon-group">
+        <strong>YOUR HALL OF FAME PROGRESS:</strong>
+        <span class="sticker ${prog.inducted ? "sticker-acid" : "sticker-ink"}" style="font-size:0.64rem">${prog.inducted ? "&#9733; INDUCTED" : `${doneCnt}/4 MILESTONES`}</span>
       </div>
-      <div class="grid-4" style="margin-bottom:0">
-        ${prog.checks.map((ch) => `
-          <div class="tactic-card ${ch.done ? "active" : ""}" style="cursor:default">
-            <div class="mono small" style="font-weight:800">${ch.done ? "&#10003; COMPLETE" : "IN PROGRESS"}</div>
-            <div style="font-family:var(--font-display);font-weight:700;font-size:0.94rem;margin:4px 0">${escapeHtml(ch.label)}</div>
-            <div class="mono small muted">CURRENT: <strong>${escapeHtml(ch.cur)}</strong> / ${escapeHtml(ch.target)}</div>
-          </div>
-        `).join("")}
+      <div class="life-ribbon-actions">
+        ${prog.eligible && !prog.inducted ? `<button class="btn btn-sm btn-acid" onclick="runAction('induct_hof')">ENTER HALL OF FAME &#9733;</button>` : ""}
+        <button class="btn btn-sm btn-cobalt" onclick="openHofTrackerDrawer()">REQUIREMENTS &#9662;</button>
       </div>
     </div>
 
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">STRIKEZONE HALL OF FAME // ALL-TIME LEGENDS</div>
-          <div class="card-sub">Click any Hall of Fame legend plaque to inspect their full historic Weapon Mastery, Map Proficiency &amp; Tactical IQ profile!</div>
+          <div class="card-title">HALL OF FAME LEGENDS</div>
+          <div class="card-sub">Click any legend to inspect full bio, Weapon Mastery, Map Proficiency &amp; Tactical IQ</div>
         </div>
-        <span class="sticker sticker-acid">${legends.length + (prog.inducted ? 1 : 0)} INDUCTEES</span>
+        <span class="sticker sticker-acid">${legends.length + (prog.inducted ? 1 : 0)} LEGENDS</span>
       </div>
       <div class="hof-grid">
         ${prog.inducted ? `
           <div class="hof-card" style="border-color:var(--cobalt)" onclick="openPlayerProfile('me')">
             <div>
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                <span class="sticker sticker-acid">&#9733; INDUCTED · YOU</span>
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span class="sticker sticker-acid">&#9733; YOU</span>
                 <span class="mono small text-acid">OVR ${c.player.overall}</span>
               </div>
-              <div style="font-family:var(--font-display);font-style:italic;font-weight:700;font-size:1.35rem;margin-top:6px;text-transform:uppercase">${escapeHtml(c.player.handle)}</div>
-              <div class="mono small muted-dark">${escapeHtml(c.player.role)} · ${c.team ? escapeHtml(c.team.name) : "Pro Legend"} · ${c.trophies.length} Trophies</div>
-              <p class="small muted-dark" style="margin-top:6px">Rose from an unknown 18-year-old local grinder to immortal StrikeZone Hall of Fame legend!</p>
+              <div style="font-family:var(--font-display);font-style:italic;font-weight:700;font-size:1.3rem;margin-top:6px;text-transform:uppercase">${escapeHtml(c.player.handle)}</div>
+              <div class="mono small muted-dark">${escapeHtml(c.player.role)} · ${c.trophies.length} Trophies</div>
             </div>
             <div class="hof-stat-strip">
               <div class="hof-stat-box"><span>K/D</span><strong>${c.player.kd_ratio.toFixed(2)}</strong></div>
@@ -2591,17 +2582,15 @@ function renderHofSubtab(c) {
         ${legends.map((leg) => `
           <div class="hof-card" onclick="openPlayerProfile('${leg.id}')">
             <div>
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                <span class="sticker sticker-acid">&#9733; HOF · ${escapeHtml(leg.era)}</span>
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span class="sticker sticker-acid">&#9733; ${escapeHtml(leg.era)}</span>
                 <span class="mono small text-acid">PEAK ${leg.peak_ovr}</span>
               </div>
-              <div style="font-family:var(--font-display);font-style:italic;font-weight:700;font-size:1.35rem;margin-top:6px;text-transform:uppercase">${escapeHtml(leg.handle)} <span class="sticker sticker-cobalt" style="font-size:0.62rem;vertical-align:middle">${escapeHtml(leg.role)}</span></div>
-              <div class="mono small muted-dark">${escapeHtml(leg.real_name)} · ${escapeHtml(leg.teams)}</div>
-              <p class="small muted-dark" style="margin-top:6px">${escapeHtml(leg.bio)}</p>
-              <div class="mono small" style="margin-top:6px;color:var(--acid)">SIG: ${escapeHtml(leg.signature_weapon)} · BEST MAP: ${escapeHtml(leg.best_map)}</div>
+              <div style="font-family:var(--font-display);font-style:italic;font-weight:700;font-size:1.3rem;margin-top:6px;text-transform:uppercase">${escapeHtml(leg.handle)} <span class="sticker sticker-cobalt" style="font-size:0.62rem;vertical-align:middle">${escapeHtml(leg.role)}</span></div>
+              <div class="mono small muted-dark">${escapeHtml(leg.teams)}</div>
             </div>
             <div class="hof-stat-strip">
-              <div class="hof-stat-box"><span>RTG 2.0</span><strong>${leg.career_rating}</strong></div>
+              <div class="hof-stat-box"><span>RTG</span><strong>${leg.career_rating}</strong></div>
               <div class="hof-stat-box"><span>K/D</span><strong>${leg.career_kd}</strong></div>
               <div class="hof-stat-box"><span>MAJORS</span><strong>${leg.majors}</strong></div>
               <div class="hof-stat-box"><span>LANS</span><strong>${leg.lan_trophies}</strong></div>
@@ -2619,9 +2608,9 @@ function renderWorld() {
   if (!el || !c) return;
   el.innerHTML = `
     <div class="subtab-bar">
-      <button class="btn btn-sm ${APP.worldSubTab === "social" ? "btn-acid" : "btn-ink"}" onclick="APP.worldSubTab='social';renderWorld();">STRIKEFEED SOCIAL (${(c.social_feed || []).length})</button>
-      <button class="btn btn-sm ${APP.worldSubTab === "leaderboards" ? "btn-acid" : "btn-ink"}" onclick="APP.worldSubTab='leaderboards';renderWorld();">PLAYER &amp; TEAM LEADERBOARDS</button>
-      <button class="btn btn-sm ${APP.worldSubTab === "brackets" ? "btn-acid" : "btn-ink"}" onclick="APP.worldSubTab='brackets';renderWorld();">LIVE COMP BRACKETS</button>
+      <button class="btn btn-sm ${APP.worldSubTab === "social" ? "btn-acid" : "btn-ink"}" onclick="APP.worldSubTab='social';renderWorld();">SOCIAL</button>
+      <button class="btn btn-sm ${APP.worldSubTab === "leaderboards" ? "btn-acid" : "btn-ink"}" onclick="APP.worldSubTab='leaderboards';renderWorld();">LEADERBOARDS</button>
+      <button class="btn btn-sm ${APP.worldSubTab === "brackets" ? "btn-acid" : "btn-ink"}" onclick="APP.worldSubTab='brackets';renderWorld();">BRACKETS</button>
       <button class="btn btn-sm ${APP.worldSubTab === "hof" ? "btn-acid" : "btn-ink"}" onclick="APP.worldSubTab='hof';renderWorld();">HALL OF FAME &#9733;</button>
     </div>
     ${
