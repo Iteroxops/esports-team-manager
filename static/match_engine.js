@@ -30,10 +30,10 @@
       stopToShoot: true, burstLen: [3, 6], killBonus: 300, power: 15,
     },
     awp: {
-      key: "awp", name: "AWP", tag: "AWP", cost: 4750, range: 430,
-      fireCd: 1.38, mag: 5, reloadTime: 2.05, scopeTime: 0.22,
+      key: "awp", name: "AWP", tag: "AWP", cost: 4750, range: 410,
+      fireCd: 1.55, mag: 5, reloadTime: 2.15, scopeTime: 0.34,
       dmg: 112, hsMult: 3.6, armorPen: 0.98,
-      baseSpread: 0.005, moveSpread: 0.36, recoilStep: 0.08, maxRecoil: 0.16,
+      baseSpread: 0.034, moveSpread: 0.38, recoilStep: 0.09, maxRecoil: 0.18,
       stopToShoot: true, burstLen: [1, 1], killBonus: 100, power: 21,
     },
   };
@@ -47,20 +47,46 @@
     3: { label: "Master+",         reactMult: 0.82, hsBase: 0.38, aimNoise: 1.2, tradeChance: 0.94, rotateDelay: 0.25, ecoDiscipline: 0.96, counterStrafe: 0.96, sprayControl: 0.90, flashDodge: 0.78, utilIQ: 0.95 },
   };
 
+  // Fair unified mechanics curve: isMe and AI use the EXACT same formula driven by actual Aim/Sense stats!
+  function getAgentMechanics(agent, aiProfile) {
+    const aim = Math.max(35, Math.min(96, agent.aim || 50));
+    const sense = Math.max(35, Math.min(96, agent.sense || aim));
+    const aimN = Math.max(0, Math.min(1, (aim - 40) / 50));
+    const senseN = Math.max(0, Math.min(1, (sense - 40) / 50));
+    const statCS = 0.36 + aimN * 0.58;
+    const statSpray = 0.24 + aimN * 0.66;
+    const statReact = 0.23 - senseN * 0.11;
+    const statHs = 0.12 + aimN * 0.25;
+    const statTurn = 8.6 + aimN * 5.6;
+    // Same blend for every player on the server (70% personal Aim/Sense stats + 30% lobby rank tempo)
+    return {
+      counterStrafe: statCS * 0.70 + aiProfile.counterStrafe * 0.30,
+      sprayControl: statSpray * 0.70 + aiProfile.sprayControl * 0.30,
+      reactSec: statReact * 0.70 + (0.14 * aiProfile.reactMult) * 0.30,
+      hsBase: statHs * 0.70 + aiProfile.hsBase * 0.30,
+      turnRate: statTurn * 0.70 + (13 / aiProfile.reactMult) * 0.30,
+    };
+  }
+
   const TEAM_T_TACTICS = [
-    { key: "fast_a",      label: "LONG A EXEC",  desc: "5-man Long A & Short A crunch",        beats: ["retake", "std_212"], weakTo: ["stack_a"] },
-    { key: "b_split",     label: "B SPLIT EXEC", desc: "Upper B Tunnels + Mid-to-B split",     beats: ["stack_a", "std_212"], weakTo: ["stack_b"] },
-    { key: "mid_default", label: "CAT / MID",    desc: "Take Mid & Catwalk into Short A",      beats: ["agg_mid", "retake"], weakTo: ["std_212"] },
-    { key: "fake_a_b",    label: "FAKE A → B",   desc: "Decoy Long A, bomb hits Upper B",      beats: ["stack_a", "agg_mid"], weakTo: ["stack_b"] },
-    { key: "eco_save",    label: "RUSH B ECO",   desc: "Fast 5-man B Tunnels contact rush",    beats: ["agg_mid"], weakTo: ["std_212", "retake"] },
+    { key: "fast_a",      label: "LONG A EXEC",   desc: "5-man Long A & Short A crunch",        beats: ["retake", "std_212", "push_b"], weakTo: ["stack_a", "push_a"] },
+    { key: "b_split",     label: "B SPLIT EXEC",  desc: "Upper B Tunnels + Mid-to-B split",     beats: ["stack_a", "std_212", "push_a"], weakTo: ["stack_b", "push_b"] },
+    { key: "mid_default", label: "CAT / MID",     desc: "Take Mid & Catwalk into Short A",      beats: ["agg_mid", "retake"], weakTo: ["std_212", "house_trap"] },
+    { key: "fake_a_b",    label: "FAKE A → B",    desc: "Decoy Long A, bomb hits Upper B",      beats: ["stack_a", "agg_mid", "push_a"], weakTo: ["stack_b", "house_trap"] },
+    { key: "fake_b_a",    label: "FAKE B → A",    desc: "Decoy B noise, fast Mid-to-A split",   beats: ["stack_b", "push_b"], weakTo: ["stack_a", "agg_mid"] },
+    { key: "house_exec",  label: "INTERIOR SPLIT",desc: "Cut through interior rooms to flank",  beats: ["retake", "stack_a", "stack_b"], weakTo: ["house_trap", "agg_mid"] },
+    { key: "eco_save",    label: "FAST CONTACT",  desc: "Fast 5-man contact rush onto a site",  beats: ["agg_mid", "retake"], weakTo: ["std_212", "push_a", "push_b"] },
   ];
 
   const TEAM_CT_TACTICS = [
-    { key: "std_212", label: "STANDARD 2-1-2", desc: "2 A (Long/Short), 1 Mid, 2 B",          beats: ["mid_default", "eco_save"], weakTo: ["b_split"] },
-    { key: "agg_mid", label: "PUSH MID / CAT", desc: "Aggressive Mid Doors & Catwalk peek",   beats: ["mid_default", "b_split"], weakTo: ["fake_a_b", "eco_save"] },
-    { key: "stack_a", label: "STACK A (3-1-1)",desc: "Heavy Long A & Short A defense",        beats: ["fast_a"], weakTo: ["b_split", "fake_a_b"] },
-    { key: "stack_b", label: "STACK B (1-1-3)",desc: "Heavy B Plat & B Doors hold",           beats: ["b_split", "fake_a_b"], weakTo: ["fast_a"] },
-    { key: "retake",  label: "RETAKE SETUP",   desc: "Play safe info & 5-man retake",         beats: ["eco_save"], weakTo: ["fast_a", "mid_default"] },
+    { key: "std_212",    label: "STANDARD 2-1-2", desc: "2 A (Long/Short), 1 Mid, 2 B",          beats: ["mid_default", "eco_save"], weakTo: ["b_split", "house_exec"] },
+    { key: "agg_mid",    label: "PUSH MID / CAT", desc: "Aggressive Mid Doors & Catwalk peek",   beats: ["mid_default", "b_split", "fake_b_a"], weakTo: ["fake_a_b", "eco_save"] },
+    { key: "push_a",     label: "CRUNCH LONG A",  desc: "Aggressive 2-man A Main/Long push",     beats: ["fast_a", "eco_save"], weakTo: ["b_split", "fake_a_b"] },
+    { key: "push_b",     label: "CRUNCH B / TUNS",desc: "Aggressive 2-man B Tunnels/Banana push",beats: ["b_split", "fake_a_b", "eco_save"], weakTo: ["fast_a", "fake_b_a"] },
+    { key: "house_trap", label: "INTERIOR TRAP",  desc: "Ambush inside enterable building rooms",beats: ["house_exec", "mid_default", "fake_a_b"], weakTo: ["fast_a", "b_split"] },
+    { key: "stack_a",    label: "STACK A (3-1-1)",desc: "Heavy Long A & Short A defense",        beats: ["fast_a", "fake_b_a"], weakTo: ["b_split", "fake_a_b"] },
+    { key: "stack_b",    label: "STACK B (1-1-3)",desc: "Heavy B Plat & B Doors hold",           beats: ["b_split", "fake_a_b"], weakTo: ["fast_a", "fake_b_a"] },
+    { key: "retake",     label: "RETAKE SETUP",   desc: "Play safe info & 5-man retake",         beats: ["eco_save"], weakTo: ["fast_a", "mid_default", "house_exec"] },
   ];
 
   const SOLO_LANES = [
@@ -832,47 +858,90 @@
     }
   }
 
-  function routeForTeamAttacker(tactic, idx, mapDef) {
-    if (tactic === "fast_a") return resolveRouteKeys(mapDef, idx < 3 ? "T_A" : "T_MID_A", 14);
+  function routeForTeamAttacker(tactic, idx, mapDef, roundSeed = 0) {
+    if (tactic === "fast_a") return resolveRouteKeys(mapDef, idx < 3 ? "T_A" : idx === 3 ? "T_MID_A" : "T_LURK", 14);
     if (tactic === "b_split") return resolveRouteKeys(mapDef, idx < 3 ? "T_B" : "T_MID_B", 14);
     if (tactic === "mid_default") {
-      if (idx < 2) return resolveRouteKeys(mapDef, "T_A", 14);
-      if (idx < 4) return resolveRouteKeys(mapDef, "T_MID_A", 14);
+      if (idx < 2) return resolveRouteKeys(mapDef, "T_MID_A", 14);
+      if (idx === 2) return resolveRouteKeys(mapDef, "T_A", 14);
+      if (idx === 3) return resolveRouteKeys(mapDef, "T_LURK", 12);
       return resolveRouteKeys(mapDef, "T_B", 14);
     }
     if (tactic === "fake_a_b") {
-      if (idx === 4) return resolveRouteKeys(mapDef, "T_LURK", 12);
+      if (idx === 4) return resolveRouteKeys(mapDef, "T_A", 12);
+      if (idx === 3) return resolveRouteKeys(mapDef, "T_MID_B", 14);
       return resolveRouteKeys(mapDef, "T_B", 14);
     }
-    return resolveRouteKeys(mapDef, "T_B", 12);
+    if (tactic === "fake_b_a") {
+      if (idx === 4) return resolveRouteKeys(mapDef, "T_B", 12);
+      if (idx < 2) return resolveRouteKeys(mapDef, "T_MID_A", 14);
+      return resolveRouteKeys(mapDef, "T_A", 14);
+    }
+    if (tactic === "house_exec") {
+      if (idx < 2) return resolveRouteKeys(mapDef, "T_MID_B", 14);
+      if (idx < 4) return resolveRouteKeys(mapDef, "T_LURK", 12);
+      return resolveRouteKeys(mapDef, roundSeed % 2 === 0 ? "T_A" : "T_B", 14);
+    }
+    // eco_save: alternate 5-man contact rush between A and B so it's never predictable!
+    return resolveRouteKeys(mapDef, roundSeed % 2 === 0 ? "T_A" : "T_B", 12);
   }
 
-  function routeForTeamDefender(tactic, idx, mapDef) {
-    if (tactic === "stack_a") {
-      if (idx < 2) return resolveRouteKeys(mapDef, "CT_A", 14);
-      if (idx === 2) return resolveRouteKeys(mapDef, "CT_LONG", 12);
+  function routeForTeamDefender(tactic, idx, mapDef, roundSeed = 0) {
+    const nd = mapDef.nodes || {};
+    const houseA = nd.midHouse || nd.rampHouse || nd.aApproach || nd.mid;
+    const houseB = nd.tunsHouse || nd.aptsDoor || nd.villaHall || nd.bApproach || nd.mid;
+    const pushALane = [nd.connA, nd.aSite, nd.aApproach, nd.aMain || nd.aApproach].filter(Boolean).map((p) => jitter(p, 10));
+    const pushBLane = [nd.connB, nd.bSite, nd.bApproach, nd.bMain || nd.bApproach].filter(Boolean).map((p) => jitter(p, 10));
+
+    if (tactic === "push_a") {
+      if (idx < 2) return pushALane.length ? pushALane : resolveRouteKeys(mapDef, "CT_LONG", 14);
+      if (idx === 2) return resolveRouteKeys(mapDef, "CT_CAT", 12);
       if (idx === 3) return resolveRouteKeys(mapDef, "CT_MID", 10);
       return resolveRouteKeys(mapDef, "CT_B", 14);
     }
+    if (tactic === "push_b") {
+      if (idx < 2) return pushBLane.length ? pushBLane : resolveRouteKeys(mapDef, "CT_B", 14);
+      if (idx === 2) return [jitter(houseB, 10)];
+      if (idx === 3) return resolveRouteKeys(mapDef, "CT_MID", 10);
+      return resolveRouteKeys(mapDef, "CT_A", 14);
+    }
+    if (tactic === "house_trap") {
+      if (idx === 0) return [jitter(houseA, 9)];
+      if (idx === 1) return [jitter(houseB, 9)];
+      if (idx === 2) return resolveRouteKeys(mapDef, "CT_A", 14);
+      if (idx === 3) return resolveRouteKeys(mapDef, "CT_B", 14);
+      return resolveRouteKeys(mapDef, roundSeed % 2 === 0 ? "CT_CAT" : "CT_MID", 12);
+    }
+    if (tactic === "stack_a") {
+      if (idx < 2) return resolveRouteKeys(mapDef, "CT_A", 14);
+      if (idx === 2) return resolveRouteKeys(mapDef, "CT_LONG", 12);
+      if (idx === 3) return resolveRouteKeys(mapDef, "CT_CAT", 10);
+      return resolveRouteKeys(mapDef, "CT_B", 14);
+    }
     if (tactic === "stack_b") {
-      if (idx < 3) return resolveRouteKeys(mapDef, "CT_B", 14);
+      if (idx < 2) return resolveRouteKeys(mapDef, "CT_B", 14);
+      if (idx === 2) return pushBLane.length ? pushBLane.slice(0, 3) : resolveRouteKeys(mapDef, "CT_B", 12);
       if (idx === 3) return resolveRouteKeys(mapDef, "CT_MID", 10);
       return resolveRouteKeys(mapDef, "CT_A", 14);
     }
     if (tactic === "agg_mid") {
       if (idx === 0) return resolveRouteKeys(mapDef, "CT_A", 14);
-      if (idx === 1 || idx === 2) return resolveRouteKeys(mapDef, "CT_MID", 12);
+      if (idx === 1) return [jitter(nd.mid || nd.ctSpawn, 12)];
+      if (idx === 2) return resolveRouteKeys(mapDef, "CT_MID", 12);
       if (idx === 3) return resolveRouteKeys(mapDef, "CT_CAT", 12);
       return resolveRouteKeys(mapDef, "CT_B", 14);
     }
     if (tactic === "retake") {
       if (idx < 2) return resolveRouteKeys(mapDef, "CT_A", 16);
-      if (idx === 2) return [jitter(mapDef.nodes.ctSpawn, 12)];
+      if (idx === 2) return [jitter(nd.ctSpawn, 14)];
       return resolveRouteKeys(mapDef, "CT_B", 16);
     }
-    if (idx < 2) return resolveRouteKeys(mapDef, "CT_A", 14);
-    if (idx === 2) return resolveRouteKeys(mapDef, "CT_MID", 10);
-    return resolveRouteKeys(mapDef, "CT_B", 14);
+    // std_212 with slight off-angle variety per round so defenders don't stand on identical pixels!
+    if (idx === 0) return resolveRouteKeys(mapDef, "CT_A", 16);
+    if (idx === 1) return resolveRouteKeys(mapDef, roundSeed % 2 === 0 ? "CT_LONG" : "CT_CAT", 14);
+    if (idx === 2) return resolveRouteKeys(mapDef, "CT_MID", 14);
+    if (idx === 3) return resolveRouteKeys(mapDef, "CT_B", 16);
+    return roundSeed % 2 === 0 ? resolveRouteKeys(mapDef, "CT_B", 16) : [jitter(houseB, 10)];
   }
 
   function pointInsideAnyBuilding(x, y, buildings, pad = 8) {
@@ -1754,6 +1823,8 @@
       this.pugPlans = [];
       this.commsLine = "";
       this.lastHitSite = null;
+      this.oppHistory = [];
+      this.playerLaneHistory = [];
       this.autoPlay = false;
       this.speed = 1;
 
@@ -1841,19 +1912,29 @@
         else if (ld.money >= UTIL_COST && !ld.util) { ld.money -= UTIL_COST; ld.util = true; }
         return;
       }
+      const needArmorCost = ld.armor ? 0 : ARMOR_COST;
       const disciplined = isSmart || Math.random() < this.aiProfile.ecoDiscipline;
-      if (disciplined && ld.weapon === "pistol" && ld.money < 2700 && ld.money > 1500) {
-        if (ld.money >= 2300 && !ld.util) { ld.money -= UTIL_COST; ld.util = true; }
+      // Eco save if unable to afford at least SMG + Armor on disciplined ranks
+      if (disciplined && ld.weapon === "pistol" && ld.money < WEAPONS.smg.cost + needArmorCost && ld.money > 1400) {
+        if (ld.money >= 2100 && !ld.util) { ld.money -= UTIL_COST; ld.util = true; }
         return;
       }
+      // Always pair Rifles/AWPs with Armor so AI doesn't glass-cannon with 0 AP!
       if (ld.weapon === "pistol" || ld.weapon === "deagle" || ld.weapon === "smg") {
-        if (playerObj.role === "AWPer" && ld.money >= WEAPONS.awp.cost + (ld.armor ? 0 : 800)) { ld.money -= WEAPONS.awp.cost; ld.weapon = "awp"; }
-        else if (ld.money >= WEAPONS.rifle.cost) { ld.money -= WEAPONS.rifle.cost; ld.weapon = "rifle"; }
-        else if (ld.money >= WEAPONS.smg.cost && ld.weapon !== "smg") { ld.money -= WEAPONS.smg.cost; ld.weapon = "smg"; }
-        else if (ld.money >= WEAPONS.deagle.cost && ld.weapon === "pistol" && (!disciplined || ld.money >= 1600)) { ld.money -= WEAPONS.deagle.cost; ld.weapon = "deagle"; }
+        if (playerObj.role === "AWPer" && ld.money >= WEAPONS.awp.cost + needArmorCost) {
+          ld.money -= WEAPONS.awp.cost; ld.weapon = "awp";
+        } else if (ld.money >= WEAPONS.rifle.cost + needArmorCost) {
+          ld.money -= WEAPONS.rifle.cost; ld.weapon = "rifle";
+        } else if (ld.money >= WEAPONS.smg.cost + needArmorCost && ld.weapon !== "smg") {
+          ld.money -= WEAPONS.smg.cost; ld.weapon = "smg";
+        } else if (ld.money >= WEAPONS.rifle.cost && !disciplined) {
+          ld.money -= WEAPONS.rifle.cost; ld.weapon = "rifle";
+        } else if (ld.money >= WEAPONS.deagle.cost && ld.weapon === "pistol" && (!disciplined || ld.money >= 1600)) {
+          ld.money -= WEAPONS.deagle.cost; ld.weapon = "deagle";
+        }
       }
       if (!ld.armor && ld.money >= ARMOR_COST) { ld.money -= ARMOR_COST; ld.armor = true; }
-      if (!ld.util && ld.money >= UTIL_COST && (isSmart || Math.random() < 0.65)) { ld.money -= UTIL_COST; ld.util = true; }
+      if (!ld.util && ld.money >= UTIL_COST && (isSmart || Math.random() < 0.72)) { ld.money -= UTIL_COST; ld.util = true; }
     }
 
     _aiBuyAll() {
@@ -2017,9 +2098,70 @@
     _pickAdaptiveOppTactic() {
       const oppSide = this.mySide === "T" ? "CT" : "T";
       const pool = oppSide === "T" ? TEAM_T_TACTICS : TEAM_CT_TACTICS;
-      if (oppSide === "CT" && this.lastHitSite === "A" && Math.random() < 0.35 + this.rankTier * 0.08) return "stack_a";
-      if (oppSide === "CT" && this.lastHitSite === "B" && Math.random() < 0.35 + this.rankTier * 0.08) return "stack_b";
-      return pool[Math.floor(Math.random() * pool.length)].key;
+      const last1 = this.oppHistory[this.oppHistory.length - 1] || null;
+      const last2 = this.oppHistory[this.oppHistory.length - 2] || null;
+
+      // Track player's preferred lane to dynamically anti-strat repetitive plays!
+      const curPlayerLane = this.controlMode === "captain"
+        ? (this.getCurrentTactic().includes("a") ? "A" : this.getCurrentTactic().includes("b") ? "B" : "MID")
+        : this.myLane;
+      this.playerLaneHistory.push(curPlayerLane);
+      if (this.playerLaneHistory.length > 4) this.playerLaneHistory.shift();
+      const recentA = this.playerLaneHistory.slice(-2).filter((x) => x === "A").length >= 2;
+      const recentB = this.playerLaneHistory.slice(-2).filter((x) => x === "B").length >= 2;
+      const recentMid = this.playerLaneHistory.slice(-2).filter((x) => x === "MID").length >= 2;
+
+      // Check opponent economy (force/eco rounds trigger aggressive stacks or fast contact rushes!)
+      const oppLoadouts = this.ctx.enemyRoster.map((e) => this.loadouts[e.id]).filter(Boolean);
+      const lowBuyCount = oppLoadouts.filter((ld) => ld.weapon === "pistol" || ld.weapon === "deagle").length;
+      const isOppEco = this.round !== 1 && this.round !== 13 && lowBuyCount >= 3;
+
+      let candidates = pool.filter((t) => t.key !== last1);
+      if (candidates.length > 2 && last2) {
+        const fresher = candidates.filter((t) => t.key !== last2);
+        if (fresher.length >= 2) candidates = fresher;
+      }
+
+      let chosen = null;
+      if (isOppEco) {
+        if (oppSide === "CT") {
+          const ecoOpts = ["stack_a", "stack_b", "push_a", "push_b", "house_trap"].filter((k) => k !== last1);
+          chosen = ecoOpts[Math.floor(Math.random() * ecoOpts.length)];
+        } else {
+          const ecoOpts = ["eco_save", "house_exec", "fast_a", "b_split"].filter((k) => k !== last1);
+          chosen = ecoOpts[Math.floor(Math.random() * ecoOpts.length)];
+        }
+      } else if (oppSide === "CT") {
+        // Anti-strat whatever site/lane the user has been hitting repeatedly!
+        const antiChance = 0.42 + this.rankTier * 0.10;
+        if ((recentA || this.lastHitSite === "A") && Math.random() < antiChance) {
+          const counters = ["push_a", "stack_a", "house_trap"].filter((k) => k !== last1);
+          chosen = counters[Math.floor(Math.random() * counters.length)];
+        } else if ((recentB || this.lastHitSite === "B") && Math.random() < antiChance) {
+          const counters = ["push_b", "stack_b", "house_trap"].filter((k) => k !== last1);
+          chosen = counters[Math.floor(Math.random() * counters.length)];
+        } else if (recentMid && Math.random() < antiChance) {
+          const counters = ["agg_mid", "house_trap", "push_a"].filter((k) => k !== last1);
+          chosen = counters[Math.floor(Math.random() * counters.length)];
+        }
+      } else {
+        // Opponent T-side mixes up fakes, splits, interior executes, and anti-strats CT stacks
+        const antiChance = 0.35 + this.rankTier * 0.10;
+        if (recentA && Math.random() < antiChance) {
+          const counters = ["b_split", "fake_a_b", "house_exec"].filter((k) => k !== last1);
+          chosen = counters[Math.floor(Math.random() * counters.length)];
+        } else if (recentB && Math.random() < antiChance) {
+          const counters = ["fast_a", "fake_b_a", "mid_default"].filter((k) => k !== last1);
+          chosen = counters[Math.floor(Math.random() * counters.length)];
+        }
+      }
+
+      if (!chosen) {
+        chosen = candidates[Math.floor(Math.random() * candidates.length)].key;
+      }
+      this.oppHistory.push(chosen);
+      if (this.oppHistory.length > 4) this.oppHistory.shift();
+      return chosen;
     }
 
     _weaponAwareRoute(p, idx, side, baseRoute) {
@@ -2027,13 +2169,22 @@
       const nodes = this.mapDef.nodes;
       if (ld && ld.weapon === "awp" && !p.isMe) {
         const perches = this.mapDef.awpPerches[side] || [];
-        const perch = perches[idx % perches.length] || nodes.mid;
-        if (Math.random() < 0.72) return { route: [jitter(perch, 7)], awpStyle: "hold" };
-        const peekPt = side === "T" ? nodes.mid : nodes.aApproach;
-        return { route: [jitter(peekPt, 10), jitter(perch, 8)], awpStyle: "aggro_peek" };
+        // Rotate AWP perches each round so the enemy sniper isn't glued to the same angle!
+        const perch = perches.length
+          ? perches[(idx + this.round + Math.floor(Math.random() * perches.length)) % perches.length]
+          : nodes.mid;
+        const roll = Math.random();
+        if (roll < 0.56) return { route: [jitter(perch, 8)], awpStyle: "hold" };
+        if (roll < 0.82) {
+          const peekPool = side === "T" ? [nodes.mid, nodes.aApproach, nodes.bApproach] : [nodes.aApproach, nodes.mid, nodes.bApproach];
+          const peekPt = peekPool.filter(Boolean)[Math.floor(Math.random() * peekPool.filter(Boolean).length)] || nodes.mid;
+          return { route: [jitter(peekPt, 10), jitter(perch, 8)], awpStyle: "aggro_peek" };
+        }
+        return { route: baseRoute, awpStyle: "team_awp" };
       }
-      if (ld && (ld.weapon === "smg" || ld.weapon === "pistol") && !p.isMe && side === "T") {
-        return { route: resolveRouteKeys(this.mapDef, Math.random() < 0.5 ? "T_A" : "T_B", 14), awpStyle: null };
+      if (ld && (ld.weapon === "smg" || ld.weapon === "pistol") && !p.isMe && side === "T" && Math.random() < 0.45) {
+        const rushKeys = ["T_A", "T_B", "T_MID_B", "T_MID_A"];
+        return { route: resolveRouteKeys(this.mapDef, rushKeys[Math.floor(Math.random() * rushKeys.length)], 14), awpStyle: null };
       }
       return { route: baseRoute, awpStyle: null };
     }
@@ -2043,11 +2194,11 @@
       let base;
       if (this.controlMode === "captain") {
         const tac = this.getCurrentTactic();
-        base = myT ? routeForTeamAttacker(tac, idx, this.mapDef) : routeForTeamDefender(tac, idx, this.mapDef);
+        base = myT ? routeForTeamAttacker(tac, idx, this.mapDef, this.round) : routeForTeamDefender(tac, idx, this.mapDef, this.round);
       } else if (this.controlMode === "joined_team") {
         base = p.isMe
           ? routeForSinglePlayer(this.mySide, this.myLane, this.mapDef)
-          : myT ? routeForTeamAttacker(this.iglCalledTactic, idx, this.mapDef) : routeForTeamDefender(this.iglCalledTactic, idx, this.mapDef);
+          : myT ? routeForTeamAttacker(this.iglCalledTactic, idx, this.mapDef, this.round) : routeForTeamDefender(this.iglCalledTactic, idx, this.mapDef, this.round);
       } else {
         const lane = p.isMe ? this.myLane : !p.isPug ? this.myLane : (this.pugPlans[idx] || "MID");
         base = routeForSinglePlayer(this.mySide, lane, this.mapDef);
@@ -2158,26 +2309,33 @@
       const nodes = this.mapDef.nodes;
       const myT = this.mySide === "T";
       const oppTac = this._pickAdaptiveOppTactic();
+      const oppPool = myT ? TEAM_CT_TACTICS : TEAM_T_TACTICS;
+      const oppDef = oppPool.find((t) => t.key === oppTac);
 
       this.myTacBonus = 0;
       const activeTeamTac = this.controlMode === "captain" ? this.getCurrentTactic() : this.controlMode === "joined_team" ? this.iglCalledTactic : null;
       if (activeTeamTac) {
         const myDef = (myT ? TEAM_T_TACTICS : TEAM_CT_TACTICS).find((t) => t.key === activeTeamTac);
-        if (myDef?.beats.includes(oppTac)) { this.myTacBonus = 5; this.casterLine = `Great read! ${myDef.label} counters enemy setup!`; }
-        else if (myDef?.weakTo.includes(oppTac)) { this.myTacBonus = -4.5; this.casterLine = `Enemy anticipated ${myDef.label}!`; }
+        if (myDef?.beats.includes(oppTac)) { this.myTacBonus = 4; this.casterLine = `Great read! ${myDef.label} counters enemy ${oppDef?.label || oppTac}!`; }
+        else if (myDef?.weakTo.includes(oppTac)) { this.myTacBonus = -4; this.casterLine = `Enemy anticipated ${myDef.label} with ${oppDef?.label || oppTac}!`; }
         else { this.casterLine = `Round ${this.round} live — ${this.ctx.myTeamName} runs ${myDef?.label || activeTeamTac}.`; }
       } else {
         const myW = WEAPONS[this.loadouts["me"].weapon].name;
-        this.casterLine = `Round ${this.round} live — ${this.ctx.friendlyRoster[0].handle} (${myW}) works ${this.myLane}!`;
+        this.casterLine = `Round ${this.round} live — ${this.ctx.friendlyRoster[0].handle} (${myW}) works ${this.myLane} vs enemy ${oppDef?.label || "setup"}!`;
       }
+
+      // Shuffle opponent route slot indices each round so different enemy players take A/Mid/B/Flank!
+      const oppSlots = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5);
+      const roundSeed = this.round + Math.floor(Math.random() * 4);
 
       const fSpawn = myT ? nodes.tSpawn : nodes.ctSpawn;
       const eSpawn = myT ? nodes.ctSpawn : nodes.tSpawn;
       this.agents = [
         ...this.ctx.friendlyRoster.map((p, idx) => this._makeAgent(p, idx, "my", this.mySide, fSpawn, this._buildFriendlyRoute(p, idx))),
         ...this.ctx.enemyRoster.map((p, idx) => {
-          const base = myT ? routeForTeamDefender(oppTac, idx, this.mapDef) : routeForTeamAttacker(oppTac, idx, this.mapDef);
-          return this._makeAgent(p, idx, "opp", myT ? "CT" : "T", eSpawn, this._weaponAwareRoute(p, idx, myT ? "CT" : "T", base));
+          const slot = oppSlots[idx % oppSlots.length];
+          const base = myT ? routeForTeamDefender(oppTac, slot, this.mapDef, roundSeed) : routeForTeamAttacker(oppTac, slot, this.mapDef, roundSeed);
+          return this._makeAgent(p, idx, "opp", myT ? "CT" : "T", eSpawn, this._weaponAwareRoute(p, slot, myT ? "CT" : "T", base));
         }),
       ];
 
@@ -2193,20 +2351,23 @@
       this.tracers = []; this.sparks = []; this.popups = []; this.deaths = [];
       this.killfeed = [];
 
-      // Opening CS Utility Protocol (Smokes, Rush-Stopper Molotovs & Opening Pop-Flashes)
+      // Varied Opening CS Utility Protocol (Smokes, Rush-Stopper Molotovs & Opening Pop-Flashes)
       const tSmoker = attackers.find((a) => !a.isMe && a.inv.smoke > 0);
       if (tSmoker && Math.random() < 0.45 + this.aiProfile.utilIQ * 0.5) {
-        const smk = this.mySide === "T" && this.myLane === "B" ? this.mapDef.smokes.B : this.mySide === "T" && this.myLane === "A" ? this.mapDef.smokes.A : this.mapDef.smokes.MID;
+        const smkChoices = [this.mapDef.smokes.A, this.mapDef.smokes.MID, this.mapDef.smokes.B].filter(Boolean);
+        const smk = smkChoices[Math.floor(Math.random() * smkChoices.length)];
         if (smk) this.throwNade(tSmoker, "smoke", smk.x, smk.y, 1.0);
       }
       const ctMolly = defenders.find((a) => !a.isMe && a.inv.molly > 0);
       if (ctMolly && Math.random() < 0.4 + this.aiProfile.utilIQ * 0.5) {
-        const mSpot = Math.random() < 0.5 ? this.mapDef.nodes.bApproach : this.mapDef.nodes.aApproach;
+        const mChoices = [this.mapDef.nodes.bApproach, this.mapDef.nodes.aApproach, this.mapDef.nodes.mid].filter(Boolean);
+        const mSpot = mChoices[Math.floor(Math.random() * mChoices.length)];
         if (mSpot) this.throwNade(ctMolly, "molly", mSpot.x, mSpot.y, 1.35);
       }
       const ctHe = defenders.find((a) => !a.isMe && a.inv.he > 0);
       if (ctHe && Math.random() < 0.35 + this.aiProfile.utilIQ * 0.45) {
-        const hSpot = Math.random() < 0.5 ? this.mapDef.nodes.mid : this.mapDef.nodes.bApproach;
+        const hChoices = [this.mapDef.nodes.mid, this.mapDef.nodes.bApproach, this.mapDef.nodes.aApproach].filter(Boolean);
+        const hSpot = hChoices[Math.floor(Math.random() * hChoices.length)];
         if (hSpot) this.throwNade(ctHe, "he", hSpot.x, hSpot.y, 1.8);
       }
 
@@ -2424,17 +2585,19 @@
       const w = WEAPONS[shooter.weapon] || WEAPONS.pistol;
       const perks = this.ctx.perks || [];
       const bldgs = this.mapDef.buildings;
+      const mech = getAgentMechanics(shooter, this.aiProfile);
 
       const aimAngle = Math.atan2(target.y - shooter.y, target.x - shooter.x);
       const moveRatio = Math.min(1, shooter.vel / 95);
-      const sprayCtrl = shooter.isMe ? 0.72 + shooter.aim * 0.0025 : this.aiProfile.sprayControl;
-      const skillScale = Math.max(0.45, 1.32 - shooter.aim * 0.0082 - (shooter.isMe ? this.myTacBonus * 0.015 : 0));
+      const sprayCtrl = mech.sprayControl;
+      const skillScale = Math.max(0.54, 1.34 - (shooter.aim || 50) * 0.0078 - (shooter.isMe ? this.myTacBonus * 0.012 : 0));
       const blindBloom = shooter.blinded > 0 ? 0.36 : 0;
+      const closeAwpBloom = w.key === "awp" && dist < 95 ? 0.055 : 0;
 
       // Authentic CS bullet spray pattern: tight first bullet when stopped, rising vertical + horizontal S-weave on sustained spray!
-      const effectiveRecoil = shooter.recoil * (1 - sprayCtrl * 0.65);
+      const effectiveRecoil = shooter.recoil * (1 - sprayCtrl * 0.62);
       const sprayWeave = shooter.burstCount >= 3 ? Math.sin(shooter.burstCount * 0.95) * effectiveRecoil * 0.55 : 0;
-      const totalSpread = (w.baseSpread + w.moveSpread * moveRatio + effectiveRecoil) * skillScale + blindBloom;
+      const totalSpread = (w.baseSpread + w.moveSpread * moveRatio + effectiveRecoil) * skillScale + blindBloom + closeAwpBloom;
       const shotOffset = sprayWeave + (Math.random() * 2 - 1) * totalSpread;
       const fireAngle = aimAngle + shotOffset;
 
@@ -2443,7 +2606,7 @@
       shooter.burstCount += 1;
       shooter.recoil = Math.min(w.maxRecoil, shooter.recoil + w.recoilStep);
       shooter.ammo -= 1;
-      shooter.cd = w.fireCd * (shooter.isMe ? 0.96 : 0.92 + Math.random() * 0.16);
+      shooter.cd = w.fireCd * (0.93 + Math.random() * 0.14);
       if (w.key === "awp") shooter.scopeTimer = 0;
 
       if (shooter.ammo <= 0) {
@@ -2467,11 +2630,12 @@
 
       if (hit.hitAgent) {
         const victim = hit.hitAgent;
-        const perkHs = shooter.isMe && perks.includes("Crisp First Bullet") && shooter.burstCount <= 2 ? 0.08 : 0;
+        const perkHs = shooter.isMe && perks.includes("Crisp First Bullet") && shooter.burstCount <= 2 ? 0.04 : 0;
         const stopBonus = moveRatio < 0.2 ? 1.0 : 0.25;
-        const baseHs = (shooter.isMe ? 0.22 + shooter.aim * 0.0024 : this.aiProfile.hsBase + (shooter.aim - 45) * 0.002) * stopBonus;
-        const precisionBoost = Math.abs(shotOffset) < 0.032 ? 0.12 : 0;
-        const isHS = shooter.blinded <= 0 && Math.random() < Math.max(0.03, Math.min(0.58, baseHs + precisionBoost + perkHs));
+        const baseHs = mech.hsBase * stopBonus;
+        const precisionBoost = Math.abs(shotOffset) < 0.026 ? 0.08 : 0;
+        const maxHs = w.key === "awp" ? 0.14 : 0.48;
+        const isHS = shooter.blinded <= 0 && Math.random() < Math.max(0.03, Math.min(maxHs, baseHs + precisionBoost + perkHs));
 
         // Realistic distance damage falloff for SMG / Pistol
         let falloff = 1.0;
@@ -2537,7 +2701,9 @@
       this.agents.forEach((a) => { a.spotted = a.team === "my"; });
 
       // 3. Per-Agent CS Movement, Counter-Strafe Stop-to-Shoot, Utility AI & Ballistic Firing
-      this.agents.forEach((a) => {
+      this._tickParity = !this._tickParity;
+      const orderedAgents = this._tickParity ? this.agents : [...this.agents].reverse();
+      orderedAgents.forEach((a) => {
         if (!a.alive) return;
         const w = WEAPONS[a.weapon] || WEAPONS.pistol;
 
@@ -2705,14 +2871,14 @@
           return;
         }
 
-        // Tactical Cover-Seeking AI: Duck behind walls, crates, or doorways when reloading, flashed, low HP, AWP cycling, or outnumbered!
+        // Tactical Cover-Seeking AI: Duck behind walls, crates, or doorways when reloading, flashed, AWP bolt-cycling, critically low HP, or damaged & outnumbered!
         if (!a.isMe && !a.saving && target && !a.coverGoal) {
           const needCover =
             a.reloadTimer > 0.25 ||
             a.blinded > 0.35 ||
             (w.key === "awp" && a.cd > 0.45 && a.coverCd <= 0) ||
-            (a.hp < 54 && a.tookDmgAgo < 1.3 && a.coverCd <= 0) ||
-            (enemiesInLOS >= 2 && a.coverCd <= 0);
+            (a.hp < 36 && a.tookDmgAgo < 1.1 && a.coverCd <= 0) ||
+            (enemiesInLOS >= 2 && a.hp < 70 && a.coverCd <= 0);
           if (needCover) {
             const cov = findNearestCoverPoint(a, target, this.mapDef, this.smokes, this.molotovs);
             if (cov) {
@@ -2720,8 +2886,8 @@
               a.coverTimer = a.reloadTimer > 0 ? Math.max(0.95, a.reloadTimer + 0.15)
                 : a.blinded > 0.35 ? Math.max(0.85, a.blinded)
                 : w.key === "awp" ? 0.72
-                : 1.05;
-              a.coverCd = 2.6;
+                : 0.95;
+              a.coverCd = 2.8;
               a.inCover = false;
             }
           }
@@ -2760,21 +2926,22 @@
         // Saving players avoid long duels and keep sprinting unless cornered close (< 115px)!
         const shouldEngage = target && targetDist <= w.range && (!a.saving || targetDist < 115);
         if (shouldEngage) {
+          const mech = getAgentMechanics(a, this.aiProfile);
           const desiredAng = Math.atan2(target.y - a.y, target.x - a.x);
-          const turnRate = a.isMe ? 15 : 13 / this.aiProfile.reactMult;
-          a.angle = lerpAngle(a.angle, desiredAng, Math.min(1, dt * turnRate));
+          a.angle = lerpAngle(a.angle, desiredAng, Math.min(1, dt * mech.turnRate));
 
           // Reaction delay when first spotting a brand-new enemy
           if (a.lastTargetId !== target.id) {
             a.lastTargetId = target.id;
-            a.reactTimer = (a.isMe ? 0.10 : 0.14 * this.aiProfile.reactMult) * (0.75 + Math.random() * 0.5);
+            const perkReact = a.isMe && (this.ctx.perks || []).includes("Read the Rotate") ? 0.94 : 1.0;
+            a.reactTimer = mech.reactSec * perkReact * (0.78 + Math.random() * 0.44);
             a.burstCount = 0;
             a.burstLimit = w.burstLen[0] + Math.floor(Math.random() * (w.burstLen[1] - w.burstLen[0] + 1));
             a.stance = w.stopToShoot ? "brake" : "shoot";
           }
           a.reactTimer = Math.max(0, a.reactTimer - dt);
 
-          const csDiscipline = a.isMe ? 0.92 : this.aiProfile.counterStrafe;
+          const csDiscipline = mech.counterStrafe;
 
           if (w.stopToShoot) {
             // Rifles, Deagles & AWPs: Counter-strafe STOP to shoot -> burst -> brief sidestep/jiggle -> STOP again!

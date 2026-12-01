@@ -14,9 +14,9 @@
     aim_demon: {
       key: "aim_demon",
       name: "Aim Lab Demon",
-      tag: "+5 AIM",
+      tag: "+3 AIM",
       desc: "Crisp flicks and raw mechanical ceiling from day one.",
-      aim: 5,
+      aim: 3,
       sense: 0,
       teamwork: 0,
       morale: 0,
@@ -24,22 +24,22 @@
     tactical_mind: {
       key: "tactical_mind",
       name: "Demo Nerd",
-      tag: "+5 SENSE",
+      tag: "+3 SENSE",
       desc: "Studies pro demos obsessively. High game sense and mid-round reads.",
       aim: 0,
-      sense: 5,
+      sense: 3,
       teamwork: 0,
       morale: 0,
     },
     clutch_grinder: {
       key: "clutch_grinder",
       name: "Good Comms Grinder",
-      tag: "+5 TEAM · +10 MOR",
+      tag: "+3 TEAM · +8 MOR",
       desc: "Great teammate in voice comms. Builds chemistry fast with friends.",
       aim: 0,
       sense: 0,
-      teamwork: 5,
-      morale: 10,
+      teamwork: 3,
+      morale: 8,
     },
   };
 
@@ -74,9 +74,9 @@
   };
 
   const TRAINING_INTENSITIES = {
-    light: { key: "light", label: "LIGHT WARMUP", sta: 7, xpMult: 1.0, morale: 2, desc: "Low fatigue, steady XP" },
-    focused: { key: "focused", label: "FOCUSED GRIND", sta: 13, xpMult: 1.65, morale: 0, desc: "Balanced serious session" },
-    intense: { key: "intense", label: "INTENSE BOOTCAMP", sta: 21, xpMult: 2.35, morale: -4, desc: "Max XP, heavy fatigue" },
+    light:   { key: "light",   label: "LIGHT WARMUP",     sta: 10, xpMult: 0.85, morale: 1,  desc: "Low fatigue, steady fundamentals" },
+    focused: { key: "focused", label: "FOCUSED GRIND",    sta: 17, xpMult: 1.25, morale: -1, desc: "Serious structured drill session" },
+    intense: { key: "intense", label: "INTENSE BOOTCAMP", sta: 26, xpMult: 1.65, morale: -6, desc: "Heavy strain, max session XP" },
   };
 
   const TACTICS = {
@@ -153,6 +153,25 @@
 
   function calcOvr(aim, sense, teamwork) {
     return Math.round(aim * 0.42 + sense * 0.33 + teamwork * 0.25);
+  }
+
+  // Progressive XP curve: early local gains take ~4-6 drills, high-tier 70-90 stats require serious long-term grinding!
+  function xpNeededForStat(statVal) {
+    const v = Math.max(40, Math.round(statVal || 45));
+    if (v < 52) return 110 + (v - 40) * 8;
+    if (v < 65) return 206 + (v - 52) * 14;
+    if (v < 78) return 388 + (v - 65) * 22;
+    return 674 + (v - 78) * 34;
+  }
+
+  // Solo practice soft-cap: you must play real matches & climb ranks to push stats past your competition ceiling!
+  function getPracticeCap(c) {
+    if (!c || !c.player) return 56;
+    const p = c.player;
+    const matchBonus = Math.floor((p.matches_played || 0) * 1.3);
+    const rankBonus = Math.floor(Math.max(0, (p.mmr || 1100) - 1100) / 42);
+    const teamBonus = c.stage === "team" ? 4 : 0;
+    return clamp(55 + matchBonus + rankBonus + teamBonus, 55, 92);
   }
 
   function mmrToRank(mmr) {
@@ -378,12 +397,12 @@
     const cleanRole = FPS_ROLES.includes(role) ? role : "Entry";
     const tr = PLAYER_TRAITS[traitKey] || PLAYER_TRAITS.aim_demon;
 
-    let aim = 47 + tr.aim;
-    let sense = 46 + tr.sense;
-    let teamwork = 46 + tr.teamwork;
-    if (cleanRole === "AWPer") aim += 3;
-    else if (cleanRole === "IGL") sense += 3;
-    else if (cleanRole === "Support") teamwork += 3;
+    let aim = 46 + tr.aim;
+    let sense = 45 + tr.sense;
+    let teamwork = 45 + tr.teamwork;
+    if (cleanRole === "AWPer") aim += 2;
+    else if (cleanRole === "IGL") sense += 2;
+    else if (cleanRole === "Support") teamwork += 2;
     else if (cleanRole === "Entry") aim += 2;
     else if (cleanRole === "Lurker") sense += 2;
 
@@ -499,34 +518,46 @@
 
     const tr = c.training;
     const prevMastery = tr.mastery[drill.stat] || 0;
-    const stageIdx = Math.min(drill.stages.length - 1, Math.floor(prevMastery / 2));
+    const stageIdx = Math.min(drill.stages.length - 1, Math.floor(prevMastery / 3));
     const stageName = drill.stages[stageIdx];
 
-    // Maintain training streak
+    // Maintain training streak & track consecutive non-match practice burnout
     tr.streak = tr.last_day === 0 || c.day - tr.last_day <= 2 ? tr.streak + 1 : 1;
     tr.last_day = c.day;
     tr.total_sessions += 1;
+    tr.consecutive_drills = (tr.consecutive_drills || 0) + 1;
     tr.mastery[drill.stat] = prevMastery + 1;
 
-    const streakMult = tr.streak >= 7 ? 1.3 : tr.streak >= 3 ? 1.15 : 1.0;
-    const fatiguePenalty = p.stamina < 40 ? 0.72 : 1.0;
-    const scorePct = clamp(Math.round(62 + (p[drill.stat] - 40) * 0.45 + randInt(-6, 12)), 48, 99);
-    const xpEarned = Math.round((26 + Math.floor(scorePct / 6)) * inten.xpMult * streakMult * fatiguePenalty);
+    const streakMult = tr.streak >= 7 ? 1.15 : tr.streak >= 3 ? 1.08 : 1.0;
+    const fatiguePenalty = p.stamina < 45 ? 0.70 : 1.0;
+    const overtrained = tr.consecutive_drills >= 4;
+    const burnoutMult = overtrained ? 0.62 : 1.0;
+
+    // Match-gated practice plateau: can't become a 90 OVR pro solely clicking Aim Lab without real matches!
+    const practiceCap = getPracticeCap(c);
+    const hitPlateau = p[drill.stat] >= practiceCap;
+    const plateauMult = hitPlateau ? 0.35 : 1.0;
+
+    const scorePct = clamp(Math.round(58 + (p[drill.stat] - 40) * 0.42 + randInt(-7, 10)), 45, 98);
+    const baseXp = 15 + Math.floor(scorePct / 9);
+    const xpEarned = Math.max(5, Math.round(baseXp * inten.xpMult * streakMult * fatiguePenalty * burnoutMult * plateauMult));
 
     p.stamina = clamp(p.stamina - inten.sta, 0, 100);
-    p.morale = clamp(p.morale + inten.morale + (scorePct >= 82 ? 3 : 0), 10, 100);
+    p.morale = clamp(p.morale + inten.morale + (overtrained ? -4 : 0) + (scorePct >= 85 ? 2 : 0), 10, 100);
     p.xp[drill.stat] = (p.xp[drill.stat] || 0) + xpEarned;
 
     let leveledUp = 0;
-    while (p.xp[drill.stat] >= 100 && p[drill.stat] < p.potential) {
-      p.xp[drill.stat] -= 100;
+    while (p[drill.stat] < p.potential) {
+      const need = xpNeededForStat(p[drill.stat]);
+      if (p.xp[drill.stat] < need) break;
+      p.xp[drill.stat] -= need;
       p[drill.stat] = clamp(p[drill.stat] + 1, 1, p.potential);
       leveledUp += 1;
     }
 
-    // Check perk unlock at 5 mastery sessions!
+    // Check perk unlock at 6 mastery sessions!
     let unlockedPerk = null;
-    if (tr.mastery[drill.stat] >= 5 && !tr.perks.includes(drill.perkName)) {
+    if (tr.mastery[drill.stat] >= 6 && !tr.perks.includes(drill.perkName)) {
       tr.perks.push(drill.perkName);
       unlockedPerk = drill.perkName;
     }
@@ -534,11 +565,17 @@
     // Small stack bond if doing retake/comms with friends
     if (drillKey === "retake_comms") {
       getActiveTeammates(c).forEach((m) => {
-        m.bond = clamp((m.bond || 40) + 3, 0, 100);
+        m.bond = clamp((m.bond || 40) + 2, 0, 100);
       });
     }
 
     const statLabel = drill.stat.toUpperCase();
+    const xpNeedNext = xpNeededForStat(p[drill.stat]);
+    const note = hitPlateau
+      ? `Practice plateau (${practiceCap} cap) — play matches to raise ceiling!`
+      : overtrained
+        ? `Overtraining fatigue (0.62x XP) — play a match or Rest to reset!`
+        : "";
     const report = {
       drillName: drill.name,
       stageName,
@@ -547,16 +584,19 @@
       statLabel,
       xpEarned,
       xpCurrent: p.xp[drill.stat],
+      xpNeeded: xpNeedNext,
       leveledUp,
       newStatVal: p[drill.stat],
       streak: tr.streak,
       unlockedPerk,
+      note,
     };
     tr.last_report = report;
 
-    const lvlTxt = leveledUp > 0 ? ` LEVEL UP! ${statLabel} → ${p[drill.stat]}!` : ` (${p.xp[drill.stat]}/100 XP)`;
+    const lvlTxt = leveledUp > 0 ? ` LEVEL UP! ${statLabel} → ${p[drill.stat]}!` : ` (${p.xp[drill.stat]}/${xpNeedNext} XP)`;
     const perkTxt = unlockedPerk ? ` UNLOCKED PERK: ${unlockedPerk}!` : "";
-    const msg = `${stageName} (${scorePct}%): +${xpEarned} ${statLabel} XP.${lvlTxt}${perkTxt}`;
+    const warnTxt = note ? ` [${note}]` : "";
+    const msg = `${stageName} (${scorePct}%): +${xpEarned} ${statLabel} XP.${lvlTxt}${perkTxt}${warnTxt}`;
     c.journal.push(`Day ${c.day}: Training [${inten.label}] — ${msg}`);
     advanceDay(c);
     save(c);
@@ -567,11 +607,12 @@
     const p = c.player;
     let msg = "";
     if (kind === "rest") {
-      p.stamina = clamp(p.stamina + 40, 0, 100);
-      p.morale = clamp(p.morale + 14, 0, 100);
-      c.friends.forEach((f) => { f.stamina = clamp(f.stamina + 28, 0, 100); });
-      if (c.team && c.team.teammates) c.team.teammates.forEach((m) => { m.stamina = clamp(m.stamina + 28, 0, 100); });
-      msg = "Rest & mental reset: +40 Stamina, +14 Morale.";
+      p.stamina = clamp(p.stamina + 30, 0, 100);
+      p.morale = clamp(p.morale + 12, 0, 100);
+      if (c.training) c.training.consecutive_drills = 0;
+      c.friends.forEach((f) => { f.stamina = clamp(f.stamina + 24, 0, 100); });
+      if (c.team && c.team.teammates) c.team.teammates.forEach((m) => { m.stamina = clamp(m.stamina + 24, 0, 100); });
+      msg = "Rest & mental reset: +30 Stamina, +12 Morale (training fatigue cleared).";
     } else if (kind === "side_hustle") {
       if (p.stamina < 12) return { ok: false, message: "Too exhausted for a shift/stream! Rest first." };
       const earned = randInt(130, 210) + Math.min(120, c.fans);
@@ -583,19 +624,22 @@
       msg = `Part-time shift & late-night stream: +$${earned}, +${fanGain} local fans.`;
     } else if (kind === "team_scrim") {
       if (c.stage !== "team" || !c.team) return { ok: false, message: "Join or start a local team first to scrim!" };
-      if (p.stamina < 14) return { ok: false, message: "Squad is fatigued! Rest first." };
-      p.stamina = clamp(p.stamina - 14, 0, 100);
-      p.xp.teamwork = (p.xp.teamwork || 0) + 45;
-      p.xp.sense = (p.xp.sense || 0) + 30;
-      if (p.xp.teamwork >= 100 && p.teamwork < p.potential) { p.xp.teamwork -= 100; p.teamwork += 1; }
-      if (p.xp.sense >= 100 && p.sense < p.potential) { p.xp.sense -= 100; p.sense += 1; }
+      if (p.stamina < 16) return { ok: false, message: "Squad is fatigued! Rest first." };
+      p.stamina = clamp(p.stamina - 16, 0, 100);
+      if (c.training) c.training.consecutive_drills = 0;
+      p.xp.teamwork = (p.xp.teamwork || 0) + 34;
+      p.xp.sense = (p.xp.sense || 0) + 24;
+      ["teamwork", "sense"].forEach((k) => {
+        const need = xpNeededForStat(p[k]);
+        if (p.xp[k] >= need && p[k] < p.potential) { p.xp[k] -= need; p[k] += 1; }
+      });
       getActiveTeammates(c).forEach((m) => {
         m.stamina = clamp(m.stamina - 14, 0, 100);
-        m.bond = clamp((m.bond || 40) + 5, 0, 100);
-        if (m.overall < m.potential && Math.random() < 0.5) m.teamwork = clamp(m.teamwork + 1, 1, m.potential);
+        m.bond = clamp((m.bond || 40) + 4, 0, 100);
+        if (m.overall < m.potential && Math.random() < 0.35) m.teamwork = clamp(m.teamwork + 1, 1, m.potential);
       });
-      c.team.chemistry = clamp(c.team.chemistry + 6, 0, 100);
-      msg = `5v5 Local Scrim complete: +45 TEAM XP, +30 SENSE XP, +6% Team Chemistry.`;
+      c.team.chemistry = clamp(c.team.chemistry + 5, 0, 100);
+      msg = `5v5 Local Scrim complete: +34 TEAM XP, +24 SENSE XP, +5% Team Chemistry.`;
     } else {
       return { ok: false, message: "Unknown activity." };
     }
@@ -621,9 +665,12 @@
     let myTeamTag = kind === "map_test" ? "TEST" : "PUG";
     let oppTeamName = kind === "map_test" ? "Bot Sparring Five" : "Local PUG Five";
     let oppTeamTag = kind === "map_test" ? "BOT" : "PUG";
-    // Rank-accurate lobby OVR: Silver II = ~47, Gold = ~54, Plat = ~61, Diamond = ~68, Master = ~76
-    const rankBaseOvr = clamp(Math.round(35 + (p.mmr - 850) / 24), 38, 86);
-    let oppOvr = clamp(rankBaseOvr + randInt(-2, 2), 38, 86);
+    // Rank-accurate lobby OVR with anti-smurf scaling so an over-trained player still gets a real fight!
+    const rankBaseOvr = clamp(Math.round(35 + (p.mmr - 850) / 24), 40, 86);
+    const skillBlendedOvr = p.overall > rankBaseOvr + 3
+      ? Math.round(rankBaseOvr * 0.45 + p.overall * 0.55)
+      : rankBaseOvr;
+    let oppOvr = clamp(skillBlendedOvr + randInt(-2, 3), 40, 88);
     let rankLabel = kind === "map_test" ? "MAP PLAYTEST" : p.rank_name;
     let controlMode = kind === "map_test" ? "captain" : "solo"; // "solo" | "joined_team" | "captain"
     let iglHandle = null;
@@ -812,19 +859,22 @@
     p.total_deaths += res.myDeaths;
     p.stamina = clamp(p.stamina - 16, 0, 100);
     p.morale = clamp(p.morale + (won ? 6 : -4), 10, 100);
+    if (c.training) c.training.consecutive_drills = 0; // Real matches clear practice burnout!
 
-    // Match XP awards (ties cleanly into real Training XP system!)
-    const aimXp = Math.round(14 + res.myKills * 0.8);
-    const senseXp = Math.round(12 + (won ? 10 : 4));
-    const teamXp = Math.round(10 + res.myAssists * 2 + (ctx.kind !== "solo" ? 10 : 0));
+    // Match XP awards (real matches give meaningful XP that breaks practice plateaus!)
+    const aimXp = Math.round(16 + res.myKills * 0.9);
+    const senseXp = Math.round(15 + (won ? 12 : 6));
+    const teamXp = Math.round(12 + res.myAssists * 2.2 + (ctx.kind !== "solo" ? 12 : 0));
     p.xp.aim = (p.xp.aim || 0) + aimXp;
     p.xp.sense = (p.xp.sense || 0) + senseXp;
     p.xp.teamwork = (p.xp.teamwork || 0) + teamXp;
 
     const lvlGains = [];
     ["aim", "sense", "teamwork"].forEach((k) => {
-      while (p.xp[k] >= 100 && p[k] < p.potential) {
-        p.xp[k] -= 100;
+      while (p[k] < p.potential) {
+        const need = xpNeededForStat(p[k]);
+        if (p.xp[k] < need) break;
+        p.xp[k] -= need;
         p[k] = clamp(p[k] + 1, 1, p.potential);
         lvlGains.push(`+1 ${k.toUpperCase()}`);
       }
@@ -833,7 +883,8 @@
     let mmrDelta = 0;
     const oldRank = p.rank_name;
     if (ctx.kind === "solo" || ctx.kind === "stack") {
-      mmrDelta = (won ? randInt(22, 34) : -randInt(14, 24)) + (res.myRating >= 1.2 ? 4 : 0);
+      const perfBonus = won && res.myRating >= 1.35 ? 16 : res.myRating >= 1.15 ? 6 : 0;
+      mmrDelta = (won ? randInt(24, 36) : -randInt(14, 24)) + perfBonus;
       p.mmr = Math.max(800, p.mmr + mmrDelta);
     }
 
@@ -1280,6 +1331,8 @@
     createCareer,
     getActiveTeammates,
     getStandings,
+    xpNeededForStat,
+    getPracticeCap,
     runTrainingDrill,
     runDailyActivity,
     buildMatchContext,
