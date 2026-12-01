@@ -8,6 +8,7 @@ let APP = {
   activeTab: "home",
   teamsSubTab: "join", // "join" | "stack" | "house"
   eventsSubTab: "live",
+  worldSubTab: "social", // "social" | "leaderboards" | "brackets" | "hof"
   selectedRole: "Entry",
   selectedTrait: "aim_demon",
   selectedIntensity: "focused",
@@ -63,10 +64,12 @@ function toggleDropdown(menuId, btnEl) {
   }
 }
 
-function openDrawer(title, html) {
+function openDrawer(title, html, wide = false) {
   closeAllMenus();
   $("drawer-title").textContent = title;
   $("drawer-body").innerHTML = html;
+  const card = $("drawer-modal").querySelector(".modal-card");
+  if (card) card.classList.toggle("modal-card-wide", Boolean(wide));
   $("drawer-modal").classList.remove("hidden");
 }
 
@@ -131,9 +134,12 @@ function renderMapVeto() {
   const vs = APP.vetoState;
   if (!vs) return;
   const remaining = vs.maps.filter((m) => !m.bannedBy);
+  const myMaps = APP.career?.player?.skills?.maps || {};
   $("veto-body").innerHTML = `
     <div class="veto-grid">
-      ${vs.maps.map((m) => `
+      ${vs.maps.map((m) => {
+        const prof = typeof myMaps[m.layout] === "number" ? myMaps[m.layout] : null;
+        return `
         <div class="veto-card ${m.bannedBy ? "banned" : ""}">
           <div>
             <span class="sticker ${m.bannedBy ? "sticker-ink" : "sticker-cobalt"}" style="font-size:0.62rem">
@@ -142,7 +148,9 @@ function renderMapVeto() {
             <div style="font-family:var(--font-display);font-style:italic;font-weight:700;font-size:1.1rem;text-transform:uppercase;margin-top:6px">
               ${escapeHtml(m.name)}
             </div>
-            <div class="mono small muted">${escapeHtml(m.layout)}</div>
+            <div class="mono small ${prof && prof >= 68 ? "text-cobalt" : "muted"}">
+              ${prof !== null ? `YOUR MAP IQ: <strong>${prof}%</strong>` : escapeHtml(m.layout)}
+            </div>
           </div>
           ${!m.bannedBy ? `
             <div style="display:flex;gap:6px;margin-top:6px">
@@ -150,8 +158,8 @@ function renderMapVeto() {
               <button class="btn btn-sm btn-acid" style="flex:1" onclick="vetoPickMap('${escapeHtml(m.layout)}')">PLAY &#9658;</button>
             </div>
           ` : ""}
-        </div>
-      `).join("")}
+        </div>`;
+      }).join("")}
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
       <span class="mono small muted">${remaining.length} MAP${remaining.length === 1 ? "" : "S"} REMAINING</span>
@@ -892,6 +900,16 @@ function runAction(action, params = {}) {
   else if (action === "buy_gear") res = CareerEngine.buyGearUpgrade(c, params.slot, params.tier);
   else if (action === "pay_debt") res = CareerEngine.payDebt(c);
   else if (action === "accept_offer") res = CareerEngine.acceptOrgOffer(c, params.offer_id);
+  else if (action === "promote_reserve") res = CareerEngine.promoteFromReserve(c);
+  else if (action === "recruit_reserve") res = CareerEngine.recruitReservePlayer(c, params.player_id);
+  else if (action === "swap_reserve") res = CareerEngine.swapReserveStarter(c, params.reserve_id);
+  else if (action === "remove_reserve") res = CareerEngine.removeReservePlayer(c, params.reserve_id);
+  else if (action === "train_skill") res = CareerEngine.trainSpecificSkill(c, params.category, params.key);
+  else if (action === "like_post") res = CareerEngine.toggleLikePost(c, params.post_id);
+  else if (action === "reply_post") res = CareerEngine.replyToPost(c, params.post_id, params.text);
+  else if (action === "create_post") res = CareerEngine.createPlayerPost(c, params.text);
+  else if (action === "advance_brackets") res = CareerEngine.advanceCircuitBrackets(c);
+  else if (action === "induct_hof") res = CareerEngine.inductIntoHof(c);
   else if (action === "scout_lfg") res = CareerEngine.scoutLfg(c);
   else if (action === "add_friend") res = CareerEngine.addFriend(c, params.player_id);
   else if (action === "toggle_stack") res = CareerEngine.toggleStack(c, params.friend_id);
@@ -908,6 +926,142 @@ function runAction(action, params = {}) {
   render();
   if (res.live_event) startLiveBroadcast(res.live_event);
   return res;
+}
+
+/* ---------- Full Player Skillset & Org Main/Reserve Roster Inspectors ---------- */
+
+function findPlayerAnywhere(playerId) {
+  const c = APP.career;
+  if (!c) return null;
+  if (playerId === "me" || playerId === c.player.id) return { player: c.player, isMe: true, teamLabel: c.team ? `${c.team.name} [${c.team.tag}]` : "Free Agent" };
+  const hof = (window.WorldScene?.HALL_OF_FAME || []).find((h) => h.id === playerId);
+  if (hof) return { player: hof, isHof: true, teamLabel: `HALL OF FAME · ${hof.teams}` };
+  const fromList = [
+    ...(c.friends || []),
+    ...(c.recent_players || []),
+    ...((c.team && c.team.teammates) || []),
+    ...((c.team && c.team.reserve_roster) || []),
+    ...((c.team && c.team.org_main_roster) || []),
+  ].find((x) => x.id === playerId);
+  if (fromList) return { player: fromList, teamLabel: c.team ? `${c.team.name}` : "Local Scene" };
+  for (const org of (c.world_orgs || [])) {
+    const m = (org.main_roster || []).find((x) => x.id === playerId);
+    if (m) return { player: m, teamLabel: `${org.name} [${org.tag}] · MAIN ROSTER` };
+    const r = (org.reserve_roster || []).find((x) => x.id === playerId);
+    if (r) return { player: r, teamLabel: `${org.reserve_name || org.name} [${org.reserve_tag || org.tag}] · RESERVE SQUAD` };
+  }
+  for (const lt of (c.local_teams || [])) {
+    const lm = (lt.roster || []).find((x) => x.id === playerId);
+    if (lm) return { player: lm, teamLabel: `${lt.name} [${lt.tag}]` };
+  }
+  return null;
+}
+
+function renderSkillRowsHtml(entries, vals) {
+  return entries.map((e) => {
+    const v = Math.round(vals[e.key] || 50);
+    const cls = v >= 80 ? "elite" : v >= 66 ? "high" : "";
+    return `
+      <div class="skill-row">
+        <span>${escapeHtml(e.label)}</span>
+        <div class="skill-track"><div class="skill-fill ${cls}" style="width:${Math.min(100, v)}%"></div></div>
+        <span style="text-align:right">${v}</span>
+      </div>`;
+  }).join("");
+}
+
+function openPlayerProfile(playerId) {
+  const found = findPlayerAnywhere(playerId);
+  if (!found || !window.WorldScene) return;
+  const { player: pl, isMe, isHof, teamLabel } = found;
+  const sk = WorldScene.ensurePlayerSkills(pl);
+  const st = isMe
+    ? {
+        rating: pl.matches_played > 0 ? Number((0.75 + pl.kd_ratio * 0.34 + (pl.matches_won / Math.max(1, pl.matches_played)) * 0.12).toFixed(2)) : 1.00,
+        kd: pl.kd_ratio.toFixed(2),
+        adr: pl.matches_played > 0 ? (55 + pl.kd_ratio * 22).toFixed(1) : "70.0",
+        maps: pl.matches_played,
+      }
+    : isHof
+      ? { rating: pl.career_rating, kd: pl.career_kd, adr: pl.career_adr, maps: `${pl.majors} MAJORS · ${pl.lan_trophies} LANS` }
+      : (pl.season_stats || WorldScene.buildSeasonStatsForPlayer(pl, 2));
+
+  const html = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;padding:12px;background:var(--ink);color:var(--chalk);border:2px solid var(--ink)">
+      <div>
+        <div class="mono small text-acid">${escapeHtml(teamLabel)}${isHof ? ` · ERA ${escapeHtml(pl.era)}` : ""}</div>
+        <div style="font-family:var(--font-display);font-style:italic;font-weight:700;font-size:1.5rem;text-transform:uppercase">${escapeHtml(pl.handle)} <span class="sticker sticker-cobalt" style="vertical-align:middle">${escapeHtml(pl.role)}</span></div>
+        ${pl.bio ? `<p class="small muted-dark" style="margin-top:4px">${escapeHtml(pl.bio)}</p>` : ""}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+          ${(sk.styles || []).map((s) => `<span class="sticker sticker-acid" style="font-size:0.64rem">&#9733; ${escapeHtml(s)}</span>`).join("")}
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div class="mono small muted-dark">${isHof ? "PEAK OVR" : "OVERALL"}</div>
+        <div style="font-family:var(--font-jersey);font-size:3rem;line-height:0.9;color:var(--acid)">${isHof ? pl.peak_ovr : pl.overall}</div>
+      </div>
+    </div>
+
+    <div class="solo-mini-kpis" style="grid-template-columns:repeat(4,1fr);margin-bottom:12px">
+      <div class="solo-kpi-box"><span>RATING 2.0</span><strong>${st.rating}</strong></div>
+      <div class="solo-kpi-box"><span>K/D RATIO</span><strong>${st.kd}</strong></div>
+      <div class="solo-kpi-box"><span>AVG ADR</span><strong>${st.adr}</strong></div>
+      <div class="solo-kpi-box"><span>${isHof ? "TROPHIES" : "MAPS"}</span><strong>${st.maps}</strong></div>
+    </div>
+
+    <div class="skillset-grid">
+      <div class="skillset-box">
+        <div class="skillset-box-title">WEAPON MASTERY</div>
+        ${renderSkillRowsHtml(WorldScene.WEAPON_KEYS, sk.weapons)}
+      </div>
+      <div class="skillset-box">
+        <div class="skillset-box-title">MAP PROFICIENCY</div>
+        ${renderSkillRowsHtml(WorldScene.MAP_KEYS, sk.maps)}
+      </div>
+      <div class="skillset-box">
+        <div class="skillset-box-title">TACTICAL &amp; GAME IQ</div>
+        ${renderSkillRowsHtml(WorldScene.TACTIC_IQ_KEYS, sk.tactics)}
+      </div>
+    </div>
+  `;
+  openDrawer(`PLAYER SKILLSET // ${pl.handle.toUpperCase()}`, html, true);
+}
+
+function openOrgRosterDrawer(orgId) {
+  const c = APP.career;
+  const org = (c.world_orgs || []).find((o) => o.id === orgId);
+  if (!org) return;
+  const renderList = (arr) => arr.map((m) => `
+    <div class="tactic-card clickable-row" style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px" onclick="openPlayerProfile('${m.id}')">
+      <div>
+        <strong>${escapeHtml(m.handle)}</strong>
+        <span class="sticker sticker-cobalt" style="font-size:0.62rem;margin-left:4px">${escapeHtml(m.role)}</span>
+        <span class="mono small muted" style="margin-left:6px">AGE ${m.age} · RTG ${m.season_stats?.rating || "1.05"}</span>
+      </div>
+      <span class="sticker sticker-acid">OVR ${m.overall}</span>
+    </div>
+  `).join("");
+
+  const html = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+      <div>
+        <div class="mono small text-cobalt">${escapeHtml(org.handle)} · ${org.followers.toLocaleString()} FOLLOWERS · TIER ${org.tier}</div>
+        <div class="mono small muted">RECORD: ${org.wins}W-${org.losses}L · ${org.points} WORLD PTS · ${org.trophies} TROPHIES</div>
+      </div>
+      <span class="sticker sticker-ink">CLICK ANY PLAYER FOR FULL SKILLSET</span>
+    </div>
+    <div class="grid-2" style="margin-bottom:0">
+      <div>
+        <div class="section-label">MAIN ROSTER (${org.main_ovr} OVR)</div>
+        ${renderList(org.main_roster || [])}
+      </div>
+      <div>
+        <div class="section-label">${org.has_reserve ? `${escapeHtml(org.reserve_name)} [${escapeHtml(org.reserve_tag)}] (${org.reserve_ovr} OVR)` : "NO ACADEMY / RESERVE TEAM"}</div>
+        ${org.has_reserve && org.reserve_roster?.length ? renderList(org.reserve_roster) : `<p class="muted small mono">This regional org runs a single 5-man roster without an academy reserve squad.</p>`}
+      </div>
+    </div>
+  `;
+  openDrawer(`${org.name.toUpperCase()} [${org.tag}] // ORG ROSTERS`, html, true);
 }
 
 /* ---------- Creation Modal ---------- */
@@ -953,9 +1107,10 @@ function openStartModal(allowCancel = false, forceForm = false) {
 function renderJerseyCard(member, { isMe = false, showActions = false, isCaptain = false } = {}) {
   const stamColor = member.stamina < 40 ? "#CC4B49" : member.stamina < 70 ? "#C98A2E" : "#1C1D22";
   const morColor = member.morale < 45 ? "#CC4B49" : "#365BB5";
-  const topRight = isMe ? `YOU · AGE ${member.age}` : member.in_stack ? `BOND ${member.bond || 45}` : `BENCH`;
+  const topRight = isMe ? `YOU · AGE ${member.age}` : member.in_stack ? `BOND ${member.bond || 45}` : `RESERVE`;
+  const pid = isMe ? "me" : member.id;
   return `
-    <div class="jersey-card ${isMe ? "star-card" : ""} ${!isMe && !member.in_stack ? "bench-card" : ""}">
+    <div class="jersey-card clickable ${isMe ? "star-card" : ""} ${!isMe && !member.in_stack ? "bench-card" : ""}" onclick="if(!event.target.closest('button')) openPlayerProfile('${pid}')" title="Click to inspect full skillset (Weapons, Maps, Tactical IQ)">
       <div>
         <div class="jersey-top">
           <span class="jersey-ovr-label">OVR</span>
@@ -1267,6 +1422,11 @@ function renderHome() {
                 <div class="solo-kpi-box"><span>K/D</span><strong>${p.kd_ratio.toFixed(2)}</strong></div>
                 <div class="solo-kpi-box"><span>PRACTICE CAP</span><strong>${CareerEngine.getPracticeCap(c)} OVR</strong></div>
               </div>
+              ${window.WorldScene ? `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 10px;background:var(--chalk-dim);border:1.5px solid var(--ink)">
+                  <span class="mono small">BEST GUN: <strong>${escapeHtml(WorldScene.getBestWeaponLabel(p).label)} (${WorldScene.getBestWeaponLabel(p).value})</strong> · BEST MAP: <strong>${escapeHtml(WorldScene.getBestMapLabel(p).label)} (${WorldScene.getBestMapLabel(p).value}%)</strong></span>
+                  <button class="btn btn-sm btn-ink" onclick="openPlayerProfile('me')">FULL SKILLSET &#9658;</button>
+                </div>` : ""}
             </div>
           </div>
         </div>
@@ -1514,6 +1674,40 @@ function renderTraining() {
       </div>
     </div>
 
+    ${window.WorldScene ? (() => {
+      const sk = WorldScene.ensurePlayerSkills(p);
+      const renderTrainList = (cat, entries, vals) => entries.map((e) => `
+        <div class="skill-train-row">
+          <span>${escapeHtml(e.label)} <strong>(${Math.round(vals[e.key] || 50)})</strong></span>
+          <button class="btn btn-sm btn-acid" style="padding:2px 8px" onclick="runAction('train_skill',{category:'${cat}',key:'${e.key}'})">+TRAIN 1H</button>
+        </div>
+      `).join("");
+      return `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">SPECIALIST SKILLSET LAB (WEAPONS · MAPS · TACTICAL IQ)</div>
+            <div class="card-sub">1H focused drills (-10 STA) — directly boosts your weapon accuracy, Map Veto proficiency, and 1vX Clutch / Entry / Macro IQ in live matches!</div>
+          </div>
+          <button class="btn btn-sm btn-ink" onclick="openPlayerProfile('me')">VIEW FULL PROFILE &#9658;</button>
+        </div>
+        <div class="skillset-grid" style="margin-top:0">
+          <div class="skillset-box">
+            <div class="skillset-box-title">WEAPON MASTERY</div>
+            ${renderTrainList("weapons", WorldScene.WEAPON_KEYS, sk.weapons)}
+          </div>
+          <div class="skillset-box">
+            <div class="skillset-box-title">MAP PROFICIENCY</div>
+            ${renderTrainList("maps", WorldScene.MAP_KEYS, sk.maps)}
+          </div>
+          <div class="skillset-box">
+            <div class="skillset-box-title">TACTICAL &amp; GAME IQ</div>
+            ${renderTrainList("tactics", WorldScene.TACTIC_IQ_KEYS, sk.tactics)}
+          </div>
+        </div>
+      </div>`;
+    })() : ""}
+
     <div class="card">
       <div class="card-head">
         <div>
@@ -1567,19 +1761,23 @@ function renderProOffersHtml(c) {
       <div class="card-head">
         <div>
           <div class="card-title">PRO &amp; REGIONAL ORG CONTRACT OFFERS (${offers.length})</div>
-          <div class="card-sub">Scouts noticed your stats &amp; results! Sign a contract for weekly salary &amp; org-sponsored Team House!</div>
+          <div class="card-sub">Scouts noticed your competitive results! Sign with a Main Roster or start on an Org's Reserve/Academy team and earn a Call-Up!</div>
         </div>
         <span class="sticker sticker-acid">TIER ${c.career_tier || 1} PROSPECT</span>
       </div>
       <div class="grid-2">
         ${offers.map((o) => {
           const houseObj = APP.meta.housing[o.house];
+          const isRes = o.squad_slot === "reserve";
           return `
             <div class="tactic-card" style="cursor:default;display:flex;flex-direction:column;justify-content:space-between">
               <div>
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
                   <strong style="font-family:var(--font-display);font-style:italic;font-size:1.12rem;text-transform:uppercase">${escapeHtml(o.name)} [${escapeHtml(o.tag)}]</strong>
-                  <span class="sticker sticker-cobalt">TIER ${o.tier} · OVR ${o.ovr}</span>
+                  <div style="display:flex;gap:5px">
+                    <span class="sticker ${isRes ? "sticker-ink" : "sticker-acid"}">${isRes ? "ACADEMY / RESERVE" : "MAIN ROSTER"}</span>
+                    <span class="sticker sticker-cobalt">T${o.tier} · OVR ${o.ovr}</span>
+                  </div>
                 </div>
                 <p class="small muted">${escapeHtml(o.pitch || "Pro organization contract offer with salaried spot.")}</p>
                 <div class="mono small" style="margin:8px 0">
@@ -1590,7 +1788,7 @@ function renderProOffersHtml(c) {
                 </div>
               </div>
               <button class="btn btn-acid btn-sm" style="width:100%;margin-top:8px" onclick="runAction('accept_offer',{offer_id:'${o.id}'})">
-                SIGN CONTRACT (+${fmtMoney(o.salary)}/WK) &#9658;
+                SIGN ${isRes ? "ACADEMY" : "MAIN"} CONTRACT (+${fmtMoney(o.salary)}/WK) &#9658;
               </button>
             </div>`;
         }).join("")}
@@ -1671,12 +1869,65 @@ function renderTeams() {
     const t = c.team;
     const mates = CareerEngine.getActiveTeammates(c);
     const isCaptain = t.ownership === "founded";
+    const isReserveSlot = t.squad_slot === "reserve";
+    const resRoster = t.reserve_roster || [];
+    const orgMain = t.org_main_roster || [];
+
+    const reserveSectionHtml = isReserveSlot ? `
+      <div class="card halftone-corner" style="border-color:var(--cobalt)">
+        <div class="card-head">
+          <div>
+            <div class="card-title">${escapeHtml(t.parent_name || t.name)} // MAIN ROSTER CALL-UP TRACKER</div>
+            <div class="card-sub">You're starting on the Reserve/Academy roster — win 3 official matches (${Math.min(3, t.reserve_wins || 0)}/3) to get promoted to the Tier ${Math.min(4, (t.tier || 2) + 1)} Main Roster!</div>
+          </div>
+          <button class="btn btn-sm ${(t.reserve_wins || 0) >= 3 ? "btn-acid" : "btn-ink"}" ${(t.reserve_wins || 0) >= 3 ? "" : "disabled"} onclick="runAction('promote_reserve')">
+            ${(t.reserve_wins || 0) >= 3 ? "ACCEPT MAIN ROSTER CALL-UP &#9658;" : `CALL-UP (${t.reserve_wins || 0}/3 WINS)`}
+          </button>
+        </div>
+        ${orgMain.length ? `
+          <div class="section-label">ORG MAIN ROSTER STARS (CLICK TO INSPECT SKILLSET)</div>
+          <div class="grid-3" style="margin-bottom:0">
+            ${orgMain.map((m) => `
+              <div class="tactic-card clickable-row" style="display:flex;justify-content:space-between;align-items:center;gap:8px" onclick="openPlayerProfile('${m.id}')">
+                <div><strong>${escapeHtml(m.handle)}</strong> <span class="sticker sticker-cobalt" style="font-size:0.62rem">${escapeHtml(m.role)}</span></div>
+                <span class="sticker sticker-acid">OVR ${m.overall}</span>
+              </div>`).join("")}
+          </div>` : ""}
+      </div>
+    ` : `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">${escapeHtml(t.name)} RESERVE / ACADEMY SQUAD (${resRoster.length}/5)</div>
+            <div class="card-sub">${isCaptain ? "Sign local prospects to your Reserve Roster and promote/swap them into your Main 5 anytime!" : "Organization Reserve & Academy depth backing up your Main Roster (click any player to inspect skillset)."}</div>
+          </div>
+          <span class="sticker sticker-ink">${escapeHtml(t.tag)}.R RESERVE</span>
+        </div>
+        ${resRoster.length ? `
+          <div class="grid-2" style="margin-bottom:0">
+            ${resRoster.map((rm) => `
+              <div class="tactic-card" style="cursor:default;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <div class="clickable-row" onclick="openPlayerProfile('${rm.id}')">
+                  <strong>${escapeHtml(rm.handle)}</strong>
+                  <span class="sticker sticker-cobalt" style="font-size:0.62rem;margin-left:4px">${escapeHtml(rm.role)}</span>
+                  <span class="badge badge-acid" style="margin-left:4px">OVR ${rm.overall}</span>
+                  <span class="mono small muted" style="margin-left:6px">AGE ${rm.age} · POT ${rm.potential || 82}</span>
+                </div>
+                <div style="display:flex;gap:6px">
+                  <button class="btn btn-sm btn-ink" onclick="openPlayerProfile('${rm.id}')">SKILLS</button>
+                  ${isCaptain ? `<button class="btn btn-sm btn-acid" onclick="runAction('swap_reserve',{reserve_id:'${rm.id}'})">CALL UP</button><button class="btn btn-sm btn-danger" onclick="runAction('remove_reserve',{reserve_id:'${rm.id}'})">CUT</button>` : ""}
+                </div>
+              </div>`).join("")}
+          </div>` : `<p class="muted small mono">${isCaptain ? "NO RESERVE PLAYERS SIGNED YET — RECRUIT PROSPECTS FROM LOCAL LFG BELOW!" : "No reserve players currently assigned."}</p>`}
+      </div>
+    `;
+
     $("tab-teams").innerHTML = `
       <div class="card halftone-corner">
         <div class="card-head">
           <div>
-            <div class="card-title">${escapeHtml(t.name)} [${escapeHtml(t.tag)}] // TIER ${t.tier || 1} SQUAD</div>
-            <div class="card-sub">${isCaptain ? "YOU ARE TEAM CAPTAIN — FULL PLAYBOOK CONTROL" : `YOU SIGNED AS A PLAYER${t.salary ? ` (+$${t.salary}/wk)` : ""} — IGL ${escapeHtml(t.igl_handle)} CALLS TEAM STRATS`} · CHEMISTRY ${t.chemistry}%</div>
+            <div class="card-title">${escapeHtml(t.name)} [${escapeHtml(t.tag)}] // TIER ${t.tier || 1} ${isReserveSlot ? "ACADEMY RESERVE" : "MAIN SQUAD"}</div>
+            <div class="card-sub">${isCaptain ? "YOU ARE TEAM CAPTAIN — FULL PLAYBOOK CONTROL" : `YOU SIGNED AS A PLAYER${t.salary ? ` (+$${t.salary}/wk)` : ""} — IGL ${escapeHtml(t.igl_handle)} CALLS TEAM STRATS`} · CHEMISTRY ${t.chemistry}% · CLICK ANY CARD FOR FULL SKILLSET</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn btn-acid btn-sm" onclick="runAction('play_team_matchday')">PLAY LEAGUE MATCH &#9658;</button>
@@ -1689,27 +1940,31 @@ function renderTeams() {
         </div>
       </div>
 
+      ${reserveSectionHtml}
       ${houseAndOffers}
 
       ${
         isCaptain
           ? `<div class="card">
               <div class="card-head">
-                <div><div class="card-title">LOCAL FRIENDS &amp; LFG BENCH</div><div class="card-sub">Swap friends into your starting 5 anytime</div></div>
+                <div><div class="card-title">LOCAL FRIENDS &amp; LFG SCOUTING</div><div class="card-sub">Add players to Friends or sign them directly into your Reserve Squad (${resRoster.length}/5)</div></div>
                 <button class="btn btn-cobalt btn-sm" onclick="runAction('scout_lfg')">SEARCH LOCAL LFG</button>
               </div>
               <div class="grid-2">
                 <div>
                   ${c.recent_players.map((rp) => `
-                    <div class="tactic-card" style="margin-bottom:8px;cursor:default;display:flex;justify-content:space-between;align-items:center;gap:8px">
-                      <div><strong>${escapeHtml(rp.handle)}</strong> <span class="sticker sticker-cobalt">${escapeHtml(rp.role)}</span> <span class="badge badge-acid">OVR ${rp.overall}</span></div>
-                      <button class="btn btn-sm btn-acid" onclick="runAction('add_friend',{player_id:'${rp.id}'})">+ ADD</button>
-                    </div>`).join("") || `<p class="muted small mono">Click Search Local LFG to meet players.</p>`}
+                    <div class="tactic-card" style="margin-bottom:8px;cursor:default;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                      <div class="clickable-row" onclick="openPlayerProfile('${rp.id}')"><strong>${escapeHtml(rp.handle)}</strong> <span class="sticker sticker-cobalt">${escapeHtml(rp.role)}</span> <span class="badge badge-acid">OVR ${rp.overall}</span></div>
+                      <div style="display:flex;gap:5px">
+                        <button class="btn btn-sm btn-cobalt" onclick="runAction('recruit_reserve',{player_id:'${rp.id}'})">+ RESERVE</button>
+                        <button class="btn btn-sm btn-acid" onclick="runAction('add_friend',{player_id:'${rp.id}'})">+ FRIEND</button>
+                      </div>
+                    </div>`).join("") || `<p class="muted small mono">Click Search Local LFG to scout prospects.</p>`}
                 </div>
                 <div>
                   ${benchFriends.map((bf) => `
                     <div class="tactic-card" style="margin-bottom:8px;cursor:default;display:flex;justify-content:space-between;align-items:center;gap:8px">
-                      <div><strong>${escapeHtml(bf.handle)}</strong> <span class="sticker sticker-ink">${escapeHtml(bf.role)}</span> <span class="badge">OVR ${bf.overall}</span></div>
+                      <div class="clickable-row" onclick="openPlayerProfile('${bf.id}')"><strong>${escapeHtml(bf.handle)}</strong> <span class="sticker sticker-ink">${escapeHtml(bf.role)}</span> <span class="badge">OVR ${bf.overall}</span></div>
                       <button class="btn btn-sm btn-acid" onclick="runAction('toggle_stack',{friend_id:'${bf.id}'})">START</button>
                     </div>`).join("") || `<p class="muted small mono">No bench friends yet.</p>`}
                 </div>
@@ -2087,6 +2342,300 @@ function renderEvents() {
   `;
 }
 
+/* ---------- Tab 06: SCENE & HOF (Social Media, Leaderboards, Live Comp Brackets, Hall of Fame) ---------- */
+
+function submitSocialPost() {
+  const inp = $("input-social-post");
+  if (!inp) return;
+  const txt = inp.value;
+  if (!txt.trim()) {
+    showToast("Write a post or highlight update first!", true);
+    return;
+  }
+  runAction("create_post", { text: txt });
+}
+
+function renderSocialFeedSubtab(c) {
+  const posts = c.social_feed || [];
+  return `
+    <div class="card halftone-corner">
+      <div class="card-head">
+        <div>
+          <div class="card-title">STRIKEFEED // ESPORTS SOCIAL MEDIA</div>
+          <div class="card-sub">Team announcements, Academy call-ups, tournament trash talk, and your own fan posts (@${escapeHtml(c.player.handle)} · ${c.fans} fans)</div>
+        </div>
+        <span class="sticker sticker-acid">LIVE SCENE FEED</span>
+      </div>
+
+      <div class="social-composer">
+        <input id="input-social-post" type="text" maxlength="220" placeholder="Post a frag clip, scrim update, or callout to build your fanbase (1h, -4 STA)..." onkeydown="if(event.key==='Enter') submitSocialPost();" />
+        <button class="btn btn-acid btn-sm" onclick="submitSocialPost()">POST UPDATE (1H · +FANS) &#9658;</button>
+      </div>
+
+      <div class="social-feed-list">
+        ${posts.map((post) => `
+          <div class="social-post-card ${post.is_player ? "is-player-post" : ""}">
+            <div class="social-post-head">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <span class="sticker sticker-ink" style="font-size:0.62rem">${escapeHtml(post.tag || "SZ")}</span>
+                <strong>${escapeHtml(post.author)}</strong>
+                ${post.verified ? `<span class="social-verified" title="Verified Esports Account">&#10003;</span>` : ""}
+                <span class="mono small muted">${escapeHtml(post.handle)} · DAY ${post.day} ${escapeHtml(post.clock || "")}</span>
+              </div>
+              <span class="sticker ${post.category === "CHAMPION" || post.category === "ROSTER / CALL-UP" ? "sticker-acid" : "sticker-cobalt"}" style="font-size:0.62rem">${escapeHtml(post.category || "SCENE")}</span>
+            </div>
+            <div class="social-post-body">${escapeHtml(post.text)}</div>
+            <div class="social-post-actions">
+              <button class="btn btn-sm ${post.liked ? "btn-acid" : "btn-ghost"}" onclick="runAction('like_post',{post_id:'${post.id}'})">
+                ${post.liked ? "&#9829; LIKED" : "&#9825; LIKE"} (${(post.likes || 0).toLocaleString()})
+              </button>
+              <button class="btn btn-sm btn-ghost" onclick="runAction('reply_post',{post_id:'${post.id}',text:'GGs! Respect the grind.'})">REPLY: GGs</button>
+              <button class="btn btn-sm btn-ghost" onclick="runAction('reply_post',{post_id:'${post.id}',text:'See you on LAN soon!'})">REPLY: SEE YOU ON LAN</button>
+              <button class="btn btn-sm btn-ghost" onclick="runAction('reply_post',{post_id:'${post.id}',text:'Drop us a scrim invite!'})">REPLY: SCRIM US</button>
+            </div>
+            ${post.replies && post.replies.length ? `
+              <div class="social-replies">
+                ${post.replies.slice(-3).map((r) => `<div><strong class="text-cobalt">${escapeHtml(r.handle)}</strong>: ${escapeHtml(r.text)}</div>`).join("")}
+              </div>` : ""}
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function renderLeaderboardsSubtab(c) {
+  if (!window.WorldScene) return "";
+  const players = WorldScene.getTopPlayersLeaderboard(c).slice(0, 20);
+  const teams = WorldScene.getWorldTeamLeaderboard(c);
+
+  return `
+    <div class="card halftone-corner">
+      <div class="card-head">
+        <div>
+          <div class="card-title">BEST PLAYERS GLOBAL STATS LEADERBOARD (TOP 20)</div>
+          <div class="card-sub">Ranked by Rating 2.0 across Tier 1–4 &amp; Academy circuits — click ANY player row to inspect their Full Skillset (Weapons, Maps &amp; Tactical IQ)!</div>
+        </div>
+        <span class="sticker sticker-acid">CLICK ROW FOR FULL SKILLSET</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>#</th><th>PLAYER</th><th>TEAM</th><th>ROLE</th><th>OVR</th><th>RTG 2.0</th><th>K/D</th><th>ADR</th><th>HS%</th><th>SIGNATURE WEAPON</th><th>BEST MAP</th></tr>
+          </thead>
+          <tbody>
+            ${players.map((pl) => `
+              <tr class="clickable-row ${pl.isMe ? "player-row" : ""}" onclick="openPlayerProfile('${pl.id}')">
+                <td class="mono"><strong>${pl.rank}</strong></td>
+                <td><strong>${escapeHtml(pl.handle)}</strong>${pl.isMe ? ` <span class="sticker sticker-acid" style="font-size:0.58rem">YOU</span>` : ""}</td>
+                <td class="mono">${escapeHtml(pl.team_tag)}${pl.squad_type === "reserve" ? ` <span class="muted">(RES)</span>` : ""}</td>
+                <td><span class="sticker sticker-cobalt" style="font-size:0.6rem">${escapeHtml(pl.role)}</span></td>
+                <td class="mono"><strong>${pl.overall}</strong></td>
+                <td class="mono text-cobalt"><strong>${pl.rating.toFixed(2)}</strong></td>
+                <td class="mono">${Number(pl.kd).toFixed(2)}</td>
+                <td class="mono">${pl.adr}</td>
+                <td class="mono">${pl.hs_pct}%</td>
+                <td class="mono small">${escapeHtml(pl.best_weapon)}</td>
+                <td class="mono small">${escapeHtml(pl.best_map)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">WORLD TEAM RANKINGS &amp; RESERVE / ACADEMY ORGS</div>
+          <div class="card-sub">Click any organization row to inspect BOTH their Main Roster (5) and Reserve/Academy Squad (5) + social profile!</div>
+        </div>
+        <span class="sticker sticker-ink">${teams.length} RANKED ORGS</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>#</th><th>ORGANIZATION</th><th>SOCIAL</th><th>TIER</th><th>MAIN OVR</th><th>RESERVE / ACADEMY</th><th>W-L</th><th>TROPHIES</th><th>WORLD PTS</th></tr>
+          </thead>
+          <tbody>
+            ${teams.map((tm) => `
+              <tr class="${tm.is_player_team ? "player-row" : ""} ${tm.id.startsWith("org_") ? "clickable-row" : ""}" ${tm.id.startsWith("org_") ? `onclick="openOrgRosterDrawer('${tm.id}')"` : ""}>
+                <td class="mono"><strong>#${tm.rank}</strong></td>
+                <td><strong>${escapeHtml(tm.name)}</strong> <span class="muted mono">[${escapeHtml(tm.tag)}]</span></td>
+                <td class="mono small text-cobalt">${escapeHtml(tm.handle)}</td>
+                <td class="mono">T${tm.tier}</td>
+                <td class="mono"><strong>${tm.ovr}</strong></td>
+                <td class="mono small">${tm.has_reserve ? `<span class="sticker sticker-ink" style="font-size:0.6rem">${escapeHtml(tm.reserve_tag)} · ${tm.reserve_ovr} OVR</span>` : `<span class="muted">—</span>`}</td>
+                <td class="mono">${tm.wins}-${tm.losses}</td>
+                <td class="mono">${tm.trophies}</td>
+                <td class="mono"><strong>${tm.points}</strong></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderBracketsSubtab(c) {
+  const brackets = c.world_brackets || [];
+  return `
+    <div class="card halftone-corner" style="margin-bottom:14px">
+      <div class="card-head" style="margin-bottom:0;border-bottom:none;padding-bottom:0">
+        <div>
+          <div class="card-title">LIVE COMPETITION BRACKETS // GLOBAL &amp; ACADEMY CIRCUITS</div>
+          <div class="card-sub">Ongoing 8-team knockout brackets advance automatically every Monday — or click below to sim the next live circuit round now!</div>
+        </div>
+        <button class="btn btn-acid btn-sm" onclick="runAction('advance_brackets')">SIM NEXT CIRCUIT ROUND &#9658;</button>
+      </div>
+    </div>
+
+    ${brackets.map((br) => `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">${escapeHtml(br.name)}</div>
+            <div class="card-sub">${escapeHtml(br.tier_label)} · PRIZE POOL ${fmtMoney(br.prize_pool)} · ${br.champion ? `CHAMPION: ${escapeHtml(br.champion.name)} [${escapeHtml(br.champion.tag)}]` : `CURRENT STAGE: ${escapeHtml(br.rounds[br.stage_idx]?.name || "PLAYOFFS")}`}</div>
+          </div>
+          ${br.champion ? `<span class="sticker sticker-acid">&#9733; ${escapeHtml(br.champion.tag)} CHAMPION</span>` : `<span class="sticker sticker-vermilion">LIVE BRACKET</span>`}
+        </div>
+
+        <div class="world-bracket-grid">
+          ${br.rounds.map((rd) => `
+            <div class="wb-col">
+              <div class="wb-col-head">${escapeHtml(rd.name)}</div>
+              ${rd.matches.map((m) => {
+                const aWin = m.winner && m.team_a && m.winner.tag === m.team_a.tag;
+                const bWin = m.winner && m.team_b && m.winner.tag === m.team_b.tag;
+                return `
+                  <div class="wb-match">
+                    <div class="wb-team-row ${aWin ? "winner" : ""}">
+                      <span>${m.team_a ? `${escapeHtml(m.team_a.name)} [${escapeHtml(m.team_a.tag)}]` : "TBD"}</span>
+                      <span>${m.score_a !== null ? m.score_a : "—"}</span>
+                    </div>
+                    <div class="wb-team-row ${bWin ? "winner" : ""}">
+                      <span>${m.team_b ? `${escapeHtml(m.team_b.name)} [${escapeHtml(m.team_b.tag)}]` : "TBD"}</span>
+                      <span>${m.score_b !== null ? m.score_b : "—"}</span>
+                    </div>
+                    <div class="wb-meta">
+                      ${m.winner ? `${escapeHtml(m.map_name)}${m.mvp ? ` · MVP: ${escapeHtml(m.mvp)}` : ""}` : `UPCOMING · ${escapeHtml(m.map_name)}`}
+                    </div>
+                  </div>`;
+              }).join("")}
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `).join("")}
+  `;
+}
+
+function renderHofSubtab(c) {
+  if (!window.WorldScene) return "";
+  const legends = [...WorldScene.HALL_OF_FAME];
+  const prog = WorldScene.getPlayerHofProgress(c);
+
+  return `
+    <div class="card halftone-corner">
+      <div class="card-head">
+        <div>
+          <div class="card-title">YOUR HALL OF FAME LEGACY TRACKER</div>
+          <div class="card-sub">Meet all 4 career benchmarks to be immortalized alongside the greatest StrikeZone players of all time!</div>
+        </div>
+        ${prog.inducted
+          ? `<span class="sticker sticker-acid">&#9733; HALL OF FAME LEGEND</span>`
+          : prog.eligible
+            ? `<button class="btn btn-acid btn-sm" onclick="runAction('induct_hof')">ENTER HALL OF FAME &#9733;</button>`
+            : `<span class="sticker sticker-ink">${prog.checks.filter((x) => x.done).length}/4 COMPLETE</span>`
+        }
+      </div>
+      <div class="grid-4" style="margin-bottom:0">
+        ${prog.checks.map((ch) => `
+          <div class="tactic-card ${ch.done ? "active" : ""}" style="cursor:default">
+            <div class="mono small" style="font-weight:800">${ch.done ? "&#10003; COMPLETE" : "IN PROGRESS"}</div>
+            <div style="font-family:var(--font-display);font-weight:700;font-size:0.94rem;margin:4px 0">${escapeHtml(ch.label)}</div>
+            <div class="mono small muted">CURRENT: <strong>${escapeHtml(ch.cur)}</strong> / ${escapeHtml(ch.target)}</div>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">STRIKEZONE HALL OF FAME // ALL-TIME LEGENDS</div>
+          <div class="card-sub">Click any Hall of Fame legend plaque to inspect their full historic Weapon Mastery, Map Proficiency &amp; Tactical IQ profile!</div>
+        </div>
+        <span class="sticker sticker-acid">${legends.length + (prog.inducted ? 1 : 0)} INDUCTEES</span>
+      </div>
+      <div class="hof-grid">
+        ${prog.inducted ? `
+          <div class="hof-card" style="border-color:var(--cobalt)" onclick="openPlayerProfile('me')">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <span class="sticker sticker-acid">&#9733; INDUCTED · YOU</span>
+                <span class="mono small text-acid">OVR ${c.player.overall}</span>
+              </div>
+              <div style="font-family:var(--font-display);font-style:italic;font-weight:700;font-size:1.35rem;margin-top:6px;text-transform:uppercase">${escapeHtml(c.player.handle)}</div>
+              <div class="mono small muted-dark">${escapeHtml(c.player.role)} · ${c.team ? escapeHtml(c.team.name) : "Pro Legend"} · ${c.trophies.length} Trophies</div>
+              <p class="small muted-dark" style="margin-top:6px">Rose from an unknown 18-year-old local grinder to immortal StrikeZone Hall of Fame legend!</p>
+            </div>
+            <div class="hof-stat-strip">
+              <div class="hof-stat-box"><span>K/D</span><strong>${c.player.kd_ratio.toFixed(2)}</strong></div>
+              <div class="hof-stat-box"><span>MATCHES</span><strong>${c.player.matches_played}</strong></div>
+              <div class="hof-stat-box"><span>TROPHIES</span><strong>${c.trophies.length}</strong></div>
+              <div class="hof-stat-box"><span>FANS</span><strong>${c.fans}</strong></div>
+            </div>
+          </div>` : ""}
+        ${legends.map((leg) => `
+          <div class="hof-card" onclick="openPlayerProfile('${leg.id}')">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <span class="sticker sticker-acid">&#9733; HOF · ${escapeHtml(leg.era)}</span>
+                <span class="mono small text-acid">PEAK ${leg.peak_ovr}</span>
+              </div>
+              <div style="font-family:var(--font-display);font-style:italic;font-weight:700;font-size:1.35rem;margin-top:6px;text-transform:uppercase">${escapeHtml(leg.handle)} <span class="sticker sticker-cobalt" style="font-size:0.62rem;vertical-align:middle">${escapeHtml(leg.role)}</span></div>
+              <div class="mono small muted-dark">${escapeHtml(leg.real_name)} · ${escapeHtml(leg.teams)}</div>
+              <p class="small muted-dark" style="margin-top:6px">${escapeHtml(leg.bio)}</p>
+              <div class="mono small" style="margin-top:6px;color:var(--acid)">SIG: ${escapeHtml(leg.signature_weapon)} · BEST MAP: ${escapeHtml(leg.best_map)}</div>
+            </div>
+            <div class="hof-stat-strip">
+              <div class="hof-stat-box"><span>RTG 2.0</span><strong>${leg.career_rating}</strong></div>
+              <div class="hof-stat-box"><span>K/D</span><strong>${leg.career_kd}</strong></div>
+              <div class="hof-stat-box"><span>MAJORS</span><strong>${leg.majors}</strong></div>
+              <div class="hof-stat-box"><span>LANS</span><strong>${leg.lan_trophies}</strong></div>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function renderWorld() {
+  const c = APP.career;
+  const el = $("tab-world");
+  if (!el || !c) return;
+  el.innerHTML = `
+    <div class="subtab-bar">
+      <button class="btn btn-sm ${APP.worldSubTab === "social" ? "btn-acid" : "btn-ink"}" onclick="APP.worldSubTab='social';renderWorld();">STRIKEFEED SOCIAL (${(c.social_feed || []).length})</button>
+      <button class="btn btn-sm ${APP.worldSubTab === "leaderboards" ? "btn-acid" : "btn-ink"}" onclick="APP.worldSubTab='leaderboards';renderWorld();">PLAYER &amp; TEAM LEADERBOARDS</button>
+      <button class="btn btn-sm ${APP.worldSubTab === "brackets" ? "btn-acid" : "btn-ink"}" onclick="APP.worldSubTab='brackets';renderWorld();">LIVE COMP BRACKETS</button>
+      <button class="btn btn-sm ${APP.worldSubTab === "hof" ? "btn-acid" : "btn-ink"}" onclick="APP.worldSubTab='hof';renderWorld();">HALL OF FAME &#9733;</button>
+    </div>
+    ${
+      APP.worldSubTab === "social"
+        ? renderSocialFeedSubtab(c)
+        : APP.worldSubTab === "leaderboards"
+          ? renderLeaderboardsSubtab(c)
+          : APP.worldSubTab === "brackets"
+            ? renderBracketsSubtab(c)
+            : renderHofSubtab(c)
+    }
+  `;
+}
+
 /* ---------- Master Render ---------- */
 
 function render() {
@@ -2103,6 +2652,7 @@ function render() {
     renderTraining();
     renderTeams();
     renderEvents();
+    renderWorld();
   }
 }
 
