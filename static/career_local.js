@@ -623,7 +623,10 @@
     let myTeamTag = "PUG";
     let oppTeamName = "Local PUG Five";
     let oppTeamTag = "PUG";
-    let oppOvr = clamp(Math.round(40 + (p.mmr - 900) / 28) + randInt(-2, 3), 42, 74);
+    // Rank-accurate lobby OVR: Silver II = ~47, Gold = ~54, Plat = ~61, Diamond = ~68, Master = ~76
+    const rankBaseOvr = clamp(Math.round(35 + (p.mmr - 850) / 24), 38, 86);
+    let oppOvr = clamp(rankBaseOvr + randInt(-2, 2), 38, 86);
+    let rankLabel = p.rank_name;
     let controlMode = "solo"; // "solo" | "joined_team" | "captain"
     let iglHandle = null;
     let rivalId = null;
@@ -642,7 +645,6 @@
       myTeamName = lt.name;
       myTeamTag = lt.tag;
       controlMode = "joined_team";
-      // Take 4 of their real teammates (replacing their open_role slot with YOU)
       const fourMates = lt.roster.filter((m) => m.role !== lt.open_role).slice(0, 4);
       while (fourMates.length < 4 && lt.roster[fourMates.length]) fourMates.push(lt.roster[fourMates.length]);
       friendlySource = [p, ...fourMates];
@@ -652,6 +654,7 @@
       oppTeamName = oppClub.name;
       oppTeamTag = oppClub.tag;
       oppOvr = oppClub.ovr;
+      rankLabel = oppOvr >= 57 ? "Local Contender" : "Local Amateur";
       enemySource = oppClub.roster;
     } else if (kind === "team_league") {
       if (c.stage !== "team" || !c.team) return { ok: false, message: "Join or start a local team first!" };
@@ -663,6 +666,7 @@
       oppTeamName = rival.name;
       oppTeamTag = rival.tag;
       oppOvr = rival.ovr;
+      rankLabel = oppOvr >= 57 ? "Local Contender" : "Local Amateur";
       rivalId = rival.id;
       controlMode = t.ownership === "founded" ? "captain" : "joined_team";
       friendlySource = [p, ...mates];
@@ -679,45 +683,46 @@
       oppTeamName = cur.opponent.name;
       oppTeamTag = cur.opponent.tag;
       oppOvr = cur.opponent.ovr;
+      rankLabel = "Local LAN";
       controlMode = c.team.ownership === "founded" ? "captain" : "joined_team";
       friendlySource = [p, ...mates];
       iglHandle = c.team.igl_handle || (mates.find((m) => m.role === "IGL") || mates[0] || p).handle;
       enemySource = cur.opponent.roster;
     } else if (kind === "stack" && mates.length > 0) {
-      modeLabel = `${mates.length + 1}-Stack Ranked`;
+      modeLabel = `${mates.length + 1}-Stack Ranked (${p.rank_name})`;
       myTeamName = c.team ? c.team.name : `${p.handle}'s Stack`;
       myTeamTag = c.team ? c.team.tag : "STK";
       controlMode = mates.length >= 4 && (!c.team || c.team.ownership === "founded") ? "captain" : "solo";
       friendlySource = [p, ...mates];
     } else {
-      modeLabel = "Solo Queue Practice";
+      modeLabel = `Solo Queue (${p.rank_name})`;
       controlMode = "solo";
       friendlySource = [p];
     }
 
     friendlySource.forEach((m) => usedNames.add(m.handle.toLowerCase()));
 
-    // Fill any missing friendly slots with real named PUG players
+    // Fill any missing friendly slots with rank-matched real named PUG players
     const takenRoles = new Set(friendlySource.map((m) => m.role));
     const missingRoles = FPS_ROLES.filter((r) => !takenRoles.has(r));
     let fillIdx = 0;
     while (friendlySource.length < 5) {
       const r = missingRoles[fillIdx] || pick(FPS_ROLES);
-      const base = clamp(oppOvr + randInt(-4, 4), 40, 78);
+      const base = clamp(oppOvr + randInt(-3, 3), 36, 86);
       friendlySource.push({
         id: `pug_${fillIdx}_${uid()}`,
         handle: pickUniqueHandle(usedNames),
         role: r,
         aim: base,
         sense: base,
-        teamwork: base - 2,
+        teamwork: clamp(base - 2, 34, 85),
         overall: base,
         isPug: true,
       });
       fillIdx++;
     }
 
-    // Build 5 real named opponents (from club roster if available, otherwise real unique handles!)
+    // Build 5 real named opponents matched to rank/club OVR
     let enemyRoster;
     if (enemySource && enemySource.length >= 5) {
       enemyRoster = enemySource.slice(0, 5).map((e, idx) => {
@@ -757,11 +762,16 @@
       isPug: Boolean(m.isPug),
     }));
 
+    // Rank-scaled AI skill tier (0 = Bronze/Silver, 1 = Gold, 2 = Plat/Diamond, 3 = Master+)
+    const aiRankTier = oppOvr < 51 ? 0 : oppOvr < 58 ? 1 : oppOvr < 68 ? 2 : 3;
+
     return {
       ok: true,
       context: {
         kind,
         modeLabel,
+        rankLabel,
+        aiRankTier,
         map: mapObj,
         myTeamName,
         myTeamTag,
@@ -771,7 +781,7 @@
         rivalId,
         tryoutTeamId: tryoutTeam ? tryoutTeam.id : null,
         tryoutTargetRtg: tryoutTeam ? tryoutTeam.tryout_rtg : null,
-        controlMode, // "solo" | "joined_team" | "captain"
+        controlMode,
         iglHandle,
         perks: [...(c.training?.perks || [])],
         chemistry: c.team ? c.team.chemistry : 50 + mates.length * 6,
